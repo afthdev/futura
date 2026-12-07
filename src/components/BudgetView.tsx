@@ -13,7 +13,8 @@ import {
   formatShortDate,
   getTodayIso,
 } from '../utils/formatters';
-import { isValidIsoDate, sanitizeAmount, sanitizeText } from '../utils/validation';
+import { isValidIsoDate, sanitizeText } from '../utils/validation';
+import { CurrencyInput } from './CurrencyInput';
 import { Modal } from './Modal';
 import { PixelPlusIcon, PixelTrashIcon } from './PixelIcons';
 
@@ -43,7 +44,7 @@ export function BudgetView({
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(0);
   const [category, setCategory] = useState<VendorCategory>('venue');
   const [status, setStatus] = useState<ExpenseStatus>('deposit');
   const [date, setDate] = useState(getTodayIso());
@@ -51,7 +52,7 @@ export function BudgetView({
   const [formError, setFormError] = useState<string | null>(null);
 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
-  const [totalBudgetDraft, setTotalBudgetDraft] = useState(String(profile.totalBudget));
+  const [totalBudgetDraft, setTotalBudgetDraft] = useState(profile.totalBudget);
 
   const filledSegments = Math.min(16, Math.round((summary.percentUsed / 100) * 16));
 
@@ -62,7 +63,7 @@ export function BudgetView({
   function openAddModal() {
     setEditingId(null);
     setTitle('');
-    setAmount('');
+    setAmount(0);
     setCategory('venue');
     setStatus('deposit');
     setDate(getTodayIso());
@@ -74,7 +75,7 @@ export function BudgetView({
   function openEditModal(exp: BudgetExpense) {
     setEditingId(exp.id);
     setTitle(exp.title);
-    setAmount(String(exp.amount));
+    setAmount(exp.amount);
     setCategory(exp.category);
     setStatus(exp.status);
     setDate(exp.date);
@@ -85,12 +86,11 @@ export function BudgetView({
 
   function handleSaveExpense() {
     const cleanTitle = sanitizeText(title, 80);
-    const cleanAmount = sanitizeAmount(amount);
     if (!cleanTitle) {
       setFormError('Please enter an expense description.');
       return;
     }
-    if (cleanAmount <= 0) {
+    if (amount <= 0) {
       setFormError('Please enter an amount greater than 0.');
       return;
     }
@@ -107,7 +107,7 @@ export function BudgetView({
             ? {
                 ...item,
                 title: cleanTitle,
-                amount: cleanAmount,
+                amount,
                 category,
                 status,
                 date,
@@ -122,7 +122,7 @@ export function BudgetView({
         {
           id: createId('exp'),
           title: cleanTitle,
-          amount: cleanAmount,
+          amount,
           category,
           status,
           date,
@@ -141,11 +141,10 @@ export function BudgetView({
   }
 
   function handleSaveTotalBudget() {
-    const parsed = sanitizeAmount(totalBudgetDraft);
-    if (parsed <= 0) return;
-    onUpdateTotalBudget(parsed);
+    if (totalBudgetDraft <= 0) return;
+    onUpdateTotalBudget(totalBudgetDraft);
     setBudgetModalOpen(false);
-    onNotify('Total budget updated');
+    onNotify('Budget cap updated');
   }
 
   return (
@@ -164,24 +163,24 @@ export function BudgetView({
       <div className="page-content">
         <div className="pixel-card budget-hero-card">
           <div className="section-header">
-            <div>
-              <div className="budget-metric-label">Used so far</div>
-              <div className="stat-value" style={{ fontSize: '1.45rem', marginTop: 2 }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="budget-metric-label">Used ({summary.percentUsed}%)</div>
+              <div className="stat-value" style={{ fontSize: '1.28rem', marginTop: 2 }}>
                 {formatCurrency(summary.usedAmount, profile.currency)}
               </div>
               <div className="stat-footnote">
-                of {formatCurrency(summary.totalBudget, profile.currency)} total budget
+                of {formatCurrency(summary.totalBudget, profile.currency)} total cap
               </div>
             </div>
             <button
               type="button"
               className="btn-secondary"
               onClick={() => {
-                setTotalBudgetDraft(String(profile.totalBudget));
+                setTotalBudgetDraft(profile.totalBudget);
                 setBudgetModalOpen(true);
               }}
             >
-              Adjust cap
+              Edit cap
             </button>
           </div>
 
@@ -223,10 +222,6 @@ export function BudgetView({
                 {formatCurrency(summary.plannedAmount, profile.currency)}
               </div>
             </div>
-            <div className="budget-metric">
-              <div className="budget-metric-label">Utilization</div>
-              <div className="budget-metric-value">{summary.percentUsed}%</div>
-            </div>
           </div>
         </div>
 
@@ -261,9 +256,9 @@ export function BudgetView({
                   onClick={() => openEditModal(exp)}
                   style={{ cursor: 'pointer' }}
                 >
-                  <div className="section-header">
+                  <div className="item-title-row">
                     <span className="item-title">{exp.title}</span>
-                    <span className="stat-value" style={{ fontSize: '0.96rem' }}>
+                    <span className="item-amount">
                       {formatCurrency(exp.amount, profile.currency)}
                     </span>
                   </div>
@@ -301,8 +296,7 @@ export function BudgetView({
           <div className="pixel-card empty-state">
             <h2 className="empty-state-title">No expenses recorded</h2>
             <p className="empty-state-copy">
-              Log deposits, final vendor payments, or upcoming estimates to track your wedding
-              spend cleanly.
+              Log deposits, payments, or estimates to track your wedding spend clearly.
             </p>
             <button type="button" className="btn-secondary" onClick={openAddModal}>
               <PixelPlusIcon size={14} />
@@ -348,21 +342,19 @@ export function BudgetView({
         </label>
 
         <div className="field-grid two-col">
-          <label className="field">
-            <span className="field-label">Amount ({profile.currency}) *</span>
-            <input
-              className="field-input"
-              type="number"
-              min={1}
-              step="any"
-              inputMode="decimal"
+          <div className="field">
+            <span className="field-label">Amount *</span>
+            <CurrencyInput
+              ariaLabel="Expense amount"
+              currency={profile.currency}
               value={amount}
-              onChange={(e) => {
-                setAmount(e.target.value);
+              onChange={(val) => {
+                setAmount(val);
                 setFormError(null);
               }}
+              placeholder="0"
             />
-          </label>
+          </div>
           <label className="field">
             <span className="field-label">Status</span>
             <select
@@ -370,8 +362,8 @@ export function BudgetView({
               value={status}
               onChange={(e) => setStatus(e.target.value as ExpenseStatus)}
             >
-              <option value="deposit">Deposit (Counts as used)</option>
-              <option value="paid">Paid (Counts as used)</option>
+              <option value="deposit">Deposit (Used)</option>
+              <option value="paid">Paid (Used)</option>
               <option value="planned">Planned (Estimate)</option>
             </select>
           </label>
@@ -424,8 +416,8 @@ export function BudgetView({
 
       <Modal
         open={budgetModalOpen}
-        title="Adjust total budget"
-        subtitle="Update your target spending cap at any time."
+        title="Edit budget cap"
+        subtitle="Update your total target spending limit."
         onClose={() => setBudgetModalOpen(false)}
         footer={
           <>
@@ -437,23 +429,22 @@ export function BudgetView({
               Cancel
             </button>
             <button type="button" className="btn-primary" onClick={handleSaveTotalBudget}>
-              Update budget
+              Save cap
             </button>
           </>
         }
       >
-        <label className="field">
-          <span className="field-label">Target Total Budget ({profile.currency})</span>
-          <input
-            className="field-input"
-            type="number"
-            min={1}
-            step="any"
-            inputMode="decimal"
+        <div className="field">
+          <span className="field-label">Total Budget</span>
+          <CurrencyInput
+            ariaLabel="Total wedding budget"
+            currency={profile.currency}
             value={totalBudgetDraft}
-            onChange={(e) => setTotalBudgetDraft(e.target.value)}
+            onChange={setTotalBudgetDraft}
+            placeholder="150.000.000"
+            autoFocus
           />
-        </label>
+        </div>
       </Modal>
     </>
   );

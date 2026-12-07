@@ -1,10 +1,8 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import {
   buildStarterChecklist,
   CURRENCIES,
   getDefaultProfile,
-  HAIR_TONES,
-  OUTFIT_STYLES,
   SCENE_THEMES,
   STARTER_PACKS,
   VENDOR_CATEGORY_LABELS,
@@ -12,13 +10,12 @@ import {
 import type {
   CurrencyCode,
   VendorCategory,
-  VendorStatus,
   WeddingPlanState,
   WeddingProfile,
 } from '../types/wedding';
 import {
   createId,
-  formatCurrency,
+  formatNumber,
   formatShortDate,
   getDaysUntil,
   getTodayIso,
@@ -26,10 +23,9 @@ import {
 import {
   isValidIsoDate,
   isValidTime24,
-  processAvatarUpload,
-  sanitizeAmount,
   sanitizeText,
 } from '../utils/validation';
+import { CurrencyInput } from './CurrencyInput';
 import {
   PixelCheckSolidIcon,
   PixelChevronLeft,
@@ -44,18 +40,13 @@ interface OnboardingWizardProps {
   onComplete: (plan: WeddingPlanState) => void;
 }
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 3;
 
 export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizardProps) {
   const [step, setStep] = useState(1);
   const [profile, setProfile] = useState<WeddingProfile>(
     () => initialProfile ?? getDefaultProfile()
   );
-  const [budgetInput, setBudgetInput] = useState(
-    String((initialProfile ?? getDefaultProfile()).totalBudget)
-  );
-  const [initialDepositTitle, setInitialDepositTitle] = useState('');
-  const [initialDepositAmount, setInitialDepositAmount] = useState('');
 
   const [selectedPacks, setSelectedPacks] = useState<string[]>([
     'essentials',
@@ -63,14 +54,13 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
     'hospitality',
     'final-week',
   ]);
+  const [initialDepositAmount, setInitialDepositAmount] = useState(0);
+  const [initialDepositTitle, setInitialDepositTitle] = useState('');
   const [firstVendorName, setFirstVendorName] = useState('');
   const [firstVendorCategory, setFirstVendorCategory] =
     useState<VendorCategory>('photography');
-  const [firstVendorStatus, setFirstVendorStatus] = useState<VendorStatus>('awaiting');
-  const [firstTaskTitle, setFirstTaskTitle] = useState('');
 
   const [error, setError] = useState<string | null>(null);
-  const [avatarBusy, setAvatarBusy] = useState(false);
 
   const currencyCfg = CURRENCIES[profile.currency];
   const countdownDays = getDaysUntil(profile.weddingDate);
@@ -87,24 +77,7 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
       currency: nextCurrency,
       totalBudget: nextCfg.defaultBudget,
     }));
-    setBudgetInput(String(nextCfg.defaultBudget));
     setError(null);
-  }
-
-  async function handleAvatarChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setAvatarBusy(true);
-    setError(null);
-    try {
-      const safeDataUrl = await processAvatarUpload(file);
-      updateProfile('avatarDataUrl', safeDataUrl);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to process image.');
-    } finally {
-      setAvatarBusy(false);
-    }
   }
 
   function togglePack(packId: string) {
@@ -116,7 +89,7 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
   function validateStep(currentStep: number): boolean {
     if (currentStep === 1) {
       if (!sanitizeText(profile.partner1Name, 32) || !sanitizeText(profile.partner2Name, 32)) {
-        setError('Please enter both partner names to personalize Futura.');
+        setError('Please enter both partner names to continue.');
         return false;
       }
     }
@@ -126,21 +99,17 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
         return false;
       }
       if (!isValidTime24(profile.weddingTime)) {
-        setError('Please enter a valid ceremony time.');
+        setError('Please pick a valid ceremony time.');
         return false;
       }
       if (!sanitizeText(profile.location, 48)) {
         setError('Please enter your wedding city or location.');
         return false;
       }
-    }
-    if (currentStep === 3) {
-      const parsedBudget = sanitizeAmount(budgetInput);
-      if (parsedBudget <= 0) {
+      if (profile.totalBudget <= 0) {
         setError('Please enter a wedding budget greater than 0.');
         return false;
       }
-      updateProfile('totalBudget', parsedBudget);
     }
     setError(null);
     return true;
@@ -162,21 +131,10 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
       partner2Name: sanitizeText(profile.partner2Name, 32),
       location: sanitizeText(profile.location, 48),
       venueName: sanitizeText(profile.venueName, 64),
-      totalBudget: sanitizeAmount(budgetInput),
+      totalBudget: Math.max(1, profile.totalBudget),
     };
 
     const checklist = buildStarterChecklist(cleanProfile.weddingDate, selectedPacks);
-    const cleanTask = sanitizeText(firstTaskTitle, 90);
-    if (cleanTask) {
-      checklist.unshift({
-        id: createId('task'),
-        title: cleanTask,
-        category: 'other',
-        dueDate: getTodayIso(),
-        done: false,
-        priority: 'high',
-      });
-    }
 
     const vendors = [];
     const cleanVendor = sanitizeText(firstVendorName, 70);
@@ -185,7 +143,7 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
         id: createId('vendor'),
         name: cleanVendor,
         category: firstVendorCategory,
-        status: firstVendorStatus,
+        status: 'awaiting' as const,
         quoteAmount: 0,
         paidAmount: 0,
         updatedAt: new Date().toISOString(),
@@ -193,13 +151,12 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
     }
 
     const expenses = [];
-    const cleanDepositAmt = sanitizeAmount(initialDepositAmount);
-    if (cleanDepositAmt > 0) {
+    if (initialDepositAmount > 0) {
       expenses.push({
         id: createId('exp'),
         title: sanitizeText(initialDepositTitle, 80) || 'Initial booking deposit',
         category: 'venue' as VendorCategory,
-        amount: cleanDepositAmt,
+        amount: initialDepositAmount,
         status: 'deposit' as const,
         date: getTodayIso(),
       });
@@ -211,9 +168,7 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
         title: 'D-Day',
         date: cleanProfile.weddingDate,
         time: cleanProfile.weddingTime,
-        location: cleanProfile.venueName
-          ? `${cleanProfile.venueName}, ${cleanProfile.location}`
-          : cleanProfile.location,
+        location: cleanProfile.location,
         category: 'ceremony' as const,
         isWeddingDay: true,
         notes: `${cleanProfile.partner1Name} & ${cleanProfile.partner2Name} Wedding Day`,
@@ -231,23 +186,16 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
     });
   }
 
-  const displayCouple =
-    profile.partner1Name.trim() || profile.partner2Name.trim()
-      ? `${profile.partner1Name.trim() || 'Partner 1'} & ${profile.partner2Name.trim() || 'Partner 2'}`
-      : 'Set up your wedding';
-
   const stepTitles = [
     'Who is getting married?',
-    'When & where is the big day?',
-    'Set your wedding budget',
-    'Tailor your starting plan',
+    'Date, location & budget',
+    'Kickstart your wedding plan',
   ];
 
   const stepLeads = [
-    'Personalize your names and pixel couple scene before opening your dashboard.',
-    'We will calculate your live countdown and pin D-Day to your calendar.',
-    'Choose your currency and target budget so every deposit stays crystal clear.',
-    'Pick starter checklist packs or add your first vendor so Futura starts ready.',
+    'Enter your names and choose a pixel backdrop before opening Futura.',
+    'Set your wedding day and target budget so countdown and spending stay clear.',
+    'Choose starter checklist packs and optionally log your first deposit or vendor.',
   ];
 
   return (
@@ -257,10 +205,10 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
           <div className="onboarding-banner-top">
             <span className="brand-eyebrow">
               <PixelHeartIcon size={13} />
-              FUTURA · STEP {step} OF {TOTAL_STEPS}
+              FUTURA · {step} / {TOTAL_STEPS}
             </span>
             <div className="step-indicator" aria-hidden="true">
-              {[1, 2, 3, 4].map((idx) => (
+              {[1, 2, 3].map((idx) => (
                 <span
                   key={idx}
                   className={`step-pip ${idx === step ? 'active' : idx < step ? 'done' : ''}`}
@@ -270,9 +218,7 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
           </div>
 
           <h1 className="onboarding-title">{stepTitles[step - 1]}</h1>
-          <p className="onboarding-lead">
-            {step === 1 ? `${displayCouple} — ${stepLeads[0]}` : stepLeads[step - 1]}
-          </p>
+          <p className="onboarding-lead">{stepLeads[step - 1]}</p>
 
           <PixelScene theme={profile.sceneTheme} appearance={profile.appearance} compact />
         </div>
@@ -307,7 +253,7 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
               </div>
 
               <div className="field">
-                <span className="field-label">Pixel Backdrop Scene</span>
+                <span className="field-label">Pixel Backdrop</span>
                 <div className="scene-picker-grid">
                   {SCENE_THEMES.map((scene) => (
                     <button
@@ -326,119 +272,9 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
                     </button>
                   ))}
                 </div>
-              </div>
-
-              <div className="field-grid two-col">
-                <div className="field">
-                  <span className="field-label">
-                    {profile.partner1Name.trim() || 'Partner 1'} Style
-                  </span>
-                  <div className="swatch-row">
-                    {HAIR_TONES.map((tone) => (
-                      <button
-                        key={tone.id}
-                        type="button"
-                        className={`color-chip ${
-                          profile.appearance.partner1Hair === tone.id ? 'selected' : ''
-                        }`}
-                        onClick={() =>
-                          updateProfile('appearance', {
-                            ...profile.appearance,
-                            partner1Hair: tone.id,
-                          })
-                        }
-                      >
-                        <span className="color-dot" style={{ backgroundColor: tone.hex }} />
-                        {tone.label}
-                      </button>
-                    ))}
-                  </div>
-                  <select
-                    className="field-select"
-                    aria-label="Partner 1 outfit"
-                    value={profile.appearance.partner1Outfit}
-                    onChange={(e) =>
-                      updateProfile('appearance', {
-                        ...profile.appearance,
-                        partner1Outfit: e.target.value as WeddingProfile['appearance']['partner1Outfit'],
-                      })
-                    }
-                  >
-                    {OUTFIT_STYLES.map((style) => (
-                      <option key={style.id} value={style.id}>
-                        {style.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="field">
-                  <span className="field-label">
-                    {profile.partner2Name.trim() || 'Partner 2'} Style
-                  </span>
-                  <div className="swatch-row">
-                    {HAIR_TONES.map((tone) => (
-                      <button
-                        key={tone.id}
-                        type="button"
-                        className={`color-chip ${
-                          profile.appearance.partner2Hair === tone.id ? 'selected' : ''
-                        }`}
-                        onClick={() =>
-                          updateProfile('appearance', {
-                            ...profile.appearance,
-                            partner2Hair: tone.id,
-                          })
-                        }
-                      >
-                        <span className="color-dot" style={{ backgroundColor: tone.hex }} />
-                        {tone.label}
-                      </button>
-                    ))}
-                  </div>
-                  <select
-                    className="field-select"
-                    aria-label="Partner 2 outfit"
-                    value={profile.appearance.partner2Outfit}
-                    onChange={(e) =>
-                      updateProfile('appearance', {
-                        ...profile.appearance,
-                        partner2Outfit: e.target.value as WeddingProfile['appearance']['partner2Outfit'],
-                      })
-                    }
-                  >
-                    {OUTFIT_STYLES.map((style) => (
-                      <option key={style.id} value={style.id}>
-                        {style.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="field">
-                <span className="field-label">Couple Badge Photo (Optional)</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <label className="btn-secondary" style={{ cursor: 'pointer' }}>
-                    {avatarBusy ? 'Processing…' : profile.avatarDataUrl ? 'Change photo' : 'Upload photo'}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      className="sr-only"
-                      onChange={handleAvatarChange}
-                    />
-                  </label>
-                  {profile.avatarDataUrl && (
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      onClick={() => updateProfile('avatarDataUrl', undefined)}
-                    >
-                      Remove
-                    </button>
-                  )}
-                  <span className="field-hint">Stored locally only. Max 3 MB.</span>
-                </div>
+                <span className="field-hint">
+                  You can customize hair, outfits, and a couple photo anytime in Settings.
+                </span>
               </div>
             </>
           )}
@@ -470,10 +306,10 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
                 <div className="countdown-preview-pill">
                   <PixelSparkleIcon size={15} />
                   {countdownDays > 0
-                    ? `${countdownDays.toLocaleString()} days to go · ${formatShortDate(profile.weddingDate)}`
+                    ? `${formatNumber(countdownDays, profile.currency)} days to go · ${formatShortDate(profile.weddingDate)}`
                     : countdownDays === 0
                       ? 'Today is your Wedding Day!'
-                      : `${Math.abs(countdownDays).toLocaleString()} days since ${formatShortDate(
+                      : `${formatNumber(Math.abs(countdownDays), profile.currency)} days since ${formatShortDate(
                           profile.weddingDate
                         )}`}
                 </div>
@@ -486,106 +322,58 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
                     className="field-input"
                     type="text"
                     maxLength={48}
-                    placeholder="e.g. Penang"
+                    placeholder="e.g. Jakarta"
                     value={profile.location}
                     onChange={(e) => updateProfile('location', e.target.value)}
                   />
                 </label>
                 <label className="field">
-                  <span className="field-label">Venue Name (Optional)</span>
-                  <input
-                    className="field-input"
-                    type="text"
-                    maxLength={64}
-                    placeholder="e.g. Eastern & Oriental Hotel"
-                    value={profile.venueName}
-                    onChange={(e) => updateProfile('venueName', e.target.value)}
-                  />
+                  <span className="field-label">Currency</span>
+                  <select
+                    className="field-select"
+                    value={profile.currency}
+                    onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
+                  >
+                    {Object.values(CURRENCIES).map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
+              </div>
+
+              <div className="field">
+                <span className="field-label">Total Wedding Budget *</span>
+                <CurrencyInput
+                  ariaLabel="Total Wedding Budget"
+                  currency={profile.currency}
+                  value={profile.totalBudget}
+                  onChange={(val) => updateProfile('totalBudget', val)}
+                  placeholder="150.000.000"
+                />
+                <div className="filter-strip" style={{ marginTop: 4 }}>
+                  {currencyCfg.presets.map((preset) => (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      className={`filter-pill ${
+                        profile.totalBudget === preset.value ? 'active' : ''
+                      }`}
+                      onClick={() => updateProfile('totalBudget', preset.value)}
+                    >
+                      {preset.shortLabel}
+                    </button>
+                  ))}
+                </div>
               </div>
             </>
           )}
 
           {step === 3 && (
             <>
-              <label className="field">
-                <span className="field-label">Currency</span>
-                <select
-                  className="field-select"
-                  value={profile.currency}
-                  onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-                >
-                  {Object.values(CURRENCIES).map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
               <div className="field">
-                <span className="field-label">Total Wedding Budget ({currencyCfg.symbol}) *</span>
-                <input
-                  className="field-input"
-                  type="number"
-                  min={1}
-                  step="any"
-                  inputMode="decimal"
-                  value={budgetInput}
-                  onChange={(e) => {
-                    setBudgetInput(e.target.value);
-                    setError(null);
-                  }}
-                />
-                <div className="filter-strip" style={{ marginTop: 4 }}>
-                  {currencyCfg.presets.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      className={`filter-pill ${
-                        Number(budgetInput) === preset ? 'active' : ''
-                      }`}
-                      onClick={() => setBudgetInput(String(preset))}
-                    >
-                      {formatCurrency(preset, profile.currency)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="field-grid two-col">
-                <label className="field">
-                  <span className="field-label">Already Spent / Deposit (Optional)</span>
-                  <input
-                    className="field-input"
-                    type="number"
-                    min={0}
-                    step="any"
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={initialDepositAmount}
-                    onChange={(e) => setInitialDepositAmount(e.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  <span className="field-label">What Was It For?</span>
-                  <input
-                    className="field-input"
-                    type="text"
-                    maxLength={80}
-                    placeholder="e.g. Venue booking deposit"
-                    value={initialDepositTitle}
-                    onChange={(e) => setInitialDepositTitle(e.target.value)}
-                  />
-                </label>
-              </div>
-            </>
-          )}
-
-          {step === 4 && (
-            <>
-              <div className="field">
-                <span className="field-label">Starter Checklist Packs (Optional)</span>
+                <span className="field-label">Starter Checklist Packs</span>
                 <div className="field-grid">
                   {STARTER_PACKS.map((pack) => {
                     const active = selectedPacks.includes(pack.id);
@@ -603,8 +391,8 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
                         <span className="item-main">
                           <span className="item-title">
                             {pack.label}{' '}
-                            <span className="badge badge-neutral" style={{ marginLeft: 6 }}>
-                              {pack.items.length} tasks
+                            <span className="badge badge-neutral" style={{ marginLeft: 4 }}>
+                              {pack.items.length}
                             </span>
                           </span>
                           <span className="field-hint">{pack.description}</span>
@@ -616,8 +404,32 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
               </div>
 
               <div className="field-grid two-col">
+                <div className="field">
+                  <span className="field-label">Already Paid Deposit (Optional)</span>
+                  <CurrencyInput
+                    ariaLabel="Initial deposit amount"
+                    currency={profile.currency}
+                    value={initialDepositAmount}
+                    onChange={setInitialDepositAmount}
+                    placeholder="0"
+                  />
+                </div>
                 <label className="field">
-                  <span className="field-label">First Vendor to Track (Optional)</span>
+                  <span className="field-label">Deposit Label</span>
+                  <input
+                    className="field-input"
+                    type="text"
+                    maxLength={80}
+                    placeholder="e.g. Venue booking DP"
+                    value={initialDepositTitle}
+                    onChange={(e) => setInitialDepositTitle(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div className="field-grid two-col">
+                <label className="field">
+                  <span className="field-label">Awaiting Vendor (Optional)</span>
                   <input
                     className="field-input"
                     type="text"
@@ -628,46 +440,20 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
                   />
                 </label>
                 <label className="field">
-                  <span className="field-label">Vendor Category & Status</span>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    <select
-                      className="field-select"
-                      aria-label="Vendor category"
-                      value={firstVendorCategory}
-                      onChange={(e) => setFirstVendorCategory(e.target.value as VendorCategory)}
-                    >
-                      {Object.entries(VENDOR_CATEGORY_LABELS).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      className="field-select"
-                      aria-label="Vendor status"
-                      value={firstVendorStatus}
-                      onChange={(e) => setFirstVendorStatus(e.target.value as VendorStatus)}
-                    >
-                      <option value="awaiting">Awaiting reply</option>
-                      <option value="shortlisted">Shortlisted</option>
-                      <option value="booked">Booked</option>
-                      <option value="paid">Paid</option>
-                    </select>
-                  </div>
+                  <span className="field-label">Vendor Category</span>
+                  <select
+                    className="field-select"
+                    value={firstVendorCategory}
+                    onChange={(e) => setFirstVendorCategory(e.target.value as VendorCategory)}
+                  >
+                    {Object.entries(VENDOR_CATEGORY_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
-
-              <label className="field">
-                <span className="field-label">Add a Priority Task Right Now (Optional)</span>
-                <input
-                  className="field-input"
-                  type="text"
-                  maxLength={90}
-                  placeholder="e.g. Confirm family dinner date"
-                  value={firstTaskTitle}
-                  onChange={(e) => setFirstTaskTitle(e.target.value)}
-                />
-              </label>
             </>
           )}
 
@@ -692,7 +478,7 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
               Back
             </button>
           ) : (
-            <span className="field-hint">100% offline · Saved on your device</span>
+            <span className="field-hint">Saved locally · Offline ready</span>
           )}
 
           <button type="button" className="btn-primary" onClick={handleNext}>

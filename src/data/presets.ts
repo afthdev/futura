@@ -13,67 +13,126 @@ export interface CurrencyConfig {
   code: CurrencyCode;
   symbol: string;
   label: string;
+  locale: string;
+  thousandsSep: string;
+  decimalSep: string;
   decimals: number;
-  presets: number[];
+  presets: Array<{ value: number; shortLabel: string }>;
   defaultBudget: number;
 }
 
 export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
-  MYR: {
-    code: 'MYR',
-    symbol: 'RM',
-    label: 'Malaysian Ringgit (RM)',
-    decimals: 2,
-    presets: [25000, 50000, 80000, 120000],
-    defaultBudget: 50000,
-  },
   IDR: {
     code: 'IDR',
     symbol: 'Rp',
     label: 'Indonesian Rupiah (Rp)',
+    locale: 'id-ID',
+    thousandsSep: '.',
+    decimalSep: ',',
     decimals: 0,
-    presets: [50000000, 100000000, 200000000, 350000000],
-    defaultBudget: 150000000,
+    presets: [
+      { value: 50_000_000, shortLabel: 'Rp 50 jt' },
+      { value: 100_000_000, shortLabel: 'Rp 100 jt' },
+      { value: 150_000_000, shortLabel: 'Rp 150 jt' },
+      { value: 250_000_000, shortLabel: 'Rp 250 jt' },
+    ],
+    defaultBudget: 150_000_000,
   },
-  USD: {
-    code: 'USD',
-    symbol: '$',
-    label: 'US Dollar ($)',
+  MYR: {
+    code: 'MYR',
+    symbol: 'RM',
+    label: 'Malaysian Ringgit (RM)',
+    locale: 'en-US',
+    thousandsSep: ',',
+    decimalSep: '.',
     decimals: 2,
-    presets: [15000, 30000, 50000, 75000],
-    defaultBudget: 30000,
+    presets: [
+      { value: 25_000, shortLabel: 'RM 25k' },
+      { value: 50_000, shortLabel: 'RM 50k' },
+      { value: 80_000, shortLabel: 'RM 80k' },
+      { value: 120_000, shortLabel: 'RM 120k' },
+    ],
+    defaultBudget: 50_000,
   },
   SGD: {
     code: 'SGD',
     symbol: 'S$',
     label: 'Singapore Dollar (S$)',
+    locale: 'en-US',
+    thousandsSep: ',',
+    decimalSep: '.',
     decimals: 2,
-    presets: [25000, 45000, 65000, 100000],
-    defaultBudget: 45000,
+    presets: [
+      { value: 25_000, shortLabel: 'S$25k' },
+      { value: 45_000, shortLabel: 'S$45k' },
+      { value: 65_000, shortLabel: 'S$65k' },
+      { value: 100_000, shortLabel: 'S$100k' },
+    ],
+    defaultBudget: 45_000,
+  },
+  USD: {
+    code: 'USD',
+    symbol: '$',
+    label: 'US Dollar ($)',
+    locale: 'en-US',
+    thousandsSep: ',',
+    decimalSep: '.',
+    decimals: 2,
+    presets: [
+      { value: 15_000, shortLabel: '$15k' },
+      { value: 30_000, shortLabel: '$30k' },
+      { value: 50_000, shortLabel: '$50k' },
+      { value: 75_000, shortLabel: '$75k' },
+    ],
+    defaultBudget: 30_000,
   },
   EUR: {
     code: 'EUR',
     symbol: '€',
     label: 'Euro (€)',
+    locale: 'en-US',
+    thousandsSep: ',',
+    decimalSep: '.',
     decimals: 2,
-    presets: [15000, 25000, 40000, 60000],
-    defaultBudget: 25000,
+    presets: [
+      { value: 15_000, shortLabel: '€15k' },
+      { value: 25_000, shortLabel: '€25k' },
+      { value: 40_000, shortLabel: '€40k' },
+      { value: 60_000, shortLabel: '€60k' },
+    ],
+    defaultBudget: 25_000,
   },
   GBP: {
     code: 'GBP',
     symbol: '£',
     label: 'British Pound (£)',
+    locale: 'en-US',
+    thousandsSep: ',',
+    decimalSep: '.',
     decimals: 2,
-    presets: [15000, 25000, 35000, 55000],
-    defaultBudget: 25000,
+    presets: [
+      { value: 15_000, shortLabel: '£15k' },
+      { value: 25_000, shortLabel: '£25k' },
+      { value: 35_000, shortLabel: '£35k' },
+      { value: 55_000, shortLabel: '£55k' },
+    ],
+    defaultBudget: 25_000,
   },
   JPY: {
     code: 'JPY',
     symbol: '¥',
     label: 'Japanese Yen (¥)',
+    locale: 'en-US',
+    thousandsSep: ',',
+    decimalSep: '.',
     decimals: 0,
-    presets: [1500000, 3000000, 4500000, 6000000],
-    defaultBudget: 3000000,
+    presets: [
+      { value: 1_500_000, shortLabel: '¥1.5M' },
+      { value: 3_000_000, shortLabel: '¥3M' },
+      { value: 4_500_000, shortLabel: '¥4.5M' },
+      { value: 6_000_000, shortLabel: '¥6M' },
+    ],
+    defaultBudget: 3_000_000,
   },
 };
 
@@ -100,13 +159,13 @@ export const SCENE_THEMES: SceneMeta[] = [
   {
     id: 'sakura-dusk',
     name: 'Sakura Dusk',
-    caption: 'Berry twilight & falling petals',
+    caption: 'Berry twilight & petals',
     previewSwatches: ['#482138', '#8B4563', '#E8A5B2', '#DEC6BC'],
   },
   {
     id: 'ivory-terrace',
     name: 'Ivory Terrace',
-    caption: 'Warm terracotta & golden arch',
+    caption: 'Terracotta & golden arch',
     previewSwatches: ['#502B31', '#8C4E4A', '#DCA075', '#EFE0CF'],
   },
 ];
@@ -166,7 +225,7 @@ export const STARTER_PACKS: StarterPack[] = [
   {
     id: 'essentials',
     label: 'Core Foundations',
-    description: 'Venue shortlist, guest count, and wedding timeline',
+    description: 'Guest list, venue visit, deposit, and registration',
     items: [
       { title: 'Finalize guest list estimate', category: 'guests', monthsBefore: 10, priority: 'high' },
       { title: 'Shortlist & visit ceremony venues', category: 'venue', monthsBefore: 9, priority: 'high' },
@@ -177,18 +236,18 @@ export const STARTER_PACKS: StarterPack[] = [
   {
     id: 'visuals',
     label: 'Photo, Attire & Styling',
-    description: 'Photographer, outfits, fittings, and makeup trial',
+    description: 'Photographer, wedding attire, fittings, and makeup trial',
     items: [
       { title: 'Book photographer & videographer', category: 'photography', monthsBefore: 7, priority: 'high' },
       { title: 'Choose wedding outfits & tailoring', category: 'attire', monthsBefore: 5, priority: 'medium' },
       { title: 'Schedule hair & makeup trial', category: 'attire', monthsBefore: 3, priority: 'low' },
-      { title: 'Final attire fitting & accessories check', category: 'attire', monthsBefore: 1, priority: 'medium' },
+      { title: 'Final attire fitting & rings check', category: 'attire', monthsBefore: 1, priority: 'medium' },
     ],
   },
   {
     id: 'hospitality',
     label: 'Catering, Decor & Invites',
-    description: 'Menu tasting, floral palette, and invitations',
+    description: 'Menu tasting, floral decor, invites, and final RSVP',
     items: [
       { title: 'Book catering & schedule menu tasting', category: 'catering', monthsBefore: 5, priority: 'high' },
       { title: 'Approve floral & table decor moodboard', category: 'venue', monthsBefore: 4, priority: 'medium' },
@@ -198,8 +257,8 @@ export const STARTER_PACKS: StarterPack[] = [
   },
   {
     id: 'final-week',
-    label: 'Ceremony & Final Countdown',
-    description: 'Vows, music playlist, and vendor run-sheet',
+    label: 'Ceremony & Run-Sheet',
+    description: 'Music playlist and D-Day schedule for vendors',
     items: [
       { title: 'Curate ceremony & reception music playlist', category: 'ceremony', monthsBefore: 2, priority: 'low' },
       { title: 'Share D-Day run sheet with all vendors', category: 'ceremony', monthsBefore: 1, priority: 'high' },
@@ -217,7 +276,6 @@ export function computeDueDateBefore(weddingDate: string, monthsBefore: number):
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // If computed date is already far in the past, place it 14 days from today unless wedding is sooner
   const wedding = new Date(year, month, day);
   let chosen = target;
   if (target < today) {
@@ -266,11 +324,11 @@ export function getDefaultProfile(): WeddingProfile {
     partner1Name: '',
     partner2Name: '',
     weddingDate: `${y}-${m}-${d}`,
-    weddingTime: '12:30',
+    weddingTime: '10:00',
     location: '',
     venueName: '',
-    currency: 'MYR',
-    totalBudget: 50000,
+    currency: 'IDR',
+    totalBudget: CURRENCIES.IDR.defaultBudget,
     sceneTheme: 'sunset-beach',
     appearance: {
       partner1Hair: 'ebony',

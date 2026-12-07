@@ -74,18 +74,74 @@ export function formatTime12h(time24: string): string {
   return `${h12}:${minutes} ${period}`;
 }
 
+export function formatNumber(value: number, currency: CurrencyCode = 'IDR'): string {
+  const cfg = CURRENCIES[currency] ?? CURRENCIES.IDR;
+  const safe = Number.isFinite(value) ? value : 0;
+  return new Intl.NumberFormat(cfg.locale, {
+    maximumFractionDigits: 0,
+  }).format(Math.round(safe));
+}
+
 export function formatCurrency(amount: number, currency: CurrencyCode): string {
-  const cfg = CURRENCIES[currency] ?? CURRENCIES.MYR;
+  const cfg = CURRENCIES[currency] ?? CURRENCIES.IDR;
   const safe = Number.isFinite(amount) ? amount : 0;
-  const formatted = new Intl.NumberFormat('en-US', {
+  const abs = Math.abs(safe);
+  const sign = safe < 0 ? '-' : '';
+  const formatted = new Intl.NumberFormat(cfg.locale, {
     minimumFractionDigits: cfg.decimals,
     maximumFractionDigits: cfg.decimals,
-  }).format(safe);
+  }).format(abs);
 
   if (cfg.symbol === '$' || cfg.symbol === '€' || cfg.symbol === '£' || cfg.symbol === '¥') {
-    return `${cfg.symbol}${formatted}`;
+    return `${sign}${cfg.symbol}${formatted}`;
   }
-  return `${cfg.symbol} ${formatted}`;
+  return `${sign}${cfg.symbol} ${formatted}`;
+}
+
+/**
+ * Formats a numeric string for live input display using the active currency's separators.
+ * Examples:
+ * - IDR: 150000000 -> "150.000.000"
+ * - MYR/USD: 50000.5 -> "50,000.5"
+ */
+export function formatAmountForInput(value: number, currency: CurrencyCode): string {
+  if (!Number.isFinite(value) || value <= 0) return '';
+  const cfg = CURRENCIES[currency] ?? CURRENCIES.IDR;
+  if (cfg.decimals === 0) {
+    return new Intl.NumberFormat(cfg.locale, {
+      maximumFractionDigits: 0,
+    }).format(Math.round(value));
+  }
+  const hasFraction = Math.abs(value - Math.trunc(value)) > 0.0001;
+  return new Intl.NumberFormat(cfg.locale, {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: cfg.decimals,
+  }).format(value);
+}
+
+/**
+ * Parses a user-typed formatted money string according to the active currency's decimal rules.
+ */
+export function parseFormattedAmount(raw: string, currency: CurrencyCode): number {
+  const cfg = CURRENCIES[currency] ?? CURRENCIES.IDR;
+  const trimmed = raw.trim();
+  if (!trimmed) return 0;
+
+  if (cfg.decimals === 0) {
+    const digitsOnly = trimmed.replace(/\D/g, '');
+    if (!digitsOnly) return 0;
+    const parsed = Number(digitsOnly);
+    return Number.isFinite(parsed) ? Math.min(parsed, 999_999_999_999) : 0;
+  }
+
+  // Allow digits + decimal dot (strip thousands commas and symbols)
+  const cleaned = trimmed.replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  const normalized =
+    parts.length > 1 ? `${parts[0]}.${parts.slice(1).join('').slice(0, cfg.decimals)}` : parts[0];
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed < 0) return 0;
+  return Math.min(parsed, 999_999_999_999);
 }
 
 /**

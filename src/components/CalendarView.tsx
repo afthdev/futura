@@ -65,12 +65,13 @@ export function CalendarView({
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
   const [selectedDate, setSelectedDate] = useState(getTodayIso());
+  const [listMode, setListMode] = useState<'upcoming' | 'day'>('upcoming');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(getTodayIso());
-  const [time, setTime] = useState('12:00');
+  const [time, setTime] = useState('10:00');
   const [location, setLocation] = useState('');
   const [category, setCategory] = useState<CalendarEventCategory>('meeting');
   const [notes, setNotes] = useState('');
@@ -127,13 +128,14 @@ export function CalendarView({
     setViewYear(d.getFullYear());
     setViewMonth(d.getMonth());
     setSelectedDate(weddingDate);
+    setListMode('day');
   }
 
   function openAddModal(presetDate?: string) {
     setEditingId(null);
     setTitle('');
     setDate(presetDate ?? selectedDate);
-    setTime('12:00');
+    setTime('10:00');
     setLocation('');
     setCategory('meeting');
     setNotes('');
@@ -208,7 +210,7 @@ export function CalendarView({
 
   function handleDelete(evt: CalendarEvent) {
     if (evt.isWeddingDay) {
-      onNotify('Edit D-Day in Wedding Settings');
+      onNotify('Edit D-Day in Settings');
       return;
     }
     onChange(events.filter((item) => item.id !== evt.id));
@@ -221,6 +223,8 @@ export function CalendarView({
   const allUpcoming = [...events].sort((a, b) =>
     `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)
   );
+
+  const displayedEvents = listMode === 'day' ? selectedEvents : allUpcoming;
 
   return (
     <>
@@ -247,7 +251,7 @@ export function CalendarView({
               <PixelChevronLeft size={14} />
             </button>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="cal-month-group">
               <span className="cal-month-label">
                 {MONTH_NAMES[viewMonth]} {viewYear}
               </span>
@@ -291,7 +295,10 @@ export function CalendarView({
                   className={`cal-day-btn ${!cell.isCurrentMonth ? 'is-other' : ''} ${
                     isWedding ? 'is-wedding' : ''
                   } ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => setSelectedDate(cell.iso)}
+                  onClick={() => {
+                    setSelectedDate(cell.iso);
+                    setListMode('day');
+                  }}
                   aria-label={`${formatShortDate(cell.iso)}${
                     dayEvents.length ? `, ${dayEvents.length} events` : ''
                   }`}
@@ -308,86 +315,31 @@ export function CalendarView({
           </div>
         </div>
 
-        <section className="section-block">
-          <div className="section-header">
-            <h2 className="section-title">{formatShortDate(selectedDate)}</h2>
-            <button
-              type="button"
-              className="section-link"
-              onClick={() => openAddModal(selectedDate)}
-            >
-              + Add on this day
-            </button>
-          </div>
+        <div className="segmented-tabs" role="tablist" aria-label="Event view mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listMode === 'upcoming'}
+            className={`segmented-tab ${listMode === 'upcoming' ? 'active' : ''}`}
+            onClick={() => setListMode('upcoming')}
+          >
+            All events ({allUpcoming.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listMode === 'day'}
+            className={`segmented-tab ${listMode === 'day' ? 'active' : ''}`}
+            onClick={() => setListMode('day')}
+          >
+            {formatShortDate(selectedDate)} ({selectedEvents.length})
+          </button>
+        </div>
 
-          {selectedEvents.length > 0 ? (
-            <div className="field-grid">
-              {selectedEvents.map((evt) => (
-                <article key={evt.id} className="item-card">
-                  <span className={`row-icon-box ${evt.isWeddingDay ? 'is-urgent' : ''}`}>
-                    {evt.isWeddingDay ? (
-                      <PixelHeartIcon size={16} />
-                    ) : (
-                      <PixelCalendarIcon size={16} />
-                    )}
-                  </span>
-                  <div
-                    className="item-main"
-                    onClick={() => openEditModal(evt)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="item-title">{evt.title}</div>
-                    <div className="item-meta">
-                      <span className="badge badge-plum">{CATEGORY_LABELS[evt.category]}</span>
-                      <span>{formatTime12h(evt.time)}</span>
-                      {evt.location && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <PixelPinIcon size={12} />
-                          {evt.location}
-                        </span>
-                      )}
-                    </div>
-                    {evt.notes && <div className="field-hint">{evt.notes}</div>}
-                  </div>
-                  {!evt.isWeddingDay && (
-                    <button
-                      type="button"
-                      className="icon-btn danger"
-                      onClick={() => handleDelete(evt)}
-                      aria-label={`Delete ${evt.title}`}
-                    >
-                      <PixelTrashIcon size={15} />
-                    </button>
-                  )}
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="pixel-card empty-state" style={{ padding: '20px' }}>
-              <p className="empty-state-copy">No events scheduled on this date yet.</p>
-            </div>
-          )}
-        </section>
-
-        <section className="section-block">
-          <div className="section-header">
-            <h2 className="section-title">All timeline events</h2>
-          </div>
-          <div className="pixel-card attention-list">
-            {allUpcoming.map((evt) => (
-              <button
-                key={evt.id}
-                type="button"
-                className="attention-row"
-                onClick={() => {
-                  const parsed = parseLocalDate(evt.date);
-                  if (parsed) {
-                    setViewYear(parsed.getFullYear());
-                    setViewMonth(parsed.getMonth());
-                  }
-                  setSelectedDate(evt.date);
-                }}
-              >
+        {displayedEvents.length > 0 ? (
+          <div className="field-grid">
+            {displayedEvents.map((evt) => (
+              <article key={evt.id} className="item-card">
                 <span className={`row-icon-box ${evt.isWeddingDay ? 'is-urgent' : ''}`}>
                   {evt.isWeddingDay ? (
                     <PixelHeartIcon size={16} />
@@ -395,18 +347,54 @@ export function CalendarView({
                     <PixelCalendarIcon size={16} />
                   )}
                 </span>
-                <span className="row-body">
-                  <div className="row-title">{evt.title}</div>
-                  <div className="row-subtitle">
-                    {formatShortDate(evt.date)} · {formatTime12h(evt.time)}
-                    {evt.location ? ` · ${evt.location}` : ''}
+                <div
+                  className="item-main"
+                  onClick={() => openEditModal(evt)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  <div className="item-title">{evt.title}</div>
+                  <div className="item-meta">
+                    <span className="badge badge-plum">{CATEGORY_LABELS[evt.category]}</span>
+                    <span>
+                      {formatShortDate(evt.date)} · {formatTime12h(evt.time)}
+                    </span>
+                    {evt.location && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <PixelPinIcon size={12} />
+                        {evt.location}
+                      </span>
+                    )}
                   </div>
-                </span>
-                <span className="badge badge-neutral">{CATEGORY_LABELS[evt.category]}</span>
-              </button>
+                  {evt.notes && <div className="field-hint">{evt.notes}</div>}
+                </div>
+                {!evt.isWeddingDay && (
+                  <button
+                    type="button"
+                    className="icon-btn danger"
+                    onClick={() => handleDelete(evt)}
+                    aria-label={`Delete ${evt.title}`}
+                  >
+                    <PixelTrashIcon size={15} />
+                  </button>
+                )}
+              </article>
             ))}
           </div>
-        </section>
+        ) : (
+          <div className="pixel-card empty-state" style={{ padding: '22px' }}>
+            <p className="empty-state-copy">
+              No events scheduled on {formatShortDate(selectedDate)}.
+            </p>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => openAddModal(selectedDate)}
+            >
+              <PixelPlusIcon size={14} />
+              Add event on this day
+            </button>
+          </div>
+        )}
       </div>
 
       <Modal
@@ -482,7 +470,7 @@ export function CalendarView({
               className="field-input"
               type="text"
               maxLength={64}
-              placeholder="e.g. Penang"
+              placeholder="e.g. Jakarta"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
             />

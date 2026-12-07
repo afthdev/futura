@@ -225,7 +225,7 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
       weddingTime,
       location,
       venueName,
-      currency: isValidCurrency(p.currency) ? p.currency : 'MYR',
+      currency: isValidCurrency(p.currency) ? p.currency : 'IDR',
       totalBudget: sanitizeAmount(Number(p.totalBudget ?? 0)),
       sceneTheme: isValidSceneTheme(p.sceneTheme) ? p.sceneTheme : 'sunset-beach',
       appearance: {

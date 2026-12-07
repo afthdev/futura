@@ -7,7 +7,8 @@ import type {
   VendorStatus,
 } from '../types/wedding';
 import { createId, formatCurrency, maskContact } from '../utils/formatters';
-import { sanitizeAmount, sanitizeText } from '../utils/validation';
+import { sanitizeText } from '../utils/validation';
+import { CurrencyInput } from './CurrencyInput';
 import { Modal } from './Modal';
 import { PixelPlusIcon, PixelTrashIcon, PixelVendorIcon } from './PixelIcons';
 
@@ -17,13 +18,6 @@ interface VendorsViewProps {
   onChange: (next: VendorItem[]) => void;
   onNotify: (message: string) => void;
 }
-
-const STATUS_META: Record<VendorStatus, { label: string; badgeClass: string }> = {
-  awaiting: { label: 'Awaiting response', badgeClass: 'badge-warn' },
-  shortlisted: { label: 'Shortlisted', badgeClass: 'badge-neutral' },
-  booked: { label: 'Booked', badgeClass: 'badge-plum' },
-  paid: { label: 'Paid in full', badgeClass: 'badge-sage' },
-};
 
 export function VendorsView({
   vendors,
@@ -38,8 +32,8 @@ export function VendorsView({
   const [name, setName] = useState('');
   const [category, setCategory] = useState<VendorCategory>('photography');
   const [status, setStatus] = useState<VendorStatus>('awaiting');
-  const [quoteAmount, setQuoteAmount] = useState('');
-  const [paidAmount, setPaidAmount] = useState('');
+  const [quoteAmount, setQuoteAmount] = useState(0);
+  const [paidAmount, setPaidAmount] = useState(0);
   const [contact, setContact] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -52,8 +46,8 @@ export function VendorsView({
     setName('');
     setCategory('photography');
     setStatus('awaiting');
-    setQuoteAmount('');
-    setPaidAmount('');
+    setQuoteAmount(0);
+    setPaidAmount(0);
     setContact('');
     setNotes('');
     setFormError(null);
@@ -65,8 +59,8 @@ export function VendorsView({
     setName(vendor.name);
     setCategory(vendor.category);
     setStatus(vendor.status);
-    setQuoteAmount(vendor.quoteAmount ? String(vendor.quoteAmount) : '');
-    setPaidAmount(vendor.paidAmount ? String(vendor.paidAmount) : '');
+    setQuoteAmount(vendor.quoteAmount);
+    setPaidAmount(vendor.paidAmount);
     setContact(vendor.contact ?? '');
     setNotes(vendor.notes ?? '');
     setFormError(null);
@@ -86,8 +80,8 @@ export function VendorsView({
       name: cleanName,
       category,
       status,
-      quoteAmount: sanitizeAmount(quoteAmount),
-      paidAmount: sanitizeAmount(paidAmount),
+      quoteAmount: Math.max(0, quoteAmount),
+      paidAmount: Math.max(0, paidAmount),
       contact: cleanContact || undefined,
       notes: cleanNotes || undefined,
       updatedAt: new Date().toISOString(),
@@ -155,93 +149,87 @@ export function VendorsView({
 
         {visibleVendors.length > 0 ? (
           <div className="field-grid">
-            {visibleVendors.map((vendor) => {
-              const meta = STATUS_META[vendor.status];
-              return (
-                <article key={vendor.id} className="item-card">
-                  <span
-                    className={`row-icon-box ${
-                      vendor.status === 'awaiting'
-                        ? 'is-warn'
-                        : vendor.status === 'paid'
-                          ? 'is-done'
-                          : ''
-                    }`}
-                  >
-                    <PixelVendorIcon size={17} />
-                  </span>
+            {visibleVendors.map((vendor) => (
+              <article key={vendor.id} className="item-card">
+                <span
+                  className={`row-icon-box ${
+                    vendor.status === 'awaiting'
+                      ? 'is-warn'
+                      : vendor.status === 'paid'
+                        ? 'is-done'
+                        : ''
+                  }`}
+                >
+                  <PixelVendorIcon size={17} />
+                </span>
 
-                  <div className="item-main">
-                    <div
-                      className="section-header"
-                      onClick={() => openEditModal(vendor)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <span className="item-title">{vendor.name}</span>
-                      {vendor.quoteAmount > 0 && (
-                        <span className="stat-value" style={{ fontSize: '0.9rem' }}>
-                          {formatCurrency(vendor.quoteAmount, currency)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="item-meta">
-                      <span className={`badge ${meta.badgeClass}`}>{meta.label}</span>
-                      <span className="badge badge-neutral">
-                        {VENDOR_CATEGORY_LABELS[vendor.category]}
+                <div className="item-main">
+                  <div className="item-title-row">
+                    <span className="item-title">{vendor.name}</span>
+                    {vendor.quoteAmount > 0 && (
+                      <span className="item-amount">
+                        {formatCurrency(vendor.quoteAmount, currency)}
                       </span>
-                      {vendor.contact && (
-                        <span className="field-hint">
-                          Contact: {maskContact(vendor.contact)}
-                        </span>
-                      )}
-                    </div>
-
-                    {vendor.notes && <div className="field-hint">{vendor.notes}</div>}
-
-                    <div style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <select
-                        className="field-select"
-                        style={{ padding: '6px 9px', fontSize: '0.78rem', maxWidth: 185 }}
-                        aria-label={`Change status for ${vendor.name}`}
-                        value={vendor.status}
-                        onChange={(e) =>
-                          handleStatusQuickChange(vendor.id, e.target.value as VendorStatus)
-                        }
-                      >
-                        <option value="awaiting">Awaiting response</option>
-                        <option value="shortlisted">Shortlisted</option>
-                        <option value="booked">Booked</option>
-                        <option value="paid">Paid in full</option>
-                      </select>
-                      <button
-                        type="button"
-                        className="section-link"
-                        onClick={() => openEditModal(vendor)}
-                      >
-                        Edit details
-                      </button>
-                    </div>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    className="icon-btn danger"
-                    onClick={() => handleDelete(vendor.id)}
-                    aria-label={`Delete ${vendor.name}`}
-                  >
-                    <PixelTrashIcon size={15} />
-                  </button>
-                </article>
-              );
-            })}
+                  <div className="item-meta">
+                    <span className="badge badge-neutral">
+                      {VENDOR_CATEGORY_LABELS[vendor.category]}
+                    </span>
+                    {vendor.paidAmount > 0 && (
+                      <span className="field-hint">
+                        Paid {formatCurrency(vendor.paidAmount, currency)}
+                      </span>
+                    )}
+                    {vendor.contact && (
+                      <span className="field-hint">{maskContact(vendor.contact)}</span>
+                    )}
+                  </div>
+
+                  {vendor.notes && <div className="field-hint">{vendor.notes}</div>}
+
+                  <div className="vendor-actions-row">
+                    <select
+                      className="field-select vendor-status-select"
+                      aria-label={`Change status for ${vendor.name}`}
+                      value={vendor.status}
+                      onChange={(e) =>
+                        handleStatusQuickChange(vendor.id, e.target.value as VendorStatus)
+                      }
+                    >
+                      <option value="awaiting">Awaiting response</option>
+                      <option value="shortlisted">Shortlisted</option>
+                      <option value="booked">Booked</option>
+                      <option value="paid">Paid in full</option>
+                    </select>
+                    <button
+                      type="button"
+                      className="section-link"
+                      onClick={() => openEditModal(vendor)}
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="icon-btn danger"
+                  onClick={() => handleDelete(vendor.id)}
+                  aria-label={`Delete ${vendor.name}`}
+                >
+                  <PixelTrashIcon size={15} />
+                </button>
+              </article>
+            ))}
           </div>
         ) : (
           <div className="pixel-card empty-state">
-            <h2 className="empty-state-title">No vendors listed yet</h2>
+            <h2 className="empty-state-title">No vendors yet</h2>
             <p className="empty-state-copy">
-              Add studios, venues, or caterers. Any vendor marked &ldquo;Awaiting response&rdquo;
-              automatically surfaces in Home under Needs your attention.
+              Vendors marked &ldquo;Awaiting response&rdquo; automatically show up under Home →
+              Needs your attention.
             </p>
             <button type="button" className="btn-secondary" onClick={openAddModal}>
               <PixelPlusIcon size={14} />
@@ -313,32 +301,26 @@ export function VendorsView({
         </div>
 
         <div className="field-grid two-col">
-          <label className="field">
-            <span className="field-label">Quote ({currency})</span>
-            <input
-              className="field-input"
-              type="number"
-              min={0}
-              step="any"
-              inputMode="decimal"
-              placeholder="0"
+          <div className="field">
+            <span className="field-label">Quote</span>
+            <CurrencyInput
+              ariaLabel="Vendor quote"
+              currency={currency}
               value={quoteAmount}
-              onChange={(e) => setQuoteAmount(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">Paid So Far ({currency})</span>
-            <input
-              className="field-input"
-              type="number"
-              min={0}
-              step="any"
-              inputMode="decimal"
+              onChange={setQuoteAmount}
               placeholder="0"
-              value={paidAmount}
-              onChange={(e) => setPaidAmount(e.target.value)}
             />
-          </label>
+          </div>
+          <div className="field">
+            <span className="field-label">Paid So Far</span>
+            <CurrencyInput
+              ariaLabel="Amount paid so far"
+              currency={currency}
+              value={paidAmount}
+              onChange={setPaidAmount}
+              placeholder="0"
+            />
+          </div>
         </div>
 
         <label className="field">

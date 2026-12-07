@@ -3,6 +3,7 @@ import {
   computeAttentionItems,
   computeBudgetSummary,
   formatCurrency,
+  formatNumber,
   formatShortDate,
   formatTime12h,
   getDaysUntil,
@@ -51,13 +52,13 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
   let countdownSub = 'set a date';
   if (daysUntil !== null) {
     if (daysUntil > 0) {
-      countdownNum = String(daysUntil);
+      countdownNum = formatNumber(daysUntil, profile.currency);
       countdownSub = daysUntil === 1 ? 'day to go' : 'days to go';
     } else if (daysUntil === 0) {
       countdownNum = '0';
       countdownSub = 'wedding day!';
     } else {
-      countdownNum = String(Math.abs(daysUntil));
+      countdownNum = formatNumber(Math.abs(daysUntil), profile.currency);
       countdownSub = 'days married';
     }
   }
@@ -77,16 +78,13 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                 className="hero-settings-btn"
                 onClick={onOpenSettings}
                 aria-label="Wedding settings"
-                title="Wedding settings"
               >
-                <PixelGearIcon size={17} />
+                <PixelGearIcon size={15} />
+                <span>Settings</span>
               </button>
-              <button
-                type="button"
-                className="hero-avatar-btn"
-                onClick={onOpenSettings}
-                aria-label="Edit couple profile"
-                title="Edit couple profile"
+              <div
+                className="hero-avatar-badge"
+                aria-label={`${profile.partner1Name} and ${profile.partner2Name}`}
               >
                 {profile.avatarDataUrl ? (
                   <img
@@ -97,7 +95,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                 ) : (
                   <span className="hero-avatar-initials">{initials || 'FT'}</span>
                 )}
-              </button>
+              </div>
             </div>
           </div>
 
@@ -123,7 +121,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
           </div>
         </div>
 
-        <PixelScene theme={profile.sceneTheme} appearance={profile.appearance} />
+        <PixelScene theme={profile.sceneTheme} appearance={profile.appearance} animated />
       </header>
 
       <div className="page-content">
@@ -198,7 +196,8 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                   Checklist
                 </span>
                 <span className="stat-value">
-                  {doneCount} of {totalTasks} done
+                  {formatNumber(doneCount, profile.currency)} of{' '}
+                  {formatNumber(totalTasks, profile.currency)} done
                 </span>
                 <div
                   className="pixel-progress-track"
@@ -230,7 +229,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                   {formatCurrency(budget.usedAmount, profile.currency)}
                 </span>
                 <span className="stat-footnote">
-                  used of {formatCurrency(budget.totalBudget, profile.currency)}
+                  of {formatCurrency(budget.totalBudget, profile.currency)}
                 </span>
                 <div
                   className="pixel-progress-track"
