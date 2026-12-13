@@ -224,9 +224,12 @@ export const SKIN_TONES: { id: SkinTone; label: string; hex: string }[] = [
 
 export const PIXEL_COMPANIONS: { id: PixelCompanion; label: string }[] = [
   { id: 'none', label: 'None' },
-  { id: 'cat', label: 'Pixel Cat' },
-  { id: 'dog', label: 'Pixel Puppy' },
-  { id: 'butterflies', label: 'Butterflies' },
+  { id: 'cat', label: 'Cat' },
+  { id: 'dog', label: 'Dog' },
+  { id: 'cow', label: 'Cow' },
+  { id: 'goat', label: 'Goat' },
+  { id: 'eagle', label: 'Eagle' },
+  { id: 'rabbit', label: 'Rabbit' },
 ];
 
 export const OUTFIT_STYLES: { id: OutfitStyle; label: string; swatch: string }[] = [

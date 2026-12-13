@@ -66,6 +66,11 @@ export function HomeView({
   const doneCount = checklist.filter((item) => item.done).length;
   const totalTasks = checklist.length;
   const taskRatio = totalTasks > 0 ? doneCount / totalTasks : 0;
+  const checklistPercent = Math.round(taskRatio * 100);
+  const journeyProgress =
+    totalTasks > 0
+      ? Math.round((checklistPercent + saving.percentSaved) / 2)
+      : saving.percentSaved;
   const filledTaskSegments = Math.round(taskRatio * 12);
   const filledBudgetSegments = Math.min(12, Math.round((budget.percentUsed / 100) * 12));
   const filledSavingSegments = Math.min(12, Math.round((saving.percentSaved / 100) * 12));
@@ -183,7 +188,13 @@ export function HomeView({
           </div>
         </div>
 
-        <PixelScene theme={profile.sceneTheme} appearance={profile.appearance} animated />
+        <PixelScene
+          theme={profile.sceneTheme}
+          appearance={profile.appearance}
+          progressPercent={journeyProgress}
+          daysUntil={daysUntil}
+          animated
+        />
       </header>
 
       <div className="page-content">

@@ -23,7 +23,14 @@ export type HairTone =
 
 export type SkinTone = 'fair' | 'warm' | 'golden' | 'tan' | 'deep';
 
-export type PixelCompanion = 'none' | 'cat' | 'dog' | 'butterflies';
+export type PixelCompanion =
+  | 'none'
+  | 'cat'
+  | 'dog'
+  | 'cow'
+  | 'goat'
+  | 'eagle'
+  | 'rabbit';
 
 export type OutfitStyle =
   | 'slate-suit'

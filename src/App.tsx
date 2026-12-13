@@ -6,6 +6,7 @@ import {
   saveServerPlan,
   type AuthUser,
 } from './api/client';
+import { SCENE_THEMES } from './data/presets';
 import { AuthGate } from './components/AuthGate';
 import { BottomNav } from './components/BottomNav';
 import { BudgetView } from './components/BudgetView';
@@ -55,6 +56,16 @@ export function App() {
   const toastTimer = useRef<number | null>(null);
   const syncTimer = useRef<number | null>(null);
   const skipNextSync = useRef(false);
+
+  useEffect(() => {
+    const theme = plan.profile.sceneTheme || 'sunset-beach';
+    document.documentElement.dataset.theme = theme;
+    const themeMeta = SCENE_THEMES.find((s) => s.id === theme);
+    const metaTag = document.querySelector('meta[name="theme-color"]');
+    if (metaTag && themeMeta) {
+      metaTag.setAttribute('content', themeMeta.previewSwatches[0]);
+    }
+  }, [plan.profile.sceneTheme]);
 
   useEffect(() => {
     function handleLocationSync() {
@@ -320,7 +331,7 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-theme={plan.profile.sceneTheme}>
       {toast && (
         <div className="toast-banner" role="status" aria-live="polite">
           {toast}

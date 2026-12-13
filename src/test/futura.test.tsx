@@ -80,10 +80,10 @@ describe('Futura wedding planner PWA', () => {
     expect(screen.getByText('D-Day')).toBeInTheDocument();
   });
 
-  it('animates the pixel couple walk, proposal, and Ring item-get celebration on Home', () => {
+  it('runs the living romantic pixel studio with progress tiers, mini-moments, and interactive emotes on Home', () => {
     vi.useFakeTimers();
 
-    // Seed onboarded state directly
+    // Seed onboarded state with 100% checklist + companion so World Tier 2+ blooms
     window.localStorage.setItem(
       'futura.wedding.plan.v1',
       JSON.stringify({
@@ -104,9 +104,12 @@ describe('Futura wedding planner PWA', () => {
             partner1Outfit: 'slate-suit',
             partner2Hair: 'chestnut',
             partner2Outfit: 'pearl-gown',
+            companion: 'cat',
           },
         },
-        checklist: [],
+        checklist: [
+          { id: 'c1', title: 'Book venue', category: 'venue', dueDate: '', done: true, priority: 'high' },
+        ],
         vendors: [],
         expenses: [],
         events: [
@@ -123,14 +126,35 @@ describe('Futura wedding planner PWA', () => {
     );
 
     render(<App />);
-    // Initially walking (tick 0) — banner not visible yet
-    expect(screen.queryByText(/NEW ITEM · THE RING/i)).not.toBeInTheDocument();
+    const scene = document.querySelector('.pixel-scene-wrap') as HTMLElement | null;
+    expect(scene).not.toBeNull();
+    expect(scene?.dataset.moment).toBe('gaze');
+    // 50% blended progress (100% checklist + 0% savings) -> Tier 2 (floral arch in bloom)
+    expect(scene?.dataset.worldTier).toBe('2');
+    expect(scene?.dataset.dayPeriod).toMatch(/^(morning|afternoon|dusk|night)$/);
 
-    // Advance 46 ticks * 120ms = 5520ms into item-get phase
+    // Trigger interactive emotes: Kiss, Dance, Lanterns, Pet
+    fireEvent.click(screen.getByRole('button', { name: /Kiss/i }));
+    expect(scene?.dataset.moment).toBe('blush');
+    expect(screen.getByText(/Sweet Moment/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Dance/i }));
+    expect(scene?.dataset.moment).toBe('dance');
+    expect(screen.getByText(/First Dance/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Lanterns/i }));
+    expect(scene?.dataset.moment).toBe('lantern');
+    expect(screen.getByText(/Make a Wish/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Pet/i }));
+    expect(scene?.dataset.moment).toBe('pet');
+    expect(screen.getByText(/Happy Cat/i)).toBeInTheDocument();
+
+    // Emote finishes after 3.8s and resumes the ambient romantic cycle
     act(() => {
-      vi.advanceTimersByTime(46 * 120);
+      vi.advanceTimersByTime(4000);
     });
-    expect(screen.getByText(/NEW ITEM · THE RING/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Happy Cat/i)).not.toBeInTheDocument();
   });
 
   it('navigates cleanly across all 5 tabs and formats/validates numbers & backups safely', () => {
@@ -524,7 +548,7 @@ describe('Futura wedding planner PWA', () => {
     expect(walker?.dataset.facing).toBe('left');
     expect(walker?.dataset.walking).toBe('true');
 
-    // 3. Expanded Pixel Art options in Settings (8 scenes, new outfits, skin tones, companions)
+    // 3. Expanded Pixel Art visual grids in Settings (no dropdowns, 8 scenes, 6 companions, full-app theming)
     fireEvent.click(screen.getByRole('button', { name: /Wedding settings/i }));
     fireEvent.click(screen.getByRole('tab', { name: /Pixel Art/i }));
     expect(screen.getByRole('button', { name: /Midnight Ballroom/i })).toBeInTheDocument();
@@ -532,20 +556,35 @@ describe('Futura wedding planner PWA', () => {
     expect(screen.getByRole('button', { name: /Autumn Vineyard/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Coastal Cliff/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Midnight Ballroom/i }));
-    fireEvent.change(screen.getByLabelText('Partner 1 outfit'), {
-      target: { value: 'java-beskap' },
-    });
-    fireEvent.change(screen.getByLabelText('Partner 2 outfit'), {
-      target: { value: 'ivory-kebaya' },
-    });
-    fireEvent.change(screen.getByLabelText('Partner 1 skin tone'), {
-      target: { value: 'golden' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Pixel Cat/i }));
+    // Verify dropdowns are replaced by visual pixel grids for hair, outfit, skin, and companion
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelectorAll('select').length).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Emerald Forest/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Javanese Beskap$/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Golden$/i }));
+
+    // Switch partner tab to Partner 2 (Ica) and pick Ivory Kebaya
+    fireEvent.click(within(dialog).getByRole('tab', { name: /^Ica$/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Ivory Kebaya$/i }));
+
+    // All 6 companions (Cat, Dog, Cow, Goat, Eagle, Rabbit) appear in the companion grid
+    for (const animal of ['Cat', 'Dog', 'Cow', 'Goat', 'Eagle', 'Rabbit']) {
+      expect(within(dialog).getByRole('button', { name: new RegExp(`^${animal}$`, 'i') })).toBeInTheDocument();
+    }
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Rabbit$/i }));
     fireEvent.click(screen.getByRole('button', { name: /Save changes/i }));
 
-    // Verify new Pixel Art options persist through plan validator
+    // App-wide theme updates to match chosen scenery and navbar walker includes rabbit companion
+    expect(document.documentElement.dataset.theme).toBe('emerald-forest');
+    const coupleSvg = document.querySelector('.nav-couple-svg');
+    expect(coupleSvg).toHaveAttribute(
+      'aria-label',
+      'Pixel couple holding hands with rabbit companion'
+    );
+    expect(coupleSvg).toHaveClass('has-companion');
+
+    // Verify new Pixel Art options & companions persist through plan validator
     const validated = validateImportedPlan({
       version: 1,
       onboarded: true,
@@ -557,7 +596,7 @@ describe('Futura wedding planner PWA', () => {
         location: 'Jakarta',
         currency: 'IDR',
         totalBudget: 150_000_000,
-        sceneTheme: 'midnight-ballroom',
+        sceneTheme: 'emerald-forest',
         appearance: {
           partner1Hair: 'midnight',
           partner1Outfit: 'java-beskap',
@@ -565,13 +604,13 @@ describe('Futura wedding planner PWA', () => {
           partner2Outfit: 'ivory-kebaya',
           partner1Skin: 'golden',
           partner2Skin: 'tan',
-          companion: 'cat',
+          companion: 'eagle',
         },
       },
     });
-    expect(validated?.profile.sceneTheme).toBe('midnight-ballroom');
+    expect(validated?.profile.sceneTheme).toBe('emerald-forest');
     expect(validated?.profile.appearance.partner1Outfit).toBe('java-beskap');
     expect(validated?.profile.appearance.partner2Outfit).toBe('ivory-kebaya');
-    expect(validated?.profile.appearance.companion).toBe('cat');
+    expect(validated?.profile.appearance.companion).toBe('eagle');
   });
 });

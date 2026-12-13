@@ -21,7 +21,7 @@ const VALID_HAIR = new Set([
   'midnight',
 ]);
 const VALID_SKINS = new Set(['fair', 'warm', 'golden', 'tan', 'deep']);
-const VALID_COMPANIONS = new Set(['none', 'cat', 'dog', 'butterflies']);
+const VALID_COMPANIONS = new Set(['none', 'cat', 'dog', 'cow', 'goat', 'eagle', 'rabbit']);
 const VALID_OUTFITS = new Set([
   'slate-suit',
   'ivory-tux',

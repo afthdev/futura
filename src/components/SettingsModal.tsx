@@ -18,6 +18,12 @@ import {
 } from '../utils/validation';
 import { CurrencyInput } from './CurrencyInput';
 import { Modal } from './Modal';
+import {
+  CompanionPreview,
+  HairStylePreview,
+  OutfitStylePreview,
+  SkinTonePreview,
+} from './PixelPreviews';
 import { PixelScene } from './PixelScene';
 
 interface SettingsModalProps {
@@ -50,6 +56,7 @@ export function SettingsModal({
   onNotify,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const [editingPartner, setEditingPartner] = useState<'p1' | 'p2'>('p1');
   const [draft, setDraft] = useState<WeddingProfile>(plan.profile);
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -320,157 +327,174 @@ export function SettingsModal({
             </div>
           </div>
 
-          <div className="field-grid two-col">
-            <div className="field">
-              <span className="field-label">{draft.partner1Name || 'Partner 1'} Style</span>
-              <select
-                className="field-select"
-                aria-label="Partner 1 hair"
-                value={draft.appearance.partner1Hair}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      partner1Hair: e.target.value as WeddingProfile['appearance']['partner1Hair'],
-                    },
-                  })
-                }
+          <div className="field">
+            <span className="field-label">Customize Couple Style</span>
+            <div className="segmented-tabs" role="tablist" aria-label="Select partner to style">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={editingPartner === 'p1'}
+                className={`segmented-tab ${editingPartner === 'p1' ? 'active' : ''}`}
+                onClick={() => setEditingPartner('p1')}
               >
-                {HAIR_TONES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    Hair: {t.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="field-select"
-                aria-label="Partner 1 outfit"
-                value={draft.appearance.partner1Outfit}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      partner1Outfit: e.target.value as WeddingProfile['appearance']['partner1Outfit'],
-                    },
-                  })
-                }
+                {draft.partner1Name || 'Partner 1'}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={editingPartner === 'p2'}
+                className={`segmented-tab ${editingPartner === 'p2' ? 'active' : ''}`}
+                onClick={() => setEditingPartner('p2')}
               >
-                {OUTFIT_STYLES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    Outfit: {s.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="field-select"
-                aria-label="Partner 1 skin tone"
-                value={draft.appearance.partner1Skin ?? 'warm'}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      partner1Skin: e.target.value as WeddingProfile['appearance']['partner1Skin'],
-                    },
-                  })
-                }
-              >
-                {SKIN_TONES.map((tone) => (
-                  <option key={tone.id} value={tone.id}>
-                    Skin: {tone.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <span className="field-label">{draft.partner2Name || 'Partner 2'} Style</span>
-              <select
-                className="field-select"
-                aria-label="Partner 2 hair"
-                value={draft.appearance.partner2Hair}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      partner2Hair: e.target.value as WeddingProfile['appearance']['partner2Hair'],
-                    },
-                  })
-                }
-              >
-                {HAIR_TONES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    Hair: {t.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="field-select"
-                aria-label="Partner 2 outfit"
-                value={draft.appearance.partner2Outfit}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      partner2Outfit: e.target.value as WeddingProfile['appearance']['partner2Outfit'],
-                    },
-                  })
-                }
-              >
-                {OUTFIT_STYLES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    Outfit: {s.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="field-select"
-                aria-label="Partner 2 skin tone"
-                value={draft.appearance.partner2Skin ?? 'warm'}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    appearance: {
-                      ...draft.appearance,
-                      partner2Skin: e.target.value as WeddingProfile['appearance']['partner2Skin'],
-                    },
-                  })
-                }
-              >
-                {SKIN_TONES.map((tone) => (
-                  <option key={tone.id} value={tone.id}>
-                    Skin: {tone.label}
-                  </option>
-                ))}
-              </select>
+                {draft.partner2Name || 'Partner 2'}
+              </button>
             </div>
           </div>
 
+          {(() => {
+            const isP1 = editingPartner === 'p1';
+            const activeHair = isP1
+              ? draft.appearance.partner1Hair
+              : draft.appearance.partner2Hair;
+            const activeOutfit = isP1
+              ? draft.appearance.partner1Outfit
+              : draft.appearance.partner2Outfit;
+            const activeSkin =
+              (isP1 ? draft.appearance.partner1Skin : draft.appearance.partner2Skin) ?? 'warm';
+            const partnerLabel = isP1
+              ? draft.partner1Name || 'Partner 1'
+              : draft.partner2Name || 'Partner 2';
+
+            return (
+              <>
+                <div className="field">
+                  <span className="field-label">{partnerLabel} · Hair Tone</span>
+                  <div className="pixel-option-grid" role="group" aria-label={`${partnerLabel} hair tone`}>
+                    {HAIR_TONES.map((t) => {
+                      const selected = activeHair === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          aria-pressed={selected}
+                          className={`pixel-option-tile ${selected ? 'selected' : ''}`}
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              appearance: {
+                                ...draft.appearance,
+                                ...(isP1 ? { partner1Hair: t.id } : { partner2Hair: t.id }),
+                              },
+                            })
+                          }
+                        >
+                          <span className="pixel-option-preview">
+                            <HairStylePreview hair={t.id} skin={activeSkin} isBride={!isP1} />
+                          </span>
+                          <span className="pixel-option-label">{t.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <span className="field-label">{partnerLabel} · Outfit Style</span>
+                  <div className="pixel-option-grid" role="group" aria-label={`${partnerLabel} outfit style`}>
+                    {OUTFIT_STYLES.map((s) => {
+                      const selected = activeOutfit === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          aria-pressed={selected}
+                          className={`pixel-option-tile ${selected ? 'selected' : ''}`}
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              appearance: {
+                                ...draft.appearance,
+                                ...(isP1 ? { partner1Outfit: s.id } : { partner2Outfit: s.id }),
+                              },
+                            })
+                          }
+                        >
+                          <span className="pixel-option-preview">
+                            <OutfitStylePreview outfit={s.id} skin={activeSkin} />
+                          </span>
+                          <span className="pixel-option-label">{s.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <span className="field-label">{partnerLabel} · Skin Tone</span>
+                  <div
+                    className="pixel-option-grid pixel-option-grid-5"
+                    role="group"
+                    aria-label={`${partnerLabel} skin tone`}
+                  >
+                    {SKIN_TONES.map((tone) => {
+                      const selected = activeSkin === tone.id;
+                      return (
+                        <button
+                          key={tone.id}
+                          type="button"
+                          aria-pressed={selected}
+                          className={`pixel-option-tile ${selected ? 'selected' : ''}`}
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              appearance: {
+                                ...draft.appearance,
+                                ...(isP1 ? { partner1Skin: tone.id } : { partner2Skin: tone.id }),
+                              },
+                            })
+                          }
+                        >
+                          <span className="pixel-option-preview">
+                            <SkinTonePreview skin={tone.id} hair={activeHair} isBride={!isP1} />
+                          </span>
+                          <span className="pixel-option-label">{tone.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+
           <div className="field">
-            <span className="field-label">Scene Companion</span>
-            <div className="filter-strip">
-              {PIXEL_COMPANIONS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`filter-pill ${(draft.appearance.companion ?? 'none') === item.id ? 'active' : ''}`}
-                  onClick={() =>
-                    setDraft({
-                      ...draft,
-                      appearance: {
-                        ...draft.appearance,
-                        companion: item.id,
-                      },
-                    })
-                  }
-                >
-                  {item.label}
-                </button>
-              ))}
+            <span className="field-label">Bride Companion (Main View &amp; Navbar)</span>
+            <div className="pixel-option-grid" role="group" aria-label="Bride companion">
+              {PIXEL_COMPANIONS.map((item) => {
+                const selected = (draft.appearance.companion ?? 'none') === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={selected}
+                    className={`pixel-option-tile ${selected ? 'selected' : ''}`}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        appearance: {
+                          ...draft.appearance,
+                          companion: item.id,
+                        },
+                      })
+                    }
+                  >
+                    <span className="pixel-option-preview">
+                      <CompanionPreview companion={item.id} />
+                    </span>
+                    <span className="pixel-option-label">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

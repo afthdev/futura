@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   buildStarterChecklist,
   CURRENCIES,
@@ -69,6 +69,10 @@ export function OnboardingWizard({
 
   const currencyCfg = CURRENCIES[profile.currency];
   const countdownDays = getDaysUntil(profile.weddingDate);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = profile.sceneTheme;
+  }, [profile.sceneTheme]);
 
   function updateProfile<K extends keyof WeddingProfile>(key: K, value: WeddingProfile[K]) {
     setProfile((prev) => ({ ...prev, [key]: value }));

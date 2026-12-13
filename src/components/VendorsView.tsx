@@ -798,13 +798,19 @@ export function VendorsView({
                 <div className="field-grid">
                   {pagedRef.map((ref) => {
                     const isExpanded = Boolean(expandedRefIds[ref.id]);
-                    const hasLongServices = Boolean(ref.services && ref.services.length > 180);
+                    const rawServices = ref.services?.trim() ?? '';
+                    const hasLongServices = rawServices.length > 180;
+                    const isSourceExcerpt =
+                      rawServices.length >= 418 && !/[.!?)]$/.test(rawServices);
                     const hasAddress = Boolean(ref.address && ref.address.trim());
-                    const canExpand = hasLongServices || hasAddress;
                     const safeRefWebsite = sanitizeHttpUrl(ref.website);
+                    const canExpand = hasLongServices || hasAddress;
 
                     return (
-                      <article key={ref.id} className="item-card">
+                      <article
+                        key={ref.id}
+                        className={`item-card vendor-directory-card ${isExpanded ? 'is-expanded' : ''}`}
+                      >
                         <div className="item-main">
                           <div className="item-title-row">
                             <span className="item-title">{ref.name}</span>
@@ -823,19 +829,28 @@ export function VendorsView({
                             {ref.social && <span className="field-hint">{ref.social}</span>}
                             {ref.contact && <span className="field-hint">{maskContact(ref.contact)}</span>}
                           </div>
-                          {ref.services && (
-                            <div className="field-hint" style={{ whiteSpace: 'pre-line' }}>
+                          {rawServices && (
+                            <div className="field-hint vendor-services-copy">
                               {isExpanded || !hasLongServices
-                                ? ref.services
-                                : `${ref.services.slice(0, 180)}...`}
+                                ? isExpanded && isSourceExcerpt
+                                  ? `${rawServices}…`
+                                  : rawServices
+                                : `${rawServices.slice(0, 180)}...`}
                             </div>
                           )}
-                          {isExpanded && hasAddress && (
+                          {isExpanded && (hasAddress || isSourceExcerpt) && (
                             <div className="vendor-expanded-details">
-                              <div className="vendor-address-line">
-                                <PixelPinIcon size={13} />
-                                <span>{ref.address.replace(/\s*\n\s*/g, ', ')}</span>
-                              </div>
+                              {hasAddress && (
+                                <div className="vendor-address-line">
+                                  <PixelPinIcon size={13} />
+                                  <span>{ref.address.replace(/\s*\n\s*/g, ', ')}</span>
+                                </div>
+                              )}
+                              {isSourceExcerpt && (
+                                <div className="field-hint">
+                                  Directory excerpt — check vendor social or website for the full brochure.
+                                </div>
+                              )}
                             </div>
                           )}
                           {(canExpand || safeRefWebsite) && (
