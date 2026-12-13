@@ -24,9 +24,56 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <title>Futura — Your Wedding Planner</title>
+    <style>
+      .boot-splash {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background: #f6efeb;
+        padding: 24px;
+      }
+      .boot-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 15px;
+        border-radius: 999px;
+        background: #3d1729;
+        color: #fffaf7;
+        border: 2px solid rgba(255, 240, 234, 0.28);
+        font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        box-shadow: 3px 3px 0 rgba(58, 23, 41, 0.16);
+      }
+      .boot-dots {
+        display: inline-flex;
+        gap: 3px;
+      }
+      .boot-dots span {
+        width: 5px;
+        height: 5px;
+        background: #ffd96b;
+        animation: bootPulse 0.9s infinite ease-in-out;
+      }
+      .boot-dots span:nth-child(2) { animation-delay: 0.15s; }
+      .boot-dots span:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes bootPulse {
+        0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+        40% { opacity: 1; transform: translateY(-2px); }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-splash" role="status" aria-live="polite">
+        <div class="boot-badge">
+          <span class="boot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Loading Futura...</span>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

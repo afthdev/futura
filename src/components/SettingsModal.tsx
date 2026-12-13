@@ -15,6 +15,7 @@ import { PixelScene } from './PixelScene';
 
 interface SettingsModalProps {
   open: boolean;
+  initialTab?: SettingsTab;
   plan: WeddingPlanState;
   authUser: AuthUser | null;
   onClose: () => void;
@@ -26,10 +27,11 @@ interface SettingsModalProps {
   onNotify: (message: string) => void;
 }
 
-type SettingsTab = 'wedding' | 'pixel' | 'data';
+export type SettingsTab = 'wedding' | 'pixel' | 'data';
 
 export function SettingsModal({
   open,
+  initialTab = 'wedding',
   plan,
   authUser,
   onClose,
@@ -40,7 +42,7 @@ export function SettingsModal({
   onLogout,
   onNotify,
 }: SettingsModalProps) {
-  const [tab, setTab] = useState<SettingsTab>('wedding');
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [draft, setDraft] = useState<WeddingProfile>(plan.profile);
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);

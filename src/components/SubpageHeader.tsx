@@ -23,12 +23,12 @@ export function SubpageHeader({
       <div className="subpage-actions">
         <button
           type="button"
-          className="btn-secondary"
+          className="btn-secondary btn-icon-only"
           onClick={onOpenMenu}
           aria-label="Open planner menu"
+          title="Planner menu"
         >
-          <PixelMenuIcon size={14} />
-          Menu
+          <PixelMenuIcon size={16} />
         </button>
         {action}
       </div>

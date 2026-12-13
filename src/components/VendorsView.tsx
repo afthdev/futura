@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CATERING_MENU_OPTIONS,
   COMPARE_CATEGORY_TABS,
@@ -17,6 +17,8 @@ import { CurrencyInput } from './CurrencyInput';
 import { Modal } from './Modal';
 import {
   PixelCheckSolidIcon,
+  PixelChevronLeft,
+  PixelChevronRight,
   PixelPlusIcon,
   PixelTrashIcon,
   PixelVendorIcon,
@@ -42,15 +44,36 @@ interface VendorsViewProps {
   vendors: VendorItem[];
   currency: CurrencyCode;
   requestedSubTab?: string;
+  onSubTabChange?: (subTab: VendorsSubTab) => void;
   onChange: (next: VendorItem[]) => void;
   onNotify: (message: string) => void;
   onOpenMenu: () => void;
+}
+
+const REF_PAGE_SIZE = 40;
+
+function buildPaginationItems(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, idx) => idx + 1);
+  }
+  const items: Array<number | 'ellipsis'> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) items.push('ellipsis');
+  for (let p = start; p <= end; p++) {
+    items.push(p);
+  }
+  if (end < total - 1) items.push('ellipsis');
+  items.push(total);
+  return items;
 }
 
 export function VendorsView({
   vendors,
   currency,
   requestedSubTab,
+  onSubTabChange,
   onChange,
   onNotify,
   onOpenMenu,
@@ -64,6 +87,11 @@ export function VendorsView({
     }
   }, [requestedSubTab]);
 
+  function selectSubTab(next: VendorsSubTab) {
+    setSubTab(next);
+    onSubTabChange?.(next);
+  }
+
   const [filter, setFilter] = useState<'all' | VendorStatus>('all');
   const [compareCat, setCompareCat] = useState<VendorCategory>('venue');
 
@@ -73,6 +101,8 @@ export function VendorsView({
   const [refRegion, setRefRegion] = useState('All');
   const [refType, setRefType] = useState('All');
   const [refSearch, setRefSearch] = useState('');
+  const [refPage, setRefPage] = useState(1);
+  const refListTopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (subTab !== 'directory' || refVendors.length > 0) return;
@@ -138,6 +168,32 @@ export function VendorsView({
           r.address.toLowerCase().includes(q)
       );
   }, [refVendors, refRegion, refType, refSearch]);
+
+  useEffect(() => {
+    setRefPage(1);
+  }, [refRegion, refType, refSearch]);
+
+  const totalRefPages = Math.max(1, Math.ceil(filteredRef.length / REF_PAGE_SIZE));
+  const safeRefPage = Math.min(refPage, totalRefPages);
+  const refStartIdx = (safeRefPage - 1) * REF_PAGE_SIZE;
+  const refEndIdx = Math.min(refStartIdx + REF_PAGE_SIZE, filteredRef.length);
+  const pagedRef = useMemo(
+    () => filteredRef.slice(refStartIdx, refEndIdx),
+    [filteredRef, refStartIdx, refEndIdx]
+  );
+  const paginationItems = useMemo(
+    () => buildPaginationItems(safeRefPage, totalRefPages),
+    [safeRefPage, totalRefPages]
+  );
+
+  function goToRefPage(nextPage: number) {
+    const clamped = Math.max(1, Math.min(totalRefPages, nextPage));
+    if (clamped === safeRefPage) return;
+    setRefPage(clamped);
+    if (refListTopRef.current && typeof refListTopRef.current.scrollIntoView === 'function') {
+      refListTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 
   function openAddModal(presetCategory: VendorCategory = 'photography') {
     setEditingId(null);
@@ -302,7 +358,7 @@ export function VendorsView({
             role="tab"
             aria-selected={subTab === 'list'}
             className={`segmented-tab ${subTab === 'list' ? 'active' : ''}`}
-            onClick={() => setSubTab('list')}
+            onClick={() => selectSubTab('list')}
           >
             My vendors
           </button>
@@ -311,7 +367,7 @@ export function VendorsView({
             role="tab"
             aria-selected={subTab === 'compare'}
             className={`segmented-tab ${subTab === 'compare' ? 'active' : ''}`}
-            onClick={() => setSubTab('compare')}
+            onClick={() => selectSubTab('compare')}
           >
             Compare
           </button>
@@ -320,7 +376,7 @@ export function VendorsView({
             role="tab"
             aria-selected={subTab === 'directory'}
             className={`segmented-tab ${subTab === 'directory' ? 'active' : ''}`}
-            onClick={() => setSubTab('directory')}
+            onClick={() => selectSubTab('directory')}
           >
             Directory (600+)
           </button>
@@ -544,7 +600,7 @@ export function VendorsView({
 
         {subTab === 'directory' && (
           <>
-            <div className="pixel-card budget-hero-card">
+            <div ref={refListTopRef} className="pixel-card budget-hero-card">
               <div className="field-grid two-col">
                 <label className="field">
                   <span className="field-label">Region (Wilayah)</span>
@@ -585,58 +641,172 @@ export function VendorsView({
                   onChange={(e) => setRefSearch(e.target.value)}
                 />
               </label>
-              <div className="field-hint">
-                Showing {Math.min(40, filteredRef.length)} of {filteredRef.length} reference vendors
+              <div className="directory-summary-bar">
+                <div className="field-hint">
+                  {refLoading
+                    ? 'Loading vendor directory...'
+                    : filteredRef.length > 0
+                      ? `Showing ${refStartIdx + 1}–${refEndIdx} of ${filteredRef.length} reference vendors`
+                      : 'No reference vendors match your filters'}
+                </div>
+                {!refLoading && totalRefPages > 1 && (
+                  <div className="pagination-compact">
+                    <button
+                      type="button"
+                      className="icon-btn pagination-mini-btn"
+                      onClick={() => goToRefPage(safeRefPage - 1)}
+                      disabled={safeRefPage <= 1}
+                      aria-label="Previous directory page"
+                    >
+                      <PixelChevronLeft size={12} />
+                    </button>
+                    <span className="pagination-page-indicator">
+                      {safeRefPage} / {totalRefPages}
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn pagination-mini-btn"
+                      onClick={() => goToRefPage(safeRefPage + 1)}
+                      disabled={safeRefPage >= totalRefPages}
+                      aria-label="Next directory page"
+                    >
+                      <PixelChevronRight size={12} />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
             {refLoading ? (
-              <div className="pixel-card empty-state">
-                <p className="empty-state-copy">Loading vendor reference directory...</p>
-              </div>
-            ) : (
               <div className="field-grid">
-                {filteredRef.slice(0, 40).map((ref) => (
-                  <article key={ref.id} className="item-card">
+                <div className="pixel-card empty-state" role="status" aria-live="polite">
+                  <span className="loading-badge">
+                    <span className="loading-badge-dots" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <span>Loading 600+ reference vendors...</span>
+                  </span>
+                </div>
+                {[0, 1, 2].map((skeleton) => (
+                  <div key={skeleton} className="item-card skeleton-card" aria-hidden="true">
                     <div className="item-main">
-                      <div className="item-title-row">
-                        <span className="item-title">{ref.name}</span>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          style={{ minHeight: 34, padding: '5px 10px' }}
-                          onClick={() => handleShortlistReference(ref)}
-                        >
-                          + Shortlist
-                        </button>
-                      </div>
-                      <div className="item-meta">
-                        <span className="badge badge-plum">{ref.typeLabel}</span>
-                        <span className="badge badge-neutral">{ref.region}</span>
-                        {ref.social && <span className="field-hint">{ref.social}</span>}
-                        {ref.contact && <span className="field-hint">{maskContact(ref.contact)}</span>}
-                      </div>
-                      {ref.services && (
-                        <div className="field-hint" style={{ whiteSpace: 'pre-line' }}>
-                          {ref.services.slice(0, 180)}
-                          {ref.services.length > 180 ? '...' : ''}
-                        </div>
-                      )}
-                      {ref.website && (
-                        <a
-                          href={ref.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="section-link"
-                          style={{ padding: 0, alignSelf: 'flex-start' }}
-                        >
-                          Website
-                        </a>
-                      )}
+                      <div className="skeleton-line skeleton-title" />
+                      <div className="skeleton-line skeleton-meta" />
+                      <div className="skeleton-line skeleton-copy" />
                     </div>
-                  </article>
+                  </div>
                 ))}
               </div>
+            ) : filteredRef.length === 0 ? (
+              <div className="pixel-card empty-state">
+                <h2 className="empty-state-title">No matching vendors</h2>
+                <p className="empty-state-copy">
+                  Try widening your region, vendor type, or search query.
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setRefRegion('All');
+                    setRefType('All');
+                    setRefSearch('');
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="field-grid">
+                  {pagedRef.map((ref) => (
+                    <article key={ref.id} className="item-card">
+                      <div className="item-main">
+                        <div className="item-title-row">
+                          <span className="item-title">{ref.name}</span>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ minHeight: 34, padding: '5px 10px' }}
+                            onClick={() => handleShortlistReference(ref)}
+                          >
+                            + Shortlist
+                          </button>
+                        </div>
+                        <div className="item-meta">
+                          <span className="badge badge-plum">{ref.typeLabel}</span>
+                          <span className="badge badge-neutral">{ref.region}</span>
+                          {ref.social && <span className="field-hint">{ref.social}</span>}
+                          {ref.contact && <span className="field-hint">{maskContact(ref.contact)}</span>}
+                        </div>
+                        {ref.services && (
+                          <div className="field-hint" style={{ whiteSpace: 'pre-line' }}>
+                            {ref.services.slice(0, 180)}
+                            {ref.services.length > 180 ? '...' : ''}
+                          </div>
+                        )}
+                        {ref.website && (
+                          <a
+                            href={ref.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="section-link"
+                            style={{ padding: 0, alignSelf: 'flex-start' }}
+                          >
+                            Website
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {totalRefPages > 1 && (
+                  <nav className="pagination-bar" aria-label="Vendor directory pages">
+                    <button
+                      type="button"
+                      className="btn-secondary pagination-nav-btn"
+                      onClick={() => goToRefPage(safeRefPage - 1)}
+                      disabled={safeRefPage <= 1}
+                    >
+                      <PixelChevronLeft size={12} />
+                      Prev
+                    </button>
+
+                    <div className="pagination-pages">
+                      {paginationItems.map((item, idx) =>
+                        item === 'ellipsis' ? (
+                          <span key={`ellipsis-${idx}`} className="pagination-ellipsis" aria-hidden="true">
+                            …
+                          </span>
+                        ) : (
+                          <button
+                            key={item}
+                            type="button"
+                            className={`filter-pill pagination-page-btn ${item === safeRefPage ? 'active' : ''}`}
+                            aria-current={item === safeRefPage ? 'page' : undefined}
+                            aria-label={`Page ${item}`}
+                            onClick={() => goToRefPage(item)}
+                          >
+                            {item}
+                          </button>
+                        )
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-secondary pagination-nav-btn"
+                      onClick={() => goToRefPage(safeRefPage + 1)}
+                      disabled={safeRefPage >= totalRefPages}
+                    >
+                      Next
+                      <PixelChevronRight size={12} />
+                    </button>
+                  </nav>
+                )}
+              </>
             )}
           </>
         )}

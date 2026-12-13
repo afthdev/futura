@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import {
@@ -13,15 +13,18 @@ import {
   maskContact,
   parseFormattedAmount,
 } from '../utils/formatters';
+import { formatHashRoute, parseHashRoute } from '../utils/navigation';
 import { sanitizeHttpUrl, validateImportedPlan } from '../utils/validation';
 
 describe('Futura wedding planner PWA', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.history.replaceState(null, '', '/');
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('defaults to IDR with formatted number inputs and requires 3-step setup before main view', () => {
@@ -295,5 +298,162 @@ describe('Futura wedding planner PWA', () => {
     if (imported) {
       expect(computeSavingSummary(imported).currentSaved).toBe(30_000_000);
     }
+  });
+
+  it('uses simplified icon-only header actions, embeds username into profile, and shows reload loading badges', async () => {
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Iqie',
+          partner2Name: 'Ica',
+          weddingDate: '2031-04-24',
+          weddingTime: '10:00',
+          location: 'Jakarta',
+          venueName: '',
+          currency: 'IDR',
+          totalBudget: 150000000,
+          sceneTheme: 'sunset-beach',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'chestnut',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [],
+        vendors: [],
+        expenses: [],
+        events: [],
+      })
+    );
+
+    let resolveSession!: (res: Response) => void;
+    const sessionPromise = new Promise<Response>((resolve) => {
+      resolveSession = resolve;
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/api/auth/session')) {
+        return sessionPromise;
+      }
+      if (url.endsWith('/api/plan')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ plan: null }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+    });
+
+    render(<App />);
+
+    // Reload loading badge appears while session is checking (no jarring "Log in" flash)
+    expect(screen.getByText(/Syncing your plan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Syncing\.\.\./i)).toBeInTheDocument();
+
+    // Menu and Settings buttons are icon-only (no visible text labels)
+    const menuBtn = screen.getByRole('button', { name: /Open planner menu/i });
+    const settingsBtn = screen.getByRole('button', { name: /Wedding settings/i });
+    expect(menuBtn.textContent?.trim()).toBe('');
+    expect(settingsBtn.textContent?.trim()).toBe('');
+
+    // Resolve authenticated session -> username is embedded inside the profile button
+    resolveSession(
+      new Response(
+        JSON.stringify({
+          authenticated: true,
+          user: { id: 'u1', username: 'alfaliene' },
+          csrfToken: 'tok-1',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Syncing your plan/i)).not.toBeInTheDocument();
+    });
+
+    const profileBtn = screen.getByRole('button', { name: /Profile and account alfaliene/i });
+    expect(profileBtn).toHaveTextContent('alfaliene');
+    expect(profileBtn).toHaveTextContent('II');
+
+    // Clicking profile opens Settings directly on the Account tab
+    fireEvent.click(profileBtn);
+    expect(screen.getByText(/Synced Account \(alfaliene\)/i)).toBeInTheDocument();
+  });
+
+  it('persists current tab and sub-tab across page reloads via URL hash and paginates Vendor Directory', async () => {
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Iqie',
+          partner2Name: 'Ica',
+          weddingDate: '2031-04-24',
+          weddingTime: '10:00',
+          location: 'Jakarta',
+          venueName: '',
+          currency: 'IDR',
+          totalBudget: 150000000,
+          sceneTheme: 'sunset-beach',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'chestnut',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [],
+        vendors: [],
+        expenses: [],
+        events: [],
+      })
+    );
+
+    // Hash sanitizer allow-list checks
+    expect(parseHashRoute('#/vendors/directory')).toEqual({ tab: 'vendors', subTab: 'directory' });
+    expect(parseHashRoute('#/invalid/xss')).toEqual({ tab: 'home' });
+    expect(formatHashRoute({ tab: 'budget', subTab: 'saving' })).toBe('#/budget/saving');
+
+    const { unmount } = render(<App />);
+
+    // Navigate to Vendors -> Directory (600+)
+    fireEvent.click(screen.getByRole('button', { name: 'Vendors' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Directory \(600\+\)/i }));
+    expect(window.location.hash).toBe('#/vendors/directory');
+
+    // Wait for lazy-loaded directory and verify pagination beyond first 40 vendors
+    await waitFor(() => {
+      expect(screen.getByText(/Showing 1–40 of \d+ reference vendors/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
+    expect(screen.getByText(/Showing 41–80 of \d+ reference vendors/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 3' }));
+    expect(screen.getByText(/Showing 81–120 of \d+ reference vendors/i)).toBeInTheDocument();
+
+    // Simulate full page reload (unmount + remount with preserved URL hash)
+    unmount();
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: 'Vendors' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Directory \(600\+\)/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
   });
 });

@@ -18,7 +18,7 @@ import { HowToModal } from './components/HowToModal';
 import { MoodboardView } from './components/MoodboardView';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { PlannerMenuModal, type DirectoryDestination } from './components/PlannerMenuModal';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsModal, type SettingsTab } from './components/SettingsModal';
 import { VendorsView } from './components/VendorsView';
 import {
   clearWeddingPlan,
@@ -27,16 +27,27 @@ import {
   saveWeddingPlan,
 } from './storage/weddingStorage';
 import type { AppTab, WeddingPlanState, WeddingProfile } from './types/wedding';
+import {
+  readCurrentRoute,
+  sanitizeRoute,
+  syncHashRoute,
+  type RouteState,
+} from './utils/navigation';
 
 export function App() {
   const [plan, setPlan] = useState<WeddingPlanState>(() => loadWeddingPlan());
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [serverReady, setServerReady] = useState(false);
+  const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AppTab>('home');
-  const [requestedSubTab, setRequestedSubTab] = useState<string | undefined>(undefined);
+  const [route, setRoute] = useState<RouteState>(() => readCurrentRoute());
+  const activeTab = route.tab;
+  const requestedSubTab = route.subTab;
+
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('wedding');
   const [menuOpen, setMenuOpen] = useState(false);
   const [howToOpen, setHowToOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -45,35 +56,58 @@ export function App() {
   const skipNextSync = useRef(false);
 
   useEffect(() => {
+    function handleLocationSync() {
+      const next = readCurrentRoute();
+      setRoute((prev) =>
+        prev.tab === next.tab && prev.subTab === next.subTab ? prev : next
+      );
+    }
+    window.addEventListener('hashchange', handleLocationSync);
+    window.addEventListener('popstate', handleLocationSync);
+    return () => {
+      window.removeEventListener('hashchange', handleLocationSync);
+      window.removeEventListener('popstate', handleLocationSync);
+    };
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
-    checkSession().then(async (sessionResult) => {
-      if (cancelled) return;
-      if (sessionResult.status === 'authenticated') {
-        setAuthUser(sessionResult.user);
-        setLoginOpen(false);
-        try {
-          const remotePlan = await fetchServerPlan();
-          if (cancelled) return;
-          if (remotePlan) {
-            skipNextSync.current = true;
-            saveWeddingPlan(remotePlan);
-            setPlan(remotePlan);
-          } else {
-            const local = loadWeddingPlan();
-            if (local.onboarded) {
-              await saveServerPlan(local);
+    checkSession()
+      .then(async (sessionResult) => {
+        if (cancelled) return;
+        if (sessionResult.status === 'authenticated') {
+          setAuthUser(sessionResult.user);
+          setLoginOpen(false);
+          try {
+            const remotePlan = await fetchServerPlan();
+            if (cancelled) return;
+            if (remotePlan) {
+              skipNextSync.current = true;
+              saveWeddingPlan(remotePlan);
+              setPlan(remotePlan);
+            } else {
+              const local = loadWeddingPlan();
+              if (local.onboarded) {
+                await saveServerPlan(local);
+              }
             }
+          } catch {
+            // Keep local cache if initial fetch fails
           }
-        } catch {
-          // Keep local cache if initial fetch fails
+          if (!cancelled) {
+            setServerReady(true);
+          }
+        } else if (sessionResult.status === 'unauthenticated') {
+          setAuthUser(null);
+          setServerReady(false);
         }
-        setServerReady(true);
-      } else if (sessionResult.status === 'unauthenticated') {
-        setAuthUser(null);
-        setServerReady(false);
-      }
-      // When status === 'offline', initial state already runs in local PWA mode.
-    });
+        // When status === 'offline', initial state already runs in local PWA mode.
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsBootstrapping(false);
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -92,9 +126,14 @@ export function App() {
       window.clearTimeout(syncTimer.current);
     }
     syncTimer.current = window.setTimeout(() => {
-      saveServerPlan(plan).catch(() => {
-        // Keep local cache; next edit retries sync
-      });
+      setIsSyncing(true);
+      saveServerPlan(plan)
+        .catch(() => {
+          // Keep local cache; next edit retries sync
+        })
+        .finally(() => {
+          setIsSyncing(false);
+        });
     }, 350);
   }, [plan, authUser, serverReady]);
 
@@ -119,9 +158,21 @@ export function App() {
     }, 2400);
   }
 
+  function openSettingsModal(initial: SettingsTab = 'wedding') {
+    setSettingsTab(initial);
+    setSettingsOpen(true);
+  }
+
+  function updateRoute(next: RouteState, mode: 'push' | 'replace' = 'push') {
+    const safe = sanitizeRoute(next.tab, next.subTab);
+    setRoute(safe);
+    syncHashRoute(safe, mode);
+  }
+
   async function handleAuthenticated(user: AuthUser) {
     setAuthUser(user);
     setLoginOpen(false);
+    setIsSyncing(true);
     try {
       const remotePlan = await fetchServerPlan();
       if (remotePlan) {
@@ -137,6 +188,8 @@ export function App() {
       }
     } catch {
       showToast('Signed in (local sync fallback)');
+    } finally {
+      setIsSyncing(false);
     }
     setServerReady(true);
     showToast(`Signed in as ${user.username}`);
@@ -148,26 +201,28 @@ export function App() {
     setAuthUser(null);
     setServerReady(false);
     setPlan(createEmptyWeddingState());
+    updateRoute({ tab: 'home' }, 'replace');
     setSettingsOpen(false);
     setLoginOpen(true);
     showToast('Signed out');
   }
 
   function handleNavigate(dest: DirectoryDestination) {
-    setActiveTab(dest.tab);
-    setRequestedSubTab(dest.subTab);
+    updateRoute({ tab: dest.tab, subTab: dest.subTab }, 'push');
   }
 
   function handleSelectBottomTab(tab: AppTab) {
-    setActiveTab(tab);
-    setRequestedSubTab(undefined);
+    updateRoute({ tab }, 'push');
+  }
+
+  function handleSubTabChange(tab: AppTab, subTab: string) {
+    updateRoute({ tab, subTab }, 'replace');
   }
 
   function handleCompleteOnboarding(nextPlan: WeddingPlanState) {
     saveWeddingPlan(nextPlan);
     setPlan(nextPlan);
-    setActiveTab('home');
-    setRequestedSubTab(undefined);
+    updateRoute({ tab: 'home' }, 'replace');
     if (authUser && serverReady) {
       saveServerPlan(nextPlan).catch(() => {});
     }
@@ -216,13 +271,18 @@ export function App() {
     clearWeddingPlan();
     const empty = createEmptyWeddingState();
     setPlan(empty);
-    setActiveTab('home');
-    setRequestedSubTab(undefined);
+    updateRoute({ tab: 'home' }, 'replace');
     if (authUser && serverReady) {
       saveServerPlan(empty).catch(() => {});
     }
     showToast('Plan cleared — start fresh');
   }
+
+  const loadingBadgeLabel = isBootstrapping
+    ? 'Syncing your plan...'
+    : isSyncing
+      ? 'Saving changes...'
+      : null;
 
   if (!plan.onboarded) {
     return (
@@ -230,6 +290,16 @@ export function App() {
         {toast && (
           <div className="toast-banner" role="status" aria-live="polite">
             {toast}
+          </div>
+        )}
+        {!toast && loadingBadgeLabel && (
+          <div className="loading-badge floating-loading-badge" role="status" aria-live="polite">
+            <span className="loading-badge-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>{loadingBadgeLabel}</span>
           </div>
         )}
         <OnboardingWizard
@@ -253,14 +323,26 @@ export function App() {
           {toast}
         </div>
       )}
+      {!toast && loadingBadgeLabel && (
+        <div className="loading-badge floating-loading-badge" role="status" aria-live="polite">
+          <span className="loading-badge-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span>{loadingBadgeLabel}</span>
+        </div>
+      )}
 
-      <main className="app-container">
+      <main className="app-container" key={activeTab}>
         {activeTab === 'home' && (
           <HomeView
             plan={plan}
             authUser={authUser}
+            sessionLoading={isBootstrapping}
             onNavigate={handleNavigate}
-            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenSettings={() => openSettingsModal('wedding')}
+            onOpenAccount={() => openSettingsModal('data')}
             onOpenAuth={() => setLoginOpen(true)}
             onOpenMenu={() => setMenuOpen(true)}
             onOpenHowTo={() => setHowToOpen(true)}
@@ -290,6 +372,7 @@ export function App() {
           <BudgetView
             plan={plan}
             requestedSubTab={requestedSubTab}
+            onSubTabChange={(subTab) => handleSubTabChange('budget', subTab)}
             onUpdateExpenses={(expenses) => setPlan((prev) => ({ ...prev, expenses }))}
             onUpdateTotalBudget={(totalBudget) =>
               setPlan((prev) => ({
@@ -308,6 +391,7 @@ export function App() {
             vendors={plan.vendors}
             currency={plan.profile.currency}
             requestedSubTab={requestedSubTab}
+            onSubTabChange={(subTab) => handleSubTabChange('vendors', subTab)}
             onChange={(vendors) => setPlan((prev) => ({ ...prev, vendors }))}
             onNotify={showToast}
             onOpenMenu={() => setMenuOpen(true)}
@@ -319,6 +403,7 @@ export function App() {
             guests={plan.guests ?? []}
             chatConfig={plan.chatConfig}
             requestedSubTab={requestedSubTab}
+            onSubTabChange={(subTab) => handleSubTabChange('guests', subTab)}
             onUpdateGuests={(guests) => setPlan((prev) => ({ ...prev, guests }))}
             onUpdateChatConfig={(chatConfig) => setPlan((prev) => ({ ...prev, chatConfig }))}
             onNotify={showToast}
@@ -368,6 +453,7 @@ export function App() {
       {settingsOpen && (
         <SettingsModal
           open={settingsOpen}
+          initialTab={settingsTab}
           plan={plan}
           authUser={authUser}
           onClose={() => setSettingsOpen(false)}
@@ -375,8 +461,7 @@ export function App() {
           onImportPlan={(imported) => {
             saveWeddingPlan(imported);
             setPlan(imported);
-            setActiveTab('home');
-            setRequestedSubTab(undefined);
+            updateRoute({ tab: 'home' }, 'replace');
             if (authUser && serverReady) {
               saveServerPlan(imported).catch(() => {});
             }

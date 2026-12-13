@@ -36,8 +36,10 @@ import { PixelScene } from './PixelScene';
 interface HomeViewProps {
   plan: WeddingPlanState;
   authUser: AuthUser | null;
+  sessionLoading?: boolean;
   onNavigate: (dest: DirectoryDestination) => void;
   onOpenSettings: () => void;
+  onOpenAccount: () => void;
   onOpenAuth: () => void;
   onOpenMenu: () => void;
   onOpenHowTo: () => void;
@@ -46,8 +48,10 @@ interface HomeViewProps {
 export function HomeView({
   plan,
   authUser,
+  sessionLoading = false,
   onNavigate,
   onOpenSettings,
+  onOpenAccount,
   onOpenAuth,
   onOpenMenu,
   onOpenHowTo,
@@ -99,58 +103,61 @@ export function HomeView({
               FUTURA
             </span>
             <div className="hero-actions">
-              {authUser ? (
-                <button
-                  type="button"
-                  className="hero-settings-btn"
-                  onClick={onOpenSettings}
-                  aria-label={`Account ${authUser.username}`}
-                >
-                  <span className="sync-dot" aria-hidden="true" />
-                  <span>{authUser.username}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="hero-settings-btn"
-                  onClick={onOpenAuth}
-                  aria-label="Log in"
-                >
-                  <span>Log in</span>
-                </button>
-              )}
               <button
                 type="button"
-                className="hero-settings-btn"
+                className="hero-icon-btn"
                 onClick={onOpenMenu}
                 aria-label="Open planner menu"
+                title="Planner menu"
               >
-                <PixelMenuIcon size={15} />
-                <span>Menu</span>
+                <PixelMenuIcon size={16} />
               </button>
               <button
                 type="button"
-                className="hero-settings-btn"
+                className="hero-icon-btn"
                 onClick={onOpenSettings}
                 aria-label="Wedding settings"
+                title="Settings"
               >
-                <PixelGearIcon size={15} />
-                <span>Settings</span>
+                <PixelGearIcon size={16} />
               </button>
-              <div
-                className="hero-avatar-badge"
-                aria-label={`${profile.partner1Name} and ${profile.partner2Name}`}
+              <button
+                type="button"
+                className={`hero-profile-btn ${sessionLoading && !authUser ? 'is-loading' : ''}`}
+                onClick={authUser ? onOpenAccount : onOpenAuth}
+                disabled={sessionLoading && !authUser}
+                aria-label={
+                  sessionLoading && !authUser
+                    ? 'Checking account session'
+                    : authUser
+                      ? `Profile and account ${authUser.username}`
+                      : `Profile (${profile.partner1Name} and ${profile.partner2Name}) — Log in`
+                }
+                title={authUser ? `Signed in as ${authUser.username}` : 'Log in to sync'}
               >
-                {profile.avatarDataUrl ? (
-                  <img
-                    src={profile.avatarDataUrl}
-                    alt={`${profile.partner1Name} & ${profile.partner2Name}`}
-                    className="hero-avatar-img"
-                  />
-                ) : (
-                  <span className="hero-avatar-initials">{initials || 'FT'}</span>
-                )}
-              </div>
+                <span className="hero-profile-avatar">
+                  {profile.avatarDataUrl ? (
+                    <img
+                      src={profile.avatarDataUrl}
+                      alt={`${profile.partner1Name} & ${profile.partner2Name}`}
+                      className="hero-avatar-img"
+                    />
+                  ) : (
+                    <span className="hero-avatar-initials">{initials || 'FT'}</span>
+                  )}
+                  {authUser && <span className="hero-profile-sync-dot" aria-hidden="true" />}
+                  {sessionLoading && !authUser && (
+                    <span className="hero-profile-sync-dot is-syncing" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="hero-profile-name">
+                  {sessionLoading && !authUser
+                    ? 'Syncing...'
+                    : authUser
+                      ? authUser.username
+                      : 'Log in'}
+                </span>
+              </button>
             </div>
           </div>
 

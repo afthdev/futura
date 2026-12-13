@@ -32,6 +32,7 @@ export type BudgetSubTab = 'overview' | 'sections' | 'saving';
 interface BudgetViewProps {
   plan: WeddingPlanState;
   requestedSubTab?: string;
+  onSubTabChange?: (subTab: BudgetSubTab) => void;
   onUpdateExpenses: (next: BudgetExpense[]) => void;
   onUpdateTotalBudget: (nextTotal: number) => void;
   onUpdateSavings: (patch: {
@@ -55,6 +56,7 @@ const SECTIONS: BudgetSection[] = ['paperworks', 'seserahan', 'vendors', 'others
 export function BudgetView({
   plan,
   requestedSubTab,
+  onSubTabChange,
   onUpdateExpenses,
   onUpdateTotalBudget,
   onUpdateSavings,
@@ -73,6 +75,11 @@ export function BudgetView({
       setSubTab(requestedSubTab);
     }
   }, [requestedSubTab]);
+
+  function selectSubTab(next: BudgetSubTab) {
+    setSubTab(next);
+    onSubTabChange?.(next);
+  }
 
   const [filter, setFilter] = useState<'all' | ExpenseStatus>('all');
 
@@ -330,7 +337,7 @@ export function BudgetView({
             role="tab"
             aria-selected={subTab === 'overview'}
             className={`segmented-tab ${subTab === 'overview' ? 'active' : ''}`}
-            onClick={() => setSubTab('overview')}
+            onClick={() => selectSubTab('overview')}
           >
             Overview
           </button>
@@ -339,7 +346,7 @@ export function BudgetView({
             role="tab"
             aria-selected={subTab === 'sections'}
             className={`segmented-tab ${subTab === 'sections' ? 'active' : ''}`}
-            onClick={() => setSubTab('sections')}
+            onClick={() => selectSubTab('sections')}
           >
             By section
           </button>
@@ -348,7 +355,7 @@ export function BudgetView({
             role="tab"
             aria-selected={subTab === 'saving'}
             className={`segmented-tab ${subTab === 'saving' ? 'active' : ''}`}
-            onClick={() => setSubTab('saving')}
+            onClick={() => selectSubTab('saving')}
           >
             Saving Tracker
           </button>

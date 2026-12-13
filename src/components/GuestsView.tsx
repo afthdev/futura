@@ -23,6 +23,7 @@ interface GuestsViewProps {
   guests: GuestItem[];
   chatConfig?: ChatTemplateConfig;
   requestedSubTab?: string;
+  onSubTabChange?: (subTab: GuestsSubTab) => void;
   onUpdateGuests: (next: GuestItem[]) => void;
   onUpdateChatConfig: (next: ChatTemplateConfig) => void;
   onNotify: (message: string) => void;
@@ -45,6 +46,7 @@ export function GuestsView({
   guests,
   chatConfig,
   requestedSubTab,
+  onSubTabChange,
   onUpdateGuests,
   onUpdateChatConfig,
   onNotify,
@@ -59,6 +61,11 @@ export function GuestsView({
       setSubTab(requestedSubTab);
     }
   }, [requestedSubTab]);
+
+  function selectSubTab(next: GuestsSubTab) {
+    setSubTab(next);
+    onSubTabChange?.(next);
+  }
 
   const [rsvpFilter, setRsvpFilter] = useState<'all' | 'attending' | 'pending' | 'unsent'>('all');
   const [tagFilter, setTagFilter] = useState('All');
@@ -258,7 +265,7 @@ export function GuestsView({
             role="tab"
             aria-selected={subTab === 'list'}
             className={`segmented-tab ${subTab === 'list' ? 'active' : ''}`}
-            onClick={() => setSubTab('list')}
+            onClick={() => selectSubTab('list')}
           >
             Guest List
           </button>
@@ -267,7 +274,7 @@ export function GuestsView({
             role="tab"
             aria-selected={subTab === 'chat'}
             className={`segmented-tab ${subTab === 'chat' ? 'active' : ''}`}
-            onClick={() => setSubTab('chat')}
+            onClick={() => selectSubTab('chat')}
           >
             Personal Chat Generator
           </button>
