@@ -34,6 +34,7 @@ import {
   syncHashRoute,
   type RouteState,
 } from './utils/navigation';
+import { validateImportedPlan } from './utils/validation';
 
 export function App() {
   const [plan, setPlan] = useState<WeddingPlanState>(() => loadWeddingPlan());
@@ -93,10 +94,11 @@ export function App() {
           try {
             const remotePlan = await fetchServerPlan();
             if (cancelled) return;
-            if (remotePlan) {
+            const safeRemote = remotePlan ? validateImportedPlan(remotePlan) : null;
+            if (safeRemote) {
               skipNextSync.current = true;
-              saveWeddingPlan(remotePlan);
-              setPlan(remotePlan);
+              saveWeddingPlan(safeRemote);
+              setPlan(safeRemote);
             } else {
               const local = loadWeddingPlan();
               if (local.onboarded) {
@@ -187,10 +189,11 @@ export function App() {
     setIsSyncing(true);
     try {
       const remotePlan = await fetchServerPlan();
-      if (remotePlan) {
+      const safeRemote = remotePlan ? validateImportedPlan(remotePlan) : null;
+      if (safeRemote) {
         skipNextSync.current = true;
-        saveWeddingPlan(remotePlan);
-        setPlan(remotePlan);
+        saveWeddingPlan(safeRemote);
+        setPlan(safeRemote);
       } else {
         const local = loadWeddingPlan();
         if (local.onboarded) {

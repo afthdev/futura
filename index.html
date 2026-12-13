@@ -27,10 +27,24 @@
     <style>
       .boot-splash {
         min-height: 100dvh;
-        display: grid;
-        place-items: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
         background: #f6efeb;
         padding: 24px;
+      }
+      .boot-retry-btn {
+        padding: 9px 14px;
+        border-radius: 10px;
+        border: 1.5px solid #d5beb6;
+        background: #fffdfb;
+        color: #2a1820;
+        font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
       }
       .boot-badge {
         display: inline-flex;
@@ -74,6 +88,7 @@
         </div>
       </div>
     </div>
+    <script defer src="/boot-guard.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
