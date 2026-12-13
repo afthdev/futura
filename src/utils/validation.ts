@@ -1,15 +1,42 @@
-import { CURRENCIES, HAIR_TONES, OUTFIT_STYLES, SCENE_THEMES } from '../data/presets';
+import {
+  CURRENCIES,
+  getDefaultChatConfig,
+  getDefaultHoneymoonPlan,
+  HAIR_TONES,
+  OUTFIT_STYLES,
+  SCENE_THEMES,
+} from '../data/presets';
 import type {
+  BudgetSection,
+  ChatTemplateType,
   CurrencyCode,
   HairTone,
+  MoodboardCategory,
   OutfitStyle,
   SceneTheme,
+  TaskAssignee,
+  TimelinePhase,
   WeddingPlanState,
 } from '../types/wedding';
 import { parseLocalDate } from './formatters';
 
 const ALLOWED_IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const MAX_AVATAR_FILE_BYTES = 3 * 1024 * 1024; // 3 MB upload limit
+
+export function sanitizeHttpUrl(value: unknown, maxLength = 240): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = sanitizeText(value, maxLength);
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
 
 export function sanitizeText(value: string, maxLength = 80): string {
   return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLength);
@@ -51,14 +78,18 @@ export function isValidOutfitStyle(value: unknown): value is OutfitStyle {
 
 export function isSafeAvatarDataUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
-  return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length <= 300_000;
+  return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length <= 350_000;
 }
 
 /**
  * Validates MIME type, size limit, and re-encodes an uploaded image onto a
- * fixed 160x160 canvas (stripping metadata / active payloads) into a safe data URL.
+ * bounded canvas (stripping metadata / active payloads) into a safe JPEG data URL.
  */
-export async function processAvatarUpload(file: File): Promise<string> {
+export async function processSafeImageUpload(
+  file: File,
+  options: { maxDimension?: number; cropSquare?: boolean } = {}
+): Promise<string> {
+  const { maxDimension = 160, cropSquare = true } = options;
   if (!ALLOWED_IMAGE_MIMES.has(file.type)) {
     throw new Error('Please choose a PNG, JPEG, or WebP image.');
   }
@@ -83,23 +114,37 @@ export async function processAvatarUpload(file: File): Promise<string> {
     el.src = rawDataUrl;
   });
 
-  const size = 160;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  if (cropSquare) {
+    canvas.width = maxDimension;
+    canvas.height = maxDimension;
+  } else {
+    const scale = Math.min(1, maxDimension / Math.max(img.width || 1, img.height || 1));
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+  }
+
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Image processing is unavailable in this browser.');
 
-  const side = Math.min(img.width, img.height);
-  const sx = (img.width - side) / 2;
-  const sy = (img.height - side) / 2;
-  ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+  if (cropSquare) {
+    const side = Math.min(img.width, img.height);
+    const sx = (img.width - side) / 2;
+    const sy = (img.height - side) / 2;
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  }
 
-  const safeUrl = canvas.toDataURL('image/jpeg', 0.85);
+  const safeUrl = canvas.toDataURL('image/jpeg', 0.82);
   if (!isSafeAvatarDataUrl(safeUrl)) {
     throw new Error('Processed image exceeded safety limits.');
   }
   return safeUrl;
+}
+
+export async function processAvatarUpload(file: File): Promise<string> {
+  return processSafeImageUpload(file, { maxDimension: 160, cropSquare: true });
 }
 
 export function validateImportedPlan(candidate: unknown): WeddingPlanState | null {
@@ -128,6 +173,10 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
     ? (p.appearance as Record<string, unknown>)
     : {}) as Record<string, unknown>;
 
+  const VALID_PHASES = new Set<string>(['12m+', '6-12m', '3-6m', '1-3m', '1-2w', '1w', '1d']);
+  const VALID_PICS = new Set<string>(['both', 'bride', 'groom']);
+  const VALID_SECTIONS = new Set<string>(['paperworks', 'seserahan', 'vendors', 'others']);
+
   const checklist = Array.isArray(obj.checklist)
     ? obj.checklist
         .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
@@ -145,6 +194,10 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
           priority: (['low', 'medium', 'high'].includes(String(item.priority))
             ? String(item.priority)
             : 'medium') as WeddingPlanState['checklist'][number]['priority'],
+          phase: VALID_PHASES.has(String(item.phase))
+            ? (String(item.phase) as TimelinePhase)
+            : undefined,
+          pic: VALID_PICS.has(String(item.pic)) ? (String(item.pic) as TaskAssignee) : undefined,
           notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
         }))
         .filter((item) => item.title.length > 0)
@@ -168,6 +221,22 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
           quoteAmount: sanitizeAmount(Number(item.quoteAmount ?? 0)),
           paidAmount: sanitizeAmount(Number(item.paidAmount ?? 0)),
           contact: item.contact ? sanitizeText(String(item.contact), 80) : undefined,
+          email: item.email ? sanitizeText(String(item.email), 80) : undefined,
+          website: sanitizeHttpUrl(item.website) || undefined,
+          instagram: item.instagram ? sanitizeText(String(item.instagram), 80) : undefined,
+          tiktok: item.tiktok ? sanitizeText(String(item.tiktok), 80) : undefined,
+          capacityPax:
+            typeof item.capacityPax === 'number' && Number.isFinite(item.capacityPax) && item.capacityPax > 0
+              ? Math.min(Math.round(item.capacityPax), 50_000)
+              : undefined,
+          selected: Boolean(item.selected),
+          inclusions: Array.isArray(item.inclusions)
+            ? item.inclusions
+                .map((s) => sanitizeText(String(s), 48))
+                .filter(Boolean)
+                .slice(0, 24)
+            : undefined,
+          prosNotes: item.prosNotes ? sanitizeText(String(item.prosNotes), 220) : undefined,
           notes: item.notes ? sanitizeText(String(item.notes), 220) : undefined,
           updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 32) : new Date().toISOString(),
         }))
@@ -186,12 +255,20 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
           )
             ? String(item.category)
             : 'other') as WeddingPlanState['expenses'][number]['category'],
+          section: VALID_SECTIONS.has(String(item.section))
+            ? (String(item.section) as BudgetSection)
+            : undefined,
           amount: sanitizeAmount(Number(item.amount ?? 0)),
+          remainingAmount:
+            typeof item.remainingAmount === 'number' && item.remainingAmount > 0
+              ? sanitizeAmount(item.remainingAmount)
+              : undefined,
           status: (['paid', 'deposit', 'planned'].includes(String(item.status))
             ? String(item.status)
             : 'paid') as WeddingPlanState['expenses'][number]['status'],
           date: typeof item.date === 'string' && isValidIsoDate(item.date) ? item.date : weddingDate || '2026-12-08',
           vendorName: item.vendorName ? sanitizeText(String(item.vendorName), 70) : undefined,
+          link: sanitizeHttpUrl(item.link) || undefined,
         }))
         .filter((item) => item.title.length > 0)
     : [];
@@ -213,6 +290,145 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
           notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
         }))
         .filter((item) => item.title.length > 0)
+    : [];
+
+  const savings = Array.isArray(obj.savings)
+    ? obj.savings
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+        .slice(0, 300)
+        .map((item, idx) => ({
+          id: sanitizeText(String(item.id ?? `sav-${idx}`), 40) || `sav-${idx}`,
+          date: typeof item.date === 'string' && isValidIsoDate(item.date) ? item.date : weddingDate || '2026-12-08',
+          contributor: sanitizeText(String(item.contributor ?? 'Couple'), 40) || 'Couple',
+          amount: sanitizeAmount(Number(item.amount ?? 0)),
+          kind: (item.kind === 'withdraw' ? 'withdraw' : 'deposit') as 'deposit' | 'withdraw',
+          notes: item.notes ? sanitizeText(String(item.notes), 160) : undefined,
+        }))
+        .filter((item) => item.amount > 0)
+    : [];
+
+  const fundContributors = Array.isArray(obj.fundContributors)
+    ? obj.fundContributors
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+        .slice(0, 20)
+        .map((item, idx) => ({
+          id: sanitizeText(String(item.id ?? `fund-${idx}`), 40) || `fund-${idx}`,
+          name: sanitizeText(String(item.name ?? ''), 48),
+          amount: sanitizeAmount(Number(item.amount ?? 0)),
+        }))
+        .filter((item) => item.name.length > 0)
+    : [];
+
+  const VALID_TEMPLATE_TYPES = new Set<string>(['friends', 'family', 'others']);
+  const guests = Array.isArray(obj.guests)
+    ? obj.guests
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+        .slice(0, 1200)
+        .map((item, idx) => ({
+          id: sanitizeText(String(item.id ?? `guest-${idx}`), 40) || `guest-${idx}`,
+          name: sanitizeText(String(item.name ?? ''), 70),
+          inviteName: sanitizeText(String(item.inviteName ?? item.name ?? ''), 80),
+          tag: sanitizeText(String(item.tag ?? 'Other'), 40) || 'Other',
+          phone: item.phone ? sanitizeText(String(item.phone), 32) : undefined,
+          address: item.address ? sanitizeText(String(item.address), 160) : undefined,
+          saveTheDateSent: Boolean(item.saveTheDateSent),
+          inviteSent: Boolean(item.inviteSent),
+          rsvp: (['pending', 'attending', 'declined'].includes(String(item.rsvp))
+            ? String(item.rsvp)
+            : 'pending') as 'pending' | 'attending' | 'declined',
+          accommodations: item.accommodations ? sanitizeText(String(item.accommodations), 80) : undefined,
+          giftSent: Boolean(item.giftSent),
+          templateType: (VALID_TEMPLATE_TYPES.has(String(item.templateType))
+            ? String(item.templateType)
+            : 'friends') as ChatTemplateType,
+        }))
+        .filter((item) => item.name.length > 0)
+    : [];
+
+  const defaultChat = getDefaultChatConfig();
+  const rawChat = (obj.chatConfig && typeof obj.chatConfig === 'object'
+    ? (obj.chatConfig as Record<string, unknown>)
+    : {}) as Record<string, unknown>;
+  const rawTemplates = (rawChat.templates && typeof rawChat.templates === 'object'
+    ? (rawChat.templates as Record<string, unknown>)
+    : {}) as Record<string, unknown>;
+  const chatConfig = {
+    masterInviteUrl: sanitizeHttpUrl(rawChat.masterInviteUrl),
+    templates: {
+      friends: sanitizeText(String(rawTemplates.friends ?? defaultChat.templates.friends), 500) || defaultChat.templates.friends,
+      family: sanitizeText(String(rawTemplates.family ?? defaultChat.templates.family), 500) || defaultChat.templates.family,
+      others: sanitizeText(String(rawTemplates.others ?? defaultChat.templates.others), 500) || defaultChat.templates.others,
+    },
+  };
+
+  const defaultHoneymoon = getDefaultHoneymoonPlan();
+  const rawHm = (obj.honeymoon && typeof obj.honeymoon === 'object'
+    ? (obj.honeymoon as Record<string, unknown>)
+    : {}) as Record<string, unknown>;
+  const honeymoon = {
+    startDate: typeof rawHm.startDate === 'string' && isValidIsoDate(rawHm.startDate) ? rawHm.startDate : '',
+    endDate: typeof rawHm.endDate === 'string' && isValidIsoDate(rawHm.endDate) ? rawHm.endDate : '',
+    budgetPlan:
+      typeof rawHm.budgetPlan === 'number'
+        ? sanitizeAmount(rawHm.budgetPlan)
+        : defaultHoneymoon.budgetPlan,
+    items: Array.isArray(rawHm.items)
+      ? rawHm.items
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+          .slice(0, 200)
+          .map((item, idx) => ({
+            id: sanitizeText(String(item.id ?? `hm-${idx}`), 40) || `hm-${idx}`,
+            date: typeof item.date === 'string' && isValidIsoDate(item.date) ? item.date : '',
+            time: typeof item.time === 'string' && isValidTime24(item.time) ? item.time : '10:00',
+            category: sanitizeText(String(item.category ?? 'Activity'), 40) || 'Activity',
+            location: sanitizeText(String(item.location ?? ''), 80),
+            details: sanitizeText(String(item.details ?? ''), 160),
+            estimatedCost: sanitizeAmount(Number(item.estimatedCost ?? 0)),
+            actualCost: sanitizeAmount(Number(item.actualCost ?? 0)),
+            status: (['planned', 'deposit', 'paid'].includes(String(item.status))
+              ? String(item.status)
+              : 'planned') as 'planned' | 'deposit' | 'paid',
+          }))
+          .filter((item) => item.details.length > 0 || item.location.length > 0)
+      : [],
+    accommodations: Array.isArray(rawHm.accommodations)
+      ? rawHm.accommodations
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+          .slice(0, 30)
+          .map((item, idx) => ({
+            id: sanitizeText(String(item.id ?? `acc-${idx}`), 40) || `acc-${idx}`,
+            name: sanitizeText(String(item.name ?? ''), 80),
+            phone: item.phone ? sanitizeText(String(item.phone), 32) : undefined,
+            email: item.email ? sanitizeText(String(item.email), 80) : undefined,
+            website: sanitizeHttpUrl(item.website) || undefined,
+            priceTotal: sanitizeAmount(Number(item.priceTotal ?? 0)),
+            bookingDate: typeof item.bookingDate === 'string' && isValidIsoDate(item.bookingDate) ? item.bookingDate : '',
+            duration: sanitizeText(String(item.duration ?? ''), 40),
+            status: (['shortlisted', 'booked', 'paid'].includes(String(item.status))
+              ? String(item.status)
+              : 'shortlisted') as 'shortlisted' | 'booked' | 'paid',
+            bookingRef: item.bookingRef ? sanitizeText(String(item.bookingRef), 60) : undefined,
+            notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
+          }))
+          .filter((item) => item.name.length > 0)
+      : [],
+  };
+
+  const VALID_MOOD_CATS = new Set<string>(['venue', 'attire', 'decor', 'makeup', 'photo', 'other']);
+  const moodboard = Array.isArray(obj.moodboard)
+    ? obj.moodboard
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+        .slice(0, 60)
+        .map((item, idx) => ({
+          id: sanitizeText(String(item.id ?? `mood-${idx}`), 40) || `mood-${idx}`,
+          title: sanitizeText(String(item.title ?? ''), 70),
+          category: (VALID_MOOD_CATS.has(String(item.category))
+            ? String(item.category)
+            : 'other') as MoodboardCategory,
+          notes: item.notes ? sanitizeText(String(item.notes), 180) : undefined,
+          imageDataUrl: isSafeAvatarDataUrl(item.imageDataUrl) ? item.imageDataUrl : undefined,
+        }))
+        .filter((item) => item.title.length > 0 || Boolean(item.imageDataUrl))
     : [];
 
   return {
@@ -240,5 +456,19 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
     vendors,
     expenses,
     events,
+    savingTarget:
+      typeof obj.savingTarget === 'number' && obj.savingTarget > 0
+        ? sanitizeAmount(obj.savingTarget)
+        : undefined,
+    savingStartingBalance:
+      typeof obj.savingStartingBalance === 'number' && obj.savingStartingBalance >= 0
+        ? sanitizeAmount(obj.savingStartingBalance)
+        : 0,
+    savings,
+    fundContributors,
+    guests,
+    chatConfig,
+    honeymoon,
+    moodboard,
   };
 }

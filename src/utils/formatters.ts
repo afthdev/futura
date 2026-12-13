@@ -258,6 +258,72 @@ export function computeAttentionItems(
   return items.slice(0, 5);
 }
 
+export function computeSavingSummary(state: WeddingPlanState) {
+  const target = Math.max(0, state.savingTarget ?? state.profile.totalBudget);
+  const starting = Math.max(0, state.savingStartingBalance ?? 0);
+  const entries = state.savings ?? [];
+  const totalDeposited = entries
+    .filter((entry) => entry.kind === 'deposit')
+    .reduce((sum, entry) => sum + Math.max(0, entry.amount), 0);
+  const totalWithdrawn = entries
+    .filter((entry) => entry.kind === 'withdraw')
+    .reduce((sum, entry) => sum + Math.max(0, entry.amount), 0);
+  const currentSaved = Math.max(0, starting + totalDeposited - totalWithdrawn);
+  const remaining = target - currentSaved;
+  const percentSaved = target > 0 ? Math.min(100, Math.round((currentSaved / target) * 100)) : 0;
+
+  return {
+    target,
+    starting,
+    totalDeposited,
+    totalWithdrawn,
+    currentSaved,
+    remaining,
+    percentSaved,
+  };
+}
+
+export function computeGuestSummary(state: WeddingPlanState) {
+  const guests = state.guests ?? [];
+  const total = guests.length;
+  const inviteSent = guests.filter((g) => g.inviteSent).length;
+  const confirmed = guests.filter((g) => g.rsvp === 'attending').length;
+  const declined = guests.filter((g) => g.rsvp === 'declined').length;
+  return { total, inviteSent, confirmed, declined };
+}
+
+export function buildPersonalInviteLink(masterUrl: string, inviteName: string): string {
+  const trimmed = masterUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return '';
+    if (inviteName.trim()) {
+      parsed.searchParams.set('to', inviteName.trim());
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
+export function buildWhatsAppUrl(rawPhone: string, message: string): string {
+  let digits = rawPhone.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) {
+    digits = `62${digits.slice(1)}`;
+  }
+  if (digits.length < 7 || digits.length > 16) return '';
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function computeDateSpanDays(startIso: string, endIso: string): number | null {
+  const start = parseLocalDate(startIso);
+  const end = parseLocalDate(endIso);
+  if (!start || !end || end < start) return null;
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+}
+
 export function createId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;

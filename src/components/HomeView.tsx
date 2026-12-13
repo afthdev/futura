@@ -1,7 +1,9 @@
-import type { AppTab, WeddingPlanState } from '../types/wedding';
+import type { WeddingPlanState } from '../types/wedding';
 import {
   computeAttentionItems,
   computeBudgetSummary,
+  computeGuestSummary,
+  computeSavingSummary,
   formatCurrency,
   formatNumber,
   formatShortDate,
@@ -11,34 +13,53 @@ import {
 } from '../utils/formatters';
 import {
   PixelAlertIcon,
+  PixelBookIcon,
   PixelBudgetIcon,
   PixelCalendarIcon,
+  PixelChatIcon,
   PixelChecklistIcon,
   PixelCheckSolidIcon,
   PixelChevronRight,
   PixelGearIcon,
+  PixelGuestsIcon,
   PixelHeartIcon,
+  PixelImageIcon,
+  PixelMenuIcon,
+  PixelPlaneIcon,
+  PixelSavingsIcon,
   PixelVendorIcon,
 } from './PixelIcons';
+import type { DirectoryDestination } from './PlannerMenuModal';
 import { PixelScene } from './PixelScene';
 
 interface HomeViewProps {
   plan: WeddingPlanState;
-  onNavigate: (tab: AppTab) => void;
+  onNavigate: (dest: DirectoryDestination) => void;
   onOpenSettings: () => void;
+  onOpenMenu: () => void;
+  onOpenHowTo: () => void;
 }
 
-export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
+export function HomeView({
+  plan,
+  onNavigate,
+  onOpenSettings,
+  onOpenMenu,
+  onOpenHowTo,
+}: HomeViewProps) {
   const { profile, checklist, events } = plan;
   const daysUntil = getDaysUntil(profile.weddingDate);
   const attentionItems = computeAttentionItems(plan);
   const budget = computeBudgetSummary(plan);
+  const saving = computeSavingSummary(plan);
+  const guestSummary = computeGuestSummary(plan);
 
   const doneCount = checklist.filter((item) => item.done).length;
   const totalTasks = checklist.length;
   const taskRatio = totalTasks > 0 ? doneCount / totalTasks : 0;
   const filledTaskSegments = Math.round(taskRatio * 12);
   const filledBudgetSegments = Math.min(12, Math.round((budget.percentUsed / 100) * 12));
+  const filledSavingSegments = Math.min(12, Math.round((saving.percentSaved / 100) * 12));
 
   const todayIso = getTodayIso();
   const upcomingEvents = [...events]
@@ -73,6 +94,15 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
               FUTURA
             </span>
             <div className="hero-actions">
+              <button
+                type="button"
+                className="hero-settings-btn"
+                onClick={onOpenMenu}
+                aria-label="Open planner menu"
+              >
+                <PixelMenuIcon size={15} />
+                <span>Menu</span>
+              </button>
               <button
                 type="button"
                 className="hero-settings-btn"
@@ -141,7 +171,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                       key={item.id}
                       type="button"
                       className="attention-row"
-                      onClick={() => onNavigate(item.targetTab)}
+                      onClick={() => onNavigate({ tab: item.targetTab })}
                     >
                       <span
                         className={`row-icon-box ${
@@ -189,7 +219,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
               <button
                 type="button"
                 className="stat-card"
-                onClick={() => onNavigate('checklist')}
+                onClick={() => onNavigate({ tab: 'checklist' })}
               >
                 <span className="stat-label">
                   <PixelChecklistIcon size={16} />
@@ -219,7 +249,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
               <button
                 type="button"
                 className="stat-card"
-                onClick={() => onNavigate('budget')}
+                onClick={() => onNavigate({ tab: 'budget' })}
               >
                 <span className="stat-label">
                   <PixelBudgetIcon size={16} />
@@ -253,6 +283,54 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                   ))}
                 </div>
               </button>
+
+              <button
+                type="button"
+                className="stat-card"
+                onClick={() => onNavigate({ tab: 'budget', subTab: 'saving' })}
+              >
+                <span className="stat-label">
+                  <PixelSavingsIcon size={16} />
+                  Savings
+                </span>
+                <span className="stat-value">{saving.percentSaved}% saved</span>
+                <span className="stat-footnote">
+                  {formatCurrency(saving.currentSaved, profile.currency)}
+                </span>
+                <div
+                  className="pixel-progress-track"
+                  role="progressbar"
+                  aria-valuenow={saving.percentSaved}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Wedding saving progress"
+                >
+                  {Array.from({ length: 12 }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`pixel-progress-seg ${idx < filledSavingSegments ? 'filled' : ''}`}
+                    />
+                  ))}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="stat-card"
+                onClick={() => onNavigate({ tab: 'guests', subTab: 'list' })}
+              >
+                <span className="stat-label">
+                  <PixelGuestsIcon size={16} />
+                  Guests
+                </span>
+                <span className="stat-value">
+                  {formatNumber(guestSummary.confirmed, profile.currency)} confirmed
+                </span>
+                <span className="stat-footnote">
+                  {formatNumber(guestSummary.inviteSent, profile.currency)} of{' '}
+                  {formatNumber(guestSummary.total, profile.currency)} invited
+                </span>
+              </button>
             </section>
           </div>
 
@@ -265,7 +343,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                 <button
                   type="button"
                   className="section-link"
-                  onClick={() => onNavigate('calendar')}
+                  onClick={() => onNavigate({ tab: 'calendar' })}
                 >
                   Calendar
                   <PixelChevronRight size={13} />
@@ -279,7 +357,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                       key={evt.id}
                       type="button"
                       className="attention-row"
-                      onClick={() => onNavigate('calendar')}
+                      onClick={() => onNavigate({ tab: 'calendar' })}
                     >
                       <span className={`row-icon-box ${evt.isWeddingDay ? 'is-urgent' : ''}`}>
                         {evt.isWeddingDay ? (
@@ -303,7 +381,7 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                   <button
                     type="button"
                     className="attention-row"
-                    onClick={() => onNavigate('calendar')}
+                    onClick={() => onNavigate({ tab: 'calendar' })}
                   >
                     <span className="row-icon-box">
                       <PixelCalendarIcon size={16} />
@@ -317,6 +395,97 @@ export function HomeView({ plan, onNavigate, onOpenSettings }: HomeViewProps) {
                     </span>
                   </button>
                 )}
+              </div>
+            </section>
+
+            <section className="section-block" aria-labelledby="directory-menu-heading">
+              <div className="section-header">
+                <h2 id="directory-menu-heading" className="section-title">
+                  Planner menu
+                </h2>
+                <button type="button" className="section-link" onClick={onOpenMenu}>
+                  All sections
+                  <PixelChevronRight size={13} />
+                </button>
+              </div>
+
+              <div className="directory-grid">
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'guests', subTab: 'list' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelGuestsIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">Guest List</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'guests', subTab: 'chat' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelChatIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">WA Chat Invite</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'vendors', subTab: 'compare' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelVendorIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">Compare Options</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'vendors', subTab: 'directory' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelBookIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">600+ Vendors</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'honeymoon' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelPlaneIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">Honeymoon</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'moodboard' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelImageIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">Moodboard</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'budget', subTab: 'sections' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelBudgetIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">Paperworks &amp; Seserahan</span>
+                </button>
+                <button type="button" className="directory-tile" onClick={onOpenHowTo}>
+                  <span className="row-icon-box">
+                    <PixelBookIcon size={16} />
+                  </span>
+                  <span className="directory-tile-label">How-To Guide</span>
+                </button>
               </div>
             </section>
           </div>

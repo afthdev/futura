@@ -45,6 +45,17 @@ export type ChecklistCategory =
   | 'ceremony'
   | 'other';
 
+export type TimelinePhase =
+  | '12m+'
+  | '6-12m'
+  | '3-6m'
+  | '1-3m'
+  | '1-2w'
+  | '1w'
+  | '1d';
+
+export type TaskAssignee = 'both' | 'bride' | 'groom';
+
 export type PriorityLevel = 'low' | 'medium' | 'high';
 
 export interface ChecklistItem {
@@ -54,6 +65,8 @@ export interface ChecklistItem {
   dueDate: string; // YYYY-MM-DD or ''
   done: boolean;
   priority: PriorityLevel;
+  phase?: TimelinePhase;
+  pic?: TaskAssignee;
   notes?: string;
 }
 
@@ -78,20 +91,121 @@ export interface VendorItem {
   quoteAmount: number;
   paidAmount: number;
   contact?: string;
+  email?: string;
+  website?: string;
+  instagram?: string;
+  tiktok?: string;
+  capacityPax?: number;
+  selected?: boolean;
+  inclusions?: string[];
+  prosNotes?: string;
   notes?: string;
   updatedAt: string;
 }
 
 export type ExpenseStatus = 'paid' | 'deposit' | 'planned';
 
+export type BudgetSection = 'paperworks' | 'seserahan' | 'vendors' | 'others';
+
 export interface BudgetExpense {
   id: string;
   title: string;
   category: VendorCategory;
+  section?: BudgetSection;
   amount: number;
+  remainingAmount?: number;
   status: ExpenseStatus;
   date: string; // YYYY-MM-DD
   vendorName?: string;
+  link?: string;
+}
+
+export interface SavingEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  contributor: string;
+  amount: number;
+  kind: 'deposit' | 'withdraw';
+  notes?: string;
+}
+
+export interface FundContributor {
+  id: string;
+  name: string;
+  amount: number;
+}
+
+export type GuestRsvpStatus = 'pending' | 'attending' | 'declined';
+export type ChatTemplateType = 'friends' | 'family' | 'others';
+
+export interface GuestItem {
+  id: string;
+  name: string;
+  inviteName: string;
+  tag: string;
+  phone?: string;
+  address?: string;
+  saveTheDateSent: boolean;
+  inviteSent: boolean;
+  rsvp: GuestRsvpStatus;
+  accommodations?: string;
+  giftSent?: boolean;
+  templateType: ChatTemplateType;
+}
+
+export interface ChatTemplateConfig {
+  masterInviteUrl: string;
+  templates: Record<ChatTemplateType, string>;
+}
+
+export interface HoneymoonItineraryItem {
+  id: string;
+  date: string;
+  time: string;
+  category: string;
+  location: string;
+  details: string;
+  estimatedCost: number;
+  actualCost: number;
+  status: ExpenseStatus;
+}
+
+export interface HoneymoonAccommodation {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+  priceTotal: number;
+  bookingDate: string;
+  duration: string;
+  status: 'shortlisted' | 'booked' | 'paid';
+  bookingRef?: string;
+  notes?: string;
+}
+
+export interface HoneymoonPlan {
+  startDate: string;
+  endDate: string;
+  budgetPlan: number;
+  items: HoneymoonItineraryItem[];
+  accommodations: HoneymoonAccommodation[];
+}
+
+export type MoodboardCategory =
+  | 'venue'
+  | 'attire'
+  | 'decor'
+  | 'makeup'
+  | 'photo'
+  | 'other';
+
+export interface MoodboardItem {
+  id: string;
+  title: string;
+  category: MoodboardCategory;
+  notes?: string;
+  imageDataUrl?: string;
 }
 
 export type CalendarEventCategory =
@@ -120,9 +234,25 @@ export interface WeddingPlanState {
   vendors: VendorItem[];
   expenses: BudgetExpense[];
   events: CalendarEvent[];
+  savingTarget?: number;
+  savingStartingBalance?: number;
+  savings?: SavingEntry[];
+  fundContributors?: FundContributor[];
+  guests?: GuestItem[];
+  chatConfig?: ChatTemplateConfig;
+  honeymoon?: HoneymoonPlan;
+  moodboard?: MoodboardItem[];
 }
 
-export type AppTab = 'home' | 'checklist' | 'calendar' | 'budget' | 'vendors';
+export type AppTab =
+  | 'home'
+  | 'checklist'
+  | 'calendar'
+  | 'budget'
+  | 'vendors'
+  | 'guests'
+  | 'honeymoon'
+  | 'moodboard';
 
 export interface AttentionItem {
   id: string;

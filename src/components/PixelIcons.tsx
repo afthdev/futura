@@ -253,3 +253,85 @@ export function PixelAlertIcon({ size = 16, ...rest }: IconProps) {
     </svg>
   );
 }
+
+export function PixelMenuIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="2" y="3" width="12" height="2" />
+      <rect x="2" y="7" width="12" height="2" />
+      <rect x="2" y="11" width="12" height="2" />
+    </svg>
+  );
+}
+
+export function PixelGuestsIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="4" y="3" width="3" height="3" />
+      <rect x="2" y="7" width="7" height="2" />
+      <rect x="2" y="9" width="7" height="4" />
+      <rect x="10" y="4" width="3" height="3" />
+      <rect x="10" y="8" width="4" height="5" />
+    </svg>
+  );
+}
+
+export function PixelPlaneIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="7" y="1" width="2" height="14" />
+      <rect x="5" y="4" width="6" height="2" />
+      <rect x="2" y="6" width="12" height="2" />
+      <rect x="5" y="12" width="6" height="2" />
+    </svg>
+  );
+}
+
+export function PixelImageIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="2" y="2" width="12" height="1" />
+      <rect x="2" y="13" width="12" height="1" />
+      <rect x="2" y="3" width="1" height="10" />
+      <rect x="13" y="3" width="1" height="10" />
+      <rect x="5" y="5" width="2" height="2" />
+      <rect x="4" y="10" width="3" height="2" />
+      <rect x="7" y="8" width="5" height="4" />
+    </svg>
+  );
+}
+
+export function PixelSavingsIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="5" y="2" width="6" height="2" />
+      <rect x="3" y="4" width="10" height="8" />
+      <rect x="6" y="6" width="4" height="1" fill="var(--icon-cutout, #FFFFFF)" />
+      <rect x="4" y="12" width="2" height="2" />
+      <rect x="10" y="12" width="2" height="2" />
+    </svg>
+  );
+}
+
+export function PixelBookIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="2" y="2" width="5" height="12" />
+      <rect x="9" y="2" width="5" height="12" />
+      <rect x="7" y="3" width="2" height="10" />
+      <rect x="4" y="5" width="2" height="1" fill="var(--icon-cutout, #FFFFFF)" />
+      <rect x="10" y="5" width="2" height="1" fill="var(--icon-cutout, #FFFFFF)" />
+    </svg>
+  );
+}
+
+export function PixelChatIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="2" y="2" width="12" height="9" />
+      <rect x="4" y="5" width="8" height="1" fill="var(--icon-cutout, #FFFFFF)" />
+      <rect x="4" y="7" width="5" height="1" fill="var(--icon-cutout, #FFFFFF)" />
+      <rect x="3" y="11" width="3" height="3" />
+    </svg>
+  );
+}

@@ -18,12 +18,14 @@ import {
   PixelPlusIcon,
   PixelTrashIcon,
 } from './PixelIcons';
+import { SubpageHeader } from './SubpageHeader';
 
 interface CalendarViewProps {
   weddingDate: string;
   events: CalendarEvent[];
   onChange: (next: CalendarEvent[]) => void;
   onNotify: (message: string) => void;
+  onOpenMenu: () => void;
 }
 
 const MONTH_NAMES = [
@@ -60,6 +62,7 @@ export function CalendarView({
   events,
   onChange,
   onNotify,
+  onOpenMenu,
 }: CalendarViewProps) {
   const initialDate = parseLocalDate(getTodayIso()) ?? new Date();
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
@@ -228,16 +231,17 @@ export function CalendarView({
 
   return (
     <>
-      <header className="subpage-header">
-        <div>
-          <div className="subpage-kicker">FUTURA · SCHEDULE</div>
-          <h1 className="subpage-title">Calendar</h1>
-        </div>
-        <button type="button" className="btn-primary" onClick={() => openAddModal()}>
-          <PixelPlusIcon size={14} />
-          Add event
-        </button>
-      </header>
+      <SubpageHeader
+        kicker="FUTURA · SCHEDULE"
+        title="Calendar"
+        onOpenMenu={onOpenMenu}
+        action={
+          <button type="button" className="btn-primary" onClick={() => openAddModal()}>
+            <PixelPlusIcon size={14} />
+            Add event
+          </button>
+        }
+      />
 
       <div className="page-content">
         <div className="pixel-card">

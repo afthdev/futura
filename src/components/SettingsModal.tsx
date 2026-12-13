@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
+import { changeAccountPassword, type AuthUser } from '../api/client';
 import { CURRENCIES, HAIR_TONES, OUTFIT_STYLES, SCENE_THEMES } from '../data/presets';
 import type { CurrencyCode, WeddingPlanState, WeddingProfile } from '../types/wedding';
 import {
@@ -15,10 +16,12 @@ import { PixelScene } from './PixelScene';
 interface SettingsModalProps {
   open: boolean;
   plan: WeddingPlanState;
+  authUser: AuthUser | null;
   onClose: () => void;
   onSaveProfile: (profile: WeddingProfile) => void;
   onImportPlan: (imported: WeddingPlanState) => void;
   onResetPlan: () => void;
+  onLogout: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -27,16 +30,21 @@ type SettingsTab = 'wedding' | 'pixel' | 'data';
 export function SettingsModal({
   open,
   plan,
+  authUser,
   onClose,
   onSaveProfile,
   onImportPlan,
   onResetPlan,
+  onLogout,
   onNotify,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>('wedding');
   const [draft, setDraft] = useState<WeddingProfile>(plan.profile);
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
 
   function handleSave() {
     const p1 = sanitizeText(draft.partner1Name, 32);
@@ -128,6 +136,25 @@ export function SettingsModal({
       onClose();
     } catch {
       setError('Could not read JSON backup file.');
+    }
+  }
+
+  async function handleChangePassword() {
+    setError(null);
+    if (!currentPw || newPw.length < 12) {
+      setError('Enter current password and a new password of at least 12 characters.');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await changeAccountPassword(currentPw, newPw);
+      setCurrentPw('');
+      setNewPw('');
+      onNotify('Password updated');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update password.');
+    } finally {
+      setPwSaving(false);
     }
   }
 
@@ -416,6 +443,43 @@ export function SettingsModal({
 
       {tab === 'data' && (
         <>
+          {authUser && (
+            <div className="field" style={{ borderBottom: '1px solid #f0e4de', paddingBottom: 14 }}>
+              <span className="field-label">Synced Account ({authUser.username})</span>
+              <div className="field-grid two-col">
+                <input
+                  className="field-input"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Current password"
+                  value={currentPw}
+                  onChange={(e) => setCurrentPw(e.target.value)}
+                />
+                <input
+                  className="field-input"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="New password (12+ chars)"
+                  value={newPw}
+                  onChange={(e) => setNewPw(e.target.value)}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={pwSaving}
+                  onClick={handleChangePassword}
+                >
+                  {pwSaving ? 'Updating...' : 'Change password'}
+                </button>
+                <button type="button" className="btn-danger" onClick={onLogout}>
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="field">
             <span className="field-label">Local Backup</span>
             <p className="field-hint" style={{ margin: 0 }}>

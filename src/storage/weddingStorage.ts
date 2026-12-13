@@ -1,4 +1,8 @@
-import { getDefaultProfile } from '../data/presets';
+import {
+  getDefaultChatConfig,
+  getDefaultHoneymoonPlan,
+  getDefaultProfile,
+} from '../data/presets';
 import type { WeddingPlanState } from '../types/wedding';
 import { validateImportedPlan } from '../utils/validation';
 
@@ -16,6 +20,13 @@ export function createEmptyWeddingState(): WeddingPlanState {
     vendors: [],
     expenses: [],
     events: [],
+    savingStartingBalance: 0,
+    savings: [],
+    fundContributors: [],
+    guests: [],
+    chatConfig: getDefaultChatConfig(),
+    honeymoon: getDefaultHoneymoonPlan(),
+    moodboard: [],
   };
 }
 

@@ -1,10 +1,16 @@
 import type {
+  BudgetSection,
+  ChatTemplateConfig,
   ChecklistCategory,
   ChecklistItem,
   CurrencyCode,
   HairTone,
+  HoneymoonPlan,
+  MoodboardCategory,
   OutfitStyle,
   SceneTheme,
+  TaskAssignee,
+  TimelinePhase,
   VendorCategory,
   WeddingProfile,
 } from '../types/wedding';
@@ -209,6 +215,140 @@ export const VENDOR_CATEGORY_LABELS: Record<VendorCategory, string> = {
   other: 'Other',
 };
 
+export const TIMELINE_PHASES: Array<{ id: TimelinePhase; label: string }> = [
+  { id: '12m+', label: '12+ Months Before' },
+  { id: '6-12m', label: '6–12 Months Before' },
+  { id: '3-6m', label: '3–6 Months Before' },
+  { id: '1-3m', label: '1–3 Months Before' },
+  { id: '1-2w', label: '1–2 Weeks Before' },
+  { id: '1w', label: '1 Week Before' },
+  { id: '1d', label: '1 Day Before' },
+];
+
+export const TIMELINE_PHASE_LABELS: Record<TimelinePhase, string> = {
+  '12m+': '12+ Months',
+  '6-12m': '6–12 Months',
+  '3-6m': '3–6 Months',
+  '1-3m': '1–3 Months',
+  '1-2w': '1–2 Weeks',
+  '1w': '1 Week',
+  '1d': '1 Day Before',
+};
+
+export const TASK_PIC_LABELS: Record<TaskAssignee, string> = {
+  both: 'Both',
+  bride: 'Bride',
+  groom: 'Groom',
+};
+
+export const BUDGET_SECTION_LABELS: Record<BudgetSection, string> = {
+  paperworks: 'Paperworks',
+  seserahan: 'Seserahan',
+  vendors: 'Vendors',
+  others: 'Others',
+};
+
+export const BUDGET_SECTION_STARTERS: Record<
+  BudgetSection,
+  Array<{ title: string; category: VendorCategory; amount: number }>
+> = {
+  paperworks: [
+    { title: 'Surat pengantar nikah & KUA admin', category: 'other', amount: 600_000 },
+    { title: 'Document copies (KTP, KK, photo)', category: 'other', amount: 150_000 },
+  ],
+  seserahan: [
+    { title: 'Gold / Mahar', category: 'other', amount: 15_000_000 },
+    { title: 'Skincare & makeup set', category: 'makeup', amount: 1_500_000 },
+    { title: 'Attire & footwear seserahan', category: 'attire', amount: 2_500_000 },
+  ],
+  vendors: [
+    { title: 'Venue booking deposit', category: 'venue', amount: 20_000_000 },
+    { title: 'Catering package deposit', category: 'catering', amount: 25_000_000 },
+  ],
+  others: [
+    { title: 'Souvenir & thank-you cards', category: 'other', amount: 3_000_000 },
+    { title: 'Family uniform & transport', category: 'other', amount: 4_000_000 },
+  ],
+};
+
+export const WO_SERVICE_OPTIONS = [
+  'Consultation Session',
+  'Budgeting',
+  'Staff Crew',
+  'Venue',
+  'Decoration',
+  'Catering',
+  'MUA',
+  'Hairstylist',
+  'Wedding Attire',
+  'Photo & Video',
+  'MC',
+  'Entertainment',
+];
+
+export const CATERING_MENU_OPTIONS = [
+  'Appetizer',
+  'Main Course',
+  'Soup & Salad',
+  'Dessert',
+  'Drinks',
+];
+
+export const COMPARE_CATEGORY_TABS: Array<{ id: VendorCategory; label: string }> = [
+  { id: 'planner', label: 'WO' },
+  { id: 'venue', label: 'Venue' },
+  { id: 'catering', label: 'Catering' },
+  { id: 'makeup', label: 'MUA' },
+  { id: 'attire', label: 'Attire' },
+  { id: 'photography', label: 'Photo & Video' },
+];
+
+export const GUEST_TAGS = [
+  'Bride Family',
+  'Bride Friend',
+  'Bride Work Colleague',
+  'Groom Family',
+  'Groom Friend',
+  'Groom Work Colleague',
+  'Couple Friend',
+  'Groomsman',
+  'Bridesmaid',
+  'Other',
+];
+
+export const MOODBOARD_CATEGORY_LABELS: Record<MoodboardCategory, string> = {
+  venue: 'Venue',
+  attire: 'Attire',
+  decor: 'Decor & Florals',
+  makeup: 'Hair & Makeup',
+  photo: 'Photo Style',
+  other: 'Inspiration',
+};
+
+export function getDefaultChatConfig(): ChatTemplateConfig {
+  return {
+    masterInviteUrl: '',
+    templates: {
+      friends:
+        'Halo {{Name for the Invitation}}! Dengan penuh kebahagiaan, kami mengundangmu ke hari spesial kami. Detail undangan: {{Invitation Link}}',
+      family:
+        'Assalamualaikum / Salam hangat {{Name for the Invitation}}, mohon doa restu dan kehadirannya di hari pernikahan kami: {{Invitation Link}}',
+      others:
+        'Kepada Yth. {{Name for the Invitation}}, kami mengundang Bapak/Ibu/Saudara/i ke acara pernikahan kami. Info lengkap: {{Invitation Link}}',
+    },
+  };
+}
+
+export function getDefaultHoneymoonPlan(): HoneymoonPlan {
+  return {
+    startDate: '',
+    endDate: '',
+    budgetPlan: 10_000_000,
+    items: [],
+    accommodations: [],
+  };
+}
+
 export interface StarterPack {
   id: string;
   label: string;
@@ -299,6 +439,16 @@ export function buildStarterChecklist(
   for (const pack of STARTER_PACKS) {
     if (!selectedPackIds.includes(pack.id)) continue;
     for (const template of pack.items) {
+      const phase: TimelinePhase =
+        template.monthsBefore >= 12
+          ? '12m+'
+          : template.monthsBefore >= 6
+            ? '6-12m'
+            : template.monthsBefore >= 3
+              ? '3-6m'
+              : template.monthsBefore >= 1
+                ? '1-3m'
+                : '1-2w';
       items.push({
         id: `task-seed-${seq++}`,
         title: template.title,
@@ -306,6 +456,8 @@ export function buildStarterChecklist(
         dueDate: computeDueDateBefore(weddingDate, template.monthsBefore),
         done: false,
         priority: template.priority,
+        phase,
+        pic: 'both',
       });
     }
   }

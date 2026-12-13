@@ -1,16 +1,19 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import {
+  buildPersonalInviteLink,
+  buildWhatsAppUrl,
   computeAttentionItems,
   computeBudgetSummary,
+  computeSavingSummary,
   formatCurrency,
   formatNumber,
   getDaysUntil,
   maskContact,
   parseFormattedAmount,
 } from '../utils/formatters';
-import { validateImportedPlan } from '../utils/validation';
+import { sanitizeHttpUrl, validateImportedPlan } from '../utils/validation';
 
 describe('Futura wedding planner PWA', () => {
   beforeEach(() => {
@@ -197,6 +200,100 @@ describe('Futura wedding planner PWA', () => {
           (a) => a.kind === 'budget-alert'
         )
       ).toBe(true);
+    }
+  });
+
+  it('opens Planner Directory menu to navigate Saving Tracker, Guests & WA Chat, Honeymoon, and Moodboard safely', async () => {
+    render(<App />);
+
+    // Complete onboarding quickly
+    fireEvent.change(screen.getByPlaceholderText(/Iqie/i), { target: { value: 'Erlangga' } });
+    fireEvent.change(screen.getByPlaceholderText(/Ica/i), { target: { value: 'Ade' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Jakarta/i), { target: { value: 'Jakarta' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Enter Futura/i }));
+
+    // Open Planner Directory modal via top-bar Menu button
+    fireEvent.click(screen.getByRole('button', { name: /Open planner menu/i }));
+    expect(screen.getByText('Planner Directory')).toBeInTheDocument();
+
+    // Jump to Saving Tracker and log a deposit
+    fireEvent.click(screen.getByRole('button', { name: /Saving Tracker/i }));
+    expect(screen.getByRole('heading', { name: 'Budget' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Log saving/i }));
+    fireEvent.change(screen.getByLabelText('Saving amount'), { target: { value: '10000000' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save entry/i }));
+    expect(screen.getAllByText('Rp 10.000.000').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('+Rp 10.000.000')).toBeInTheDocument();
+
+    // Jump to Guest List via Menu and add a guest + preview WA message
+    fireEvent.click(screen.getByRole('button', { name: /Open planner menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Guest List/i }));
+    expect(screen.getByRole('heading', { name: 'Guests' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Add guest/i }));
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. Bima$/i), { target: { value: 'Bima' } });
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. 081234567890/i), {
+      target: { value: '081234567890' },
+    });
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: /^Add guest$/i })
+    );
+    expect(screen.getByText('Bima')).toBeInTheDocument();
+    expect(screen.getByText('***-***-7890')).toBeInTheDocument();
+
+    // Switch to Personal Chat Generator tab
+    fireEvent.click(screen.getByRole('tab', { name: /Personal Chat Generator/i }));
+    fireEvent.change(screen.getByPlaceholderText(/your-wedding-site/i), {
+      target: { value: 'https://futura.example/wedding' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save link & template/i }));
+    expect(
+      screen.getAllByText(/https:\/\/futura\.example\/wedding\?to=Bima/i).length
+    ).toBeGreaterThanOrEqual(1);
+
+    // Navigate to Honeymoon & Moodboard via Menu
+    fireEvent.click(screen.getByRole('button', { name: /Open planner menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Honeymoon Planning/i }));
+    expect(screen.getByRole('heading', { name: 'Honeymoon' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Open planner menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Moodboard/i }));
+    expect(screen.getByRole('heading', { name: 'Moodboard' })).toBeInTheDocument();
+
+    // URL & saving helpers security checks
+    expect(sanitizeHttpUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeHttpUrl('https://bridestory.com/studio')).toBe('https://bridestory.com/studio');
+    expect(buildPersonalInviteLink('https://example.com/', 'Bima & Partner')).toBe(
+      'https://example.com/?to=Bima+%26+Partner'
+    );
+    expect(buildWhatsAppUrl('0812-3456-7890', 'Halo')).toBe(
+      'https://wa.me/6281234567890?text=Halo'
+    );
+
+    const imported = validateImportedPlan({
+      version: 1,
+      onboarded: true,
+      profile: {
+        partner1Name: 'Erlangga',
+        partner2Name: 'Ade',
+        weddingDate: '2031-04-24',
+        weddingTime: '10:00',
+        location: 'Jakarta',
+        currency: 'IDR',
+        totalBudget: 100_000_000,
+      },
+      savingTarget: 100_000_000,
+      savingStartingBalance: 20_000_000,
+      savings: [{ id: 's1', date: '2026-12-08', contributor: 'Groom', amount: 10_000_000, kind: 'deposit' }],
+      vendors: [{ id: 'v1', name: 'Studio', category: 'venue', status: 'shortlisted', quoteAmount: 0, paidAmount: 0, website: 'javascript:alert(1)' }],
+      chatConfig: { masterInviteUrl: 'javascript:alert(1)', templates: {} },
+    });
+    expect(imported).not.toBeNull();
+    expect(imported?.vendors[0].website).toBeUndefined();
+    expect(imported?.chatConfig?.masterInviteUrl).toBe('');
+    if (imported) {
+      expect(computeSavingSummary(imported).currentSaved).toBe(30_000_000);
     }
   });
 });

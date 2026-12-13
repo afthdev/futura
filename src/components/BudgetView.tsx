@@ -1,28 +1,47 @@
-import { useState } from 'react';
-import { VENDOR_CATEGORY_LABELS } from '../data/presets';
+import { useEffect, useState } from 'react';
+import {
+  BUDGET_SECTION_LABELS,
+  BUDGET_SECTION_STARTERS,
+  VENDOR_CATEGORY_LABELS,
+} from '../data/presets';
 import type {
   BudgetExpense,
+  BudgetSection,
   ExpenseStatus,
+  FundContributor,
+  SavingEntry,
   VendorCategory,
   WeddingPlanState,
 } from '../types/wedding';
 import {
   computeBudgetSummary,
+  computeSavingSummary,
   createId,
   formatCurrency,
   formatShortDate,
   getTodayIso,
 } from '../utils/formatters';
-import { isValidIsoDate, sanitizeText } from '../utils/validation';
+import { isValidIsoDate, sanitizeHttpUrl, sanitizeText } from '../utils/validation';
 import { CurrencyInput } from './CurrencyInput';
 import { Modal } from './Modal';
 import { PixelPlusIcon, PixelTrashIcon } from './PixelIcons';
+import { SubpageHeader } from './SubpageHeader';
+
+export type BudgetSubTab = 'overview' | 'sections' | 'saving';
 
 interface BudgetViewProps {
   plan: WeddingPlanState;
+  requestedSubTab?: string;
   onUpdateExpenses: (next: BudgetExpense[]) => void;
   onUpdateTotalBudget: (nextTotal: number) => void;
+  onUpdateSavings: (patch: {
+    savingTarget?: number;
+    savingStartingBalance?: number;
+    savings?: SavingEntry[];
+    fundContributors?: FundContributor[];
+  }) => void;
   onNotify: (message: string) => void;
+  onOpenMenu: () => void;
 }
 
 const STATUS_LABELS: Record<ExpenseStatus, string> = {
@@ -31,43 +50,91 @@ const STATUS_LABELS: Record<ExpenseStatus, string> = {
   planned: 'Planned',
 };
 
+const SECTIONS: BudgetSection[] = ['paperworks', 'seserahan', 'vendors', 'others'];
+
 export function BudgetView({
   plan,
+  requestedSubTab,
   onUpdateExpenses,
   onUpdateTotalBudget,
+  onUpdateSavings,
   onNotify,
+  onOpenMenu,
 }: BudgetViewProps) {
   const { expenses, profile } = plan;
   const summary = computeBudgetSummary(plan);
+  const savingSummary = computeSavingSummary(plan);
+
+  const [subTab, setSubTab] = useState<BudgetSubTab>(() =>
+    requestedSubTab === 'sections' || requestedSubTab === 'saving' ? requestedSubTab : 'overview'
+  );
+  useEffect(() => {
+    if (requestedSubTab === 'overview' || requestedSubTab === 'sections' || requestedSubTab === 'saving') {
+      setSubTab(requestedSubTab);
+    }
+  }, [requestedSubTab]);
+
   const [filter, setFilter] = useState<'all' | ExpenseStatus>('all');
 
+  // Expense modal state
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState(0);
+  const [remainingAmount, setRemainingAmount] = useState(0);
   const [category, setCategory] = useState<VendorCategory>('venue');
+  const [section, setSection] = useState<BudgetSection>('vendors');
   const [status, setStatus] = useState<ExpenseStatus>('deposit');
   const [date, setDate] = useState(getTodayIso());
   const [vendorName, setVendorName] = useState('');
+  const [link, setLink] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Budget cap modal
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [totalBudgetDraft, setTotalBudgetDraft] = useState(profile.totalBudget);
 
+  // Saving entry modal
+  const [savingModalOpen, setSavingModalOpen] = useState(false);
+  const [savingKind, setSavingKind] = useState<'deposit' | 'withdraw'>('deposit');
+  const [savingContributor, setSavingContributor] = useState('Couple');
+  const [savingAmount, setSavingAmount] = useState(0);
+  const [savingDate, setSavingDate] = useState(getTodayIso());
+  const [savingNotes, setSavingNotes] = useState('');
+  const [savingError, setSavingError] = useState<string | null>(null);
+
+  // Saving target modal
+  const [savingTargetModalOpen, setSavingTargetModalOpen] = useState(false);
+  const [targetDraft, setTargetDraft] = useState(savingSummary.target);
+  const [startingDraft, setStartingDraft] = useState(savingSummary.starting);
+
+  // Fund contributor modal
+  const [contribModalOpen, setContribModalOpen] = useState(false);
+  const [contribName, setContribName] = useState('');
+  const [contribAmount, setContribAmount] = useState(0);
+
   const filledSegments = Math.min(16, Math.round((summary.percentUsed / 100) * 16));
+  const filledSavingSegments = Math.min(16, Math.round((savingSummary.percentSaved / 100) * 16));
 
   const visibleExpenses = expenses
     .filter((item) => (filter === 'all' ? true : item.status === filter))
     .sort((a, b) => b.date.localeCompare(a.date));
 
-  function openAddModal() {
+  const savingEntries = [...(plan.savings ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+  const fundContributors = plan.fundContributors ?? [];
+  const totalFund = fundContributors.reduce((sum, c) => sum + c.amount, 0);
+
+  function openAddModal(presetSection: BudgetSection = 'vendors') {
     setEditingId(null);
     setTitle('');
     setAmount(0);
-    setCategory('venue');
+    setRemainingAmount(0);
+    setCategory(presetSection === 'vendors' ? 'venue' : 'other');
+    setSection(presetSection);
     setStatus('deposit');
     setDate(getTodayIso());
     setVendorName('');
+    setLink('');
     setFormError(null);
     setExpenseModalOpen(true);
   }
@@ -76,10 +143,13 @@ export function BudgetView({
     setEditingId(exp.id);
     setTitle(exp.title);
     setAmount(exp.amount);
+    setRemainingAmount(exp.remainingAmount ?? 0);
     setCategory(exp.category);
+    setSection(exp.section ?? 'vendors');
     setStatus(exp.status);
     setDate(exp.date);
     setVendorName(exp.vendorName ?? '');
+    setLink(exp.link ?? '');
     setFormError(null);
     setExpenseModalOpen(true);
   }
@@ -99,37 +169,31 @@ export function BudgetView({
       return;
     }
     const cleanVendor = sanitizeText(vendorName, 70);
+    const safeLink = sanitizeHttpUrl(link);
+    if (link.trim() && !safeLink) {
+      setFormError('Reference link must start with https:// or http://');
+      return;
+    }
+
+    const nextRecord: Omit<BudgetExpense, 'id'> = {
+      title: cleanTitle,
+      amount,
+      remainingAmount: remainingAmount > 0 ? remainingAmount : undefined,
+      category,
+      section,
+      status,
+      date,
+      vendorName: cleanVendor || undefined,
+      link: safeLink || undefined,
+    };
 
     if (editingId) {
       onUpdateExpenses(
-        expenses.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                title: cleanTitle,
-                amount,
-                category,
-                status,
-                date,
-                vendorName: cleanVendor || undefined,
-              }
-            : item
-        )
+        expenses.map((item) => (item.id === editingId ? { id: editingId, ...nextRecord } : item))
       );
       onNotify('Expense updated');
     } else {
-      onUpdateExpenses([
-        {
-          id: createId('exp'),
-          title: cleanTitle,
-          amount,
-          category,
-          status,
-          date,
-          vendorName: cleanVendor || undefined,
-        },
-        ...expenses,
-      ]);
+      onUpdateExpenses([{ id: createId('exp'), ...nextRecord }, ...expenses]);
       onNotify('Expense logged');
     }
     setExpenseModalOpen(false);
@@ -140,6 +204,28 @@ export function BudgetView({
     onNotify('Expense deleted');
   }
 
+  function handleAddSectionStarter(sec: BudgetSection) {
+    const starters = BUDGET_SECTION_STARTERS[sec];
+    const existingTitles = new Set(expenses.map((e) => e.title.toLowerCase()));
+    const toAdd: BudgetExpense[] = starters
+      .filter((s) => !existingTitles.has(s.title.toLowerCase()))
+      .map((s) => ({
+        id: createId('exp'),
+        title: s.title,
+        category: s.category,
+        section: sec,
+        amount: s.amount,
+        status: 'planned',
+        date: getTodayIso(),
+      }));
+    if (toAdd.length === 0) {
+      onNotify(`Starter items already added for ${BUDGET_SECTION_LABELS[sec]}`);
+      return;
+    }
+    onUpdateExpenses([...toAdd, ...expenses]);
+    onNotify(`Added ${toAdd.length} ${BUDGET_SECTION_LABELS[sec]} items`);
+  }
+
   function handleSaveTotalBudget() {
     if (totalBudgetDraft <= 0) return;
     onUpdateTotalBudget(totalBudgetDraft);
@@ -147,165 +233,562 @@ export function BudgetView({
     onNotify('Budget cap updated');
   }
 
+  function handleSaveSavingEntry() {
+    const cleanContrib = sanitizeText(savingContributor, 40) || 'Couple';
+    if (savingAmount <= 0) {
+      setSavingError('Please enter an amount greater than 0.');
+      return;
+    }
+    if (!isValidIsoDate(savingDate)) {
+      setSavingError('Please enter a valid date.');
+      return;
+    }
+    const nextEntry: SavingEntry = {
+      id: createId('sav'),
+      date: savingDate,
+      contributor: cleanContrib,
+      amount: savingAmount,
+      kind: savingKind,
+      notes: sanitizeText(savingNotes, 160) || undefined,
+    };
+    onUpdateSavings({ savings: [nextEntry, ...(plan.savings ?? [])] });
+    setSavingModalOpen(false);
+    onNotify(savingKind === 'deposit' ? 'Saving deposit added' : 'Withdrawal recorded');
+  }
+
+  function handleDeleteSavingEntry(id: string) {
+    onUpdateSavings({ savings: (plan.savings ?? []).filter((entry) => entry.id !== id) });
+    onNotify('Saving entry deleted');
+  }
+
+  function handleSaveSavingTarget() {
+    if (targetDraft <= 0) return;
+    onUpdateSavings({
+      savingTarget: targetDraft,
+      savingStartingBalance: Math.max(0, startingDraft),
+    });
+    setSavingTargetModalOpen(false);
+    onNotify('Saving goal updated');
+  }
+
+  function handleSaveContributor() {
+    const cleanName = sanitizeText(contribName, 48);
+    if (!cleanName || contribAmount <= 0) return;
+    onUpdateSavings({
+      fundContributors: [
+        ...fundContributors,
+        { id: createId('fund'), name: cleanName, amount: contribAmount },
+      ],
+    });
+    setContribModalOpen(false);
+    onNotify('Fund contributor added');
+  }
+
+  function handleDeleteContributor(id: string) {
+    onUpdateSavings({
+      fundContributors: fundContributors.filter((c) => c.id !== id),
+    });
+  }
+
   return (
     <>
-      <header className="subpage-header">
-        <div>
-          <div className="subpage-kicker">FUTURA · FINANCES</div>
-          <h1 className="subpage-title">Budget</h1>
-        </div>
-        <button type="button" className="btn-primary" onClick={openAddModal}>
-          <PixelPlusIcon size={14} />
-          Add expense
-        </button>
-      </header>
-
-      <div className="page-content">
-        <div className="pixel-card budget-hero-card">
-          <div className="section-header">
-            <div style={{ minWidth: 0 }}>
-              <div className="budget-metric-label">Used ({summary.percentUsed}%)</div>
-              <div className="stat-value" style={{ fontSize: '1.28rem', marginTop: 2 }}>
-                {formatCurrency(summary.usedAmount, profile.currency)}
-              </div>
-              <div className="stat-footnote">
-                of {formatCurrency(summary.totalBudget, profile.currency)} total cap
-              </div>
-            </div>
+      <SubpageHeader
+        kicker="FUTURA · FINANCES"
+        title="Budget"
+        onOpenMenu={onOpenMenu}
+        action={
+          subTab === 'saving' ? (
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-primary"
               onClick={() => {
-                setTotalBudgetDraft(profile.totalBudget);
-                setBudgetModalOpen(true);
+                setSavingKind('deposit');
+                setSavingContributor('Couple');
+                setSavingAmount(0);
+                setSavingDate(getTodayIso());
+                setSavingNotes('');
+                setSavingError(null);
+                setSavingModalOpen(true);
               }}
             >
-              Edit cap
+              <PixelPlusIcon size={14} />
+              Log saving
             </button>
-          </div>
+          ) : (
+            <button type="button" className="btn-primary" onClick={() => openAddModal()}>
+              <PixelPlusIcon size={14} />
+              Add expense
+            </button>
+          )
+        }
+      />
 
-          <div
-            className="pixel-progress-track"
-            role="progressbar"
-            aria-valuenow={summary.percentUsed}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Budget utilization"
+      <div className="page-content">
+        <div className="segmented-tabs" role="tablist" aria-label="Budget sections">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'overview'}
+            className={`segmented-tab ${subTab === 'overview' ? 'active' : ''}`}
+            onClick={() => setSubTab('overview')}
           >
-            {Array.from({ length: 16 }).map((_, idx) => (
-              <span
-                key={idx}
-                className={`pixel-progress-seg ${
-                  idx < filledSegments
-                    ? summary.isOverBudget
-                      ? 'filled danger'
-                      : 'filled plum'
-                    : ''
-                }`}
-              />
-            ))}
-          </div>
-
-          <div className="budget-numbers-row">
-            <div className="budget-metric">
-              <div className="budget-metric-label">Remaining</div>
-              <div
-                className="budget-metric-value"
-                style={{ color: summary.isOverBudget ? 'var(--danger)' : undefined }}
-              >
-                {formatCurrency(summary.remainingAmount, profile.currency)}
-              </div>
-            </div>
-            <div className="budget-metric">
-              <div className="budget-metric-label">Planned</div>
-              <div className="budget-metric-value">
-                {formatCurrency(summary.plannedAmount, profile.currency)}
-              </div>
-            </div>
-          </div>
+            Overview
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'sections'}
+            className={`segmented-tab ${subTab === 'sections' ? 'active' : ''}`}
+            onClick={() => setSubTab('sections')}
+          >
+            By section
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'saving'}
+            className={`segmented-tab ${subTab === 'saving' ? 'active' : ''}`}
+            onClick={() => setSubTab('saving')}
+          >
+            Saving Tracker
+          </button>
         </div>
 
-        <div className="filter-strip" role="tablist" aria-label="Filter expenses">
-          {(
-            [
-              { id: 'all', label: `All (${expenses.length})` },
-              { id: 'paid', label: 'Paid' },
-              { id: 'deposit', label: 'Deposit' },
-              { id: 'planned', label: 'Planned' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={filter === tab.id}
-              className={`filter-pill ${filter === tab.id ? 'active' : ''}`}
-              onClick={() => setFilter(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {visibleExpenses.length > 0 ? (
-          <div className="field-grid">
-            {visibleExpenses.map((exp) => (
-              <article key={exp.id} className="item-card">
-                <div
-                  className="item-main"
-                  onClick={() => openEditModal(exp)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="item-title-row">
-                    <span className="item-title">{exp.title}</span>
-                    <span className="item-amount">
-                      {formatCurrency(exp.amount, profile.currency)}
-                    </span>
+        {subTab === 'overview' && (
+          <>
+            <div className="pixel-card budget-hero-card">
+              <div className="section-header">
+                <div style={{ minWidth: 0 }}>
+                  <div className="budget-metric-label">Used ({summary.percentUsed}%)</div>
+                  <div className="stat-value" style={{ fontSize: '1.28rem', marginTop: 2 }}>
+                    {formatCurrency(summary.usedAmount, profile.currency)}
                   </div>
-                  <div className="item-meta">
-                    <span
-                      className={`badge ${
-                        exp.status === 'paid'
-                          ? 'badge-sage'
-                          : exp.status === 'deposit'
-                            ? 'badge-warn'
-                            : 'badge-neutral'
-                      }`}
-                    >
-                      {STATUS_LABELS[exp.status]}
-                    </span>
-                    <span className="badge badge-neutral">
-                      {VENDOR_CATEGORY_LABELS[exp.category]}
-                    </span>
-                    <span className="field-hint">{formatShortDate(exp.date)}</span>
-                    {exp.vendorName && <span className="field-hint">· {exp.vendorName}</span>}
+                  <div className="stat-footnote">
+                    of {formatCurrency(summary.totalBudget, profile.currency)} total cap
                   </div>
                 </div>
                 <button
                   type="button"
-                  className="icon-btn danger"
-                  onClick={() => handleDeleteExpense(exp.id)}
-                  aria-label={`Delete ${exp.title}`}
+                  className="btn-secondary"
+                  onClick={() => {
+                    setTotalBudgetDraft(profile.totalBudget);
+                    setBudgetModalOpen(true);
+                  }}
                 >
-                  <PixelTrashIcon size={15} />
+                  Edit cap
                 </button>
-              </article>
-            ))}
+              </div>
+
+              <div
+                className="pixel-progress-track"
+                role="progressbar"
+                aria-valuenow={summary.percentUsed}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Budget utilization"
+              >
+                {Array.from({ length: 16 }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`pixel-progress-seg ${
+                      idx < filledSegments
+                        ? summary.isOverBudget
+                          ? 'filled danger'
+                          : 'filled plum'
+                        : ''
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="budget-numbers-row">
+                <div className="budget-metric">
+                  <div className="budget-metric-label">Remaining</div>
+                  <div
+                    className="budget-metric-value"
+                    style={{ color: summary.isOverBudget ? 'var(--danger)' : undefined }}
+                  >
+                    {formatCurrency(summary.remainingAmount, profile.currency)}
+                  </div>
+                </div>
+                <div className="budget-metric">
+                  <div className="budget-metric-label">Planned</div>
+                  <div className="budget-metric-value">
+                    {formatCurrency(summary.plannedAmount, profile.currency)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="filter-strip" role="tablist" aria-label="Filter expenses">
+              {(
+                [
+                  { id: 'all', label: `All (${expenses.length})` },
+                  { id: 'paid', label: 'Paid' },
+                  { id: 'deposit', label: 'Deposit' },
+                  { id: 'planned', label: 'Planned' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === tab.id}
+                  className={`filter-pill ${filter === tab.id ? 'active' : ''}`}
+                  onClick={() => setFilter(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {visibleExpenses.length > 0 ? (
+              <div className="field-grid">
+                {visibleExpenses.map((exp) => (
+                  <article key={exp.id} className="item-card">
+                    <div
+                      className="item-main"
+                      onClick={() => openEditModal(exp)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="item-title-row">
+                        <span className="item-title">{exp.title}</span>
+                        <span className="item-amount">
+                          {formatCurrency(exp.amount, profile.currency)}
+                        </span>
+                      </div>
+                      <div className="item-meta">
+                        <span
+                          className={`badge ${
+                            exp.status === 'paid'
+                              ? 'badge-sage'
+                              : exp.status === 'deposit'
+                                ? 'badge-warn'
+                                : 'badge-neutral'
+                          }`}
+                        >
+                          {STATUS_LABELS[exp.status]}
+                        </span>
+                        {exp.section && (
+                          <span className="badge badge-plum">
+                            {BUDGET_SECTION_LABELS[exp.section]}
+                          </span>
+                        )}
+                        <span className="badge badge-neutral">
+                          {VENDOR_CATEGORY_LABELS[exp.category]}
+                        </span>
+                        <span className="field-hint">{formatShortDate(exp.date)}</span>
+                        {exp.vendorName && <span className="field-hint">· {exp.vendorName}</span>}
+                      </div>
+                      {exp.remainingAmount && exp.remainingAmount > 0 && (
+                        <div className="field-hint">
+                          Remaining due: {formatCurrency(exp.remainingAmount, profile.currency)}
+                        </div>
+                      )}
+                      {exp.link && (
+                        <a
+                          href={exp.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="section-link"
+                          style={{ padding: 0 }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Open buy/reference link
+                        </a>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      onClick={() => handleDeleteExpense(exp.id)}
+                      aria-label={`Delete ${exp.title}`}
+                    >
+                      <PixelTrashIcon size={15} />
+                    </button>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="pixel-card empty-state">
+                <h2 className="empty-state-title">No expenses recorded</h2>
+                <p className="empty-state-copy">
+                  Log deposits, payments, or estimates to track your wedding spend clearly.
+                </p>
+                <button type="button" className="btn-secondary" onClick={() => openAddModal()}>
+                  <PixelPlusIcon size={14} />
+                  Log first expense
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {subTab === 'sections' && (
+          <div className="field-grid">
+            {SECTIONS.map((sec) => {
+              const secItems = expenses.filter((e) => (e.section ?? 'vendors') === sec);
+              const spent = secItems
+                .filter((e) => e.status === 'paid' || e.status === 'deposit')
+                .reduce((s, e) => s + e.amount, 0);
+              const planned = secItems
+                .filter((e) => e.status === 'planned')
+                .reduce((s, e) => s + e.amount, 0);
+              const remaining = secItems.reduce((s, e) => s + (e.remainingAmount ?? 0), 0);
+
+              return (
+                <section key={sec} className="pixel-card budget-hero-card">
+                  <div className="section-header">
+                    <div>
+                      <h2 className="section-title">{BUDGET_SECTION_LABELS[sec]}</h2>
+                      <div className="field-hint">
+                        {secItems.length} item{secItems.length === 1 ? '' : 's'}
+                      </div>
+                    </div>
+                    <div className="subpage-actions">
+                      <button
+                        type="button"
+                        className="section-link"
+                        onClick={() => handleAddSectionStarter(sec)}
+                      >
+                        + Starters
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => openAddModal(sec)}
+                      >
+                        <PixelPlusIcon size={13} />
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="budget-numbers-row">
+                    <div className="budget-metric">
+                      <div className="budget-metric-label">Paid / DP</div>
+                      <div className="budget-metric-value">
+                        {formatCurrency(spent, profile.currency)}
+                      </div>
+                    </div>
+                    <div className="budget-metric">
+                      <div className="budget-metric-label">Planned / Due</div>
+                      <div className="budget-metric-value">
+                        {formatCurrency(planned + remaining, profile.currency)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {secItems.length > 0 && (
+                    <div className="attention-list" style={{ borderTop: '1px solid #f1e6e1' }}>
+                      {secItems.map((exp) => (
+                        <button
+                          key={exp.id}
+                          type="button"
+                          className="attention-row"
+                          onClick={() => openEditModal(exp)}
+                        >
+                          <span className="row-body">
+                            <div className="row-title">{exp.title}</div>
+                            <div className="row-subtitle">
+                              {STATUS_LABELS[exp.status]} · {formatShortDate(exp.date)}
+                            </div>
+                          </span>
+                          <span className="item-amount">
+                            {formatCurrency(exp.amount, profile.currency)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
-        ) : (
-          <div className="pixel-card empty-state">
-            <h2 className="empty-state-title">No expenses recorded</h2>
-            <p className="empty-state-copy">
-              Log deposits, payments, or estimates to track your wedding spend clearly.
-            </p>
-            <button type="button" className="btn-secondary" onClick={openAddModal}>
-              <PixelPlusIcon size={14} />
-              Log first expense
-            </button>
-          </div>
+        )}
+
+        {subTab === 'saving' && (
+          <>
+            <div className="pixel-card budget-hero-card">
+              <div className="section-header">
+                <div style={{ minWidth: 0 }}>
+                  <div className="budget-metric-label">
+                    Wedding Saving ({savingSummary.percentSaved}%)
+                  </div>
+                  <div className="stat-value" style={{ fontSize: '1.28rem', marginTop: 2 }}>
+                    {formatCurrency(savingSummary.currentSaved, profile.currency)}
+                  </div>
+                  <div className="stat-footnote">
+                    of {formatCurrency(savingSummary.target, profile.currency)} target
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setTargetDraft(savingSummary.target);
+                    setStartingDraft(savingSummary.starting);
+                    setSavingTargetModalOpen(true);
+                  }}
+                >
+                  Edit goal
+                </button>
+              </div>
+
+              <div
+                className="pixel-progress-track"
+                role="progressbar"
+                aria-valuenow={savingSummary.percentSaved}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Wedding saving progress"
+              >
+                {Array.from({ length: 16 }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`pixel-progress-seg ${idx < filledSavingSegments ? 'filled' : ''}`}
+                  />
+                ))}
+              </div>
+
+              <div className="budget-numbers-row">
+                <div className="budget-metric">
+                  <div className="budget-metric-label">Starting + Saved</div>
+                  <div className="budget-metric-value">
+                    {formatCurrency(
+                      savingSummary.starting + savingSummary.totalDeposited,
+                      profile.currency
+                    )}
+                  </div>
+                </div>
+                <div className="budget-metric">
+                  <div className="budget-metric-label">
+                    {savingSummary.remaining <= 0 ? 'Surplus' : 'Left to save'}
+                  </div>
+                  <div className="budget-metric-value">
+                    {formatCurrency(Math.abs(savingSummary.remaining), profile.currency)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <section className="section-block">
+              <div className="section-header">
+                <h2 className="section-title">Fund contributors</h2>
+                <button
+                  type="button"
+                  className="section-link"
+                  onClick={() => {
+                    setContribName('');
+                    setContribAmount(0);
+                    setContribModalOpen(true);
+                  }}
+                >
+                  + Contributor
+                </button>
+              </div>
+              <div className="pixel-card attention-list">
+                {fundContributors.length > 0 ? (
+                  <>
+                    {fundContributors.map((c) => (
+                      <div key={c.id} className="attention-row" style={{ cursor: 'default' }}>
+                        <span className="row-body">
+                          <div className="row-title">{c.name}</div>
+                        </span>
+                        <span className="item-amount">
+                          {formatCurrency(c.amount, profile.currency)}
+                        </span>
+                        <button
+                          type="button"
+                          className="icon-btn danger"
+                          onClick={() => handleDeleteContributor(c.id)}
+                          aria-label={`Remove ${c.name}`}
+                        >
+                          <PixelTrashIcon size={14} />
+                        </button>
+                      </div>
+                    ))}
+                    <div className="attention-row" style={{ cursor: 'default' }}>
+                      <span className="row-body">
+                        <div className="row-title">Total committed fund</div>
+                      </span>
+                      <span className="item-amount">
+                        {formatCurrency(totalFund, profile.currency)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="attention-row" style={{ cursor: 'default' }}>
+                    <span className="row-body">
+                      <div className="row-title">No fund contributors added</div>
+                      <div className="row-subtitle">
+                        Track combined sources like Couple Saving, Parents, or Family.
+                      </div>
+                    </span>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="section-block">
+              <div className="section-header">
+                <h2 className="section-title">Saving ledger</h2>
+              </div>
+              {savingEntries.length > 0 ? (
+                <div className="field-grid">
+                  {savingEntries.map((entry) => (
+                    <article key={entry.id} className="item-card">
+                      <div className="item-main">
+                        <div className="item-title-row">
+                          <span className="item-title">{entry.contributor}</span>
+                          <span
+                            className="item-amount"
+                            style={{
+                              color:
+                                entry.kind === 'withdraw' ? 'var(--danger)' : 'var(--sage)',
+                            }}
+                          >
+                            {entry.kind === 'withdraw' ? '-' : '+'}
+                            {formatCurrency(entry.amount, profile.currency)}
+                          </span>
+                        </div>
+                        <div className="item-meta">
+                          <span
+                            className={`badge ${
+                              entry.kind === 'withdraw' ? 'badge-danger' : 'badge-sage'
+                            }`}
+                          >
+                            {entry.kind === 'withdraw' ? 'Withdraw' : 'Saving'}
+                          </span>
+                          <span className="field-hint">{formatShortDate(entry.date)}</span>
+                        </div>
+                        {entry.notes && <div className="field-hint">{entry.notes}</div>}
+                      </div>
+                      <button
+                        type="button"
+                        className="icon-btn danger"
+                        onClick={() => handleDeleteSavingEntry(entry.id)}
+                        aria-label={`Delete entry from ${entry.contributor}`}
+                      >
+                        <PixelTrashIcon size={15} />
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="pixel-card empty-state">
+                  <h2 className="empty-state-title">No saving entries yet</h2>
+                  <p className="empty-state-copy">
+                    Log monthly deposits or vendor withdrawals to track your wedding fund.
+                  </p>
+                </div>
+              )}
+            </section>
+          </>
         )}
       </div>
 
+      {/* Add / Edit Expense Modal */}
       <Modal
         open={expenseModalOpen}
         title={editingId ? 'Edit expense' : 'Log wedding expense'}
@@ -355,6 +838,33 @@ export function BudgetView({
               placeholder="0"
             />
           </div>
+          <div className="field">
+            <span className="field-label">Remaining Due (Optional)</span>
+            <CurrencyInput
+              ariaLabel="Remaining payment amount"
+              currency={profile.currency}
+              value={remainingAmount}
+              onChange={setRemainingAmount}
+              placeholder="0"
+            />
+          </div>
+        </div>
+
+        <div className="field-grid two-col">
+          <label className="field">
+            <span className="field-label">Section</span>
+            <select
+              className="field-select"
+              value={section}
+              onChange={(e) => setSection(e.target.value as BudgetSection)}
+            >
+              {SECTIONS.map((sec) => (
+                <option key={sec} value={sec}>
+                  {BUDGET_SECTION_LABELS[sec]}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="field">
             <span className="field-label">Status</span>
             <select
@@ -395,17 +905,30 @@ export function BudgetView({
           </label>
         </div>
 
-        <label className="field">
-          <span className="field-label">Vendor (Optional)</span>
-          <input
-            className="field-input"
-            type="text"
-            maxLength={70}
-            placeholder="e.g. Bingkai Mutiara Studio"
-            value={vendorName}
-            onChange={(e) => setVendorName(e.target.value)}
-          />
-        </label>
+        <div className="field-grid two-col">
+          <label className="field">
+            <span className="field-label">Vendor (Optional)</span>
+            <input
+              className="field-input"
+              type="text"
+              maxLength={70}
+              placeholder="e.g. Bingkai Mutiara Studio"
+              value={vendorName}
+              onChange={(e) => setVendorName(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Buy / Reference Link</span>
+            <input
+              className="field-input"
+              type="url"
+              maxLength={240}
+              placeholder="https://..."
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+            />
+          </label>
+        </div>
 
         {formError && (
           <p className="field-error" role="alert">
@@ -414,6 +937,7 @@ export function BudgetView({
         )}
       </Modal>
 
+      {/* Edit Total Budget Cap Modal */}
       <Modal
         open={budgetModalOpen}
         title="Edit budget cap"
@@ -443,6 +967,180 @@ export function BudgetView({
             onChange={setTotalBudgetDraft}
             placeholder="150.000.000"
             autoFocus
+          />
+        </div>
+      </Modal>
+
+      {/* Log Saving Deposit / Withdrawal Modal */}
+      <Modal
+        open={savingModalOpen}
+        title="Log saving entry"
+        subtitle="Record a deposit from Groom, Bride, or family."
+        onClose={() => setSavingModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setSavingModalOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="button" className="btn-primary" onClick={handleSaveSavingEntry}>
+              Save entry
+            </button>
+          </>
+        }
+      >
+        <div className="field-grid two-col">
+          <label className="field">
+            <span className="field-label">Type</span>
+            <select
+              className="field-select"
+              value={savingKind}
+              onChange={(e) => setSavingKind(e.target.value as 'deposit' | 'withdraw')}
+            >
+              <option value="deposit">Saving deposit (+)</option>
+              <option value="withdraw">Withdraw (-)</option>
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">Contributor</span>
+            <input
+              className="field-input"
+              type="text"
+              maxLength={40}
+              placeholder="e.g. Groom, Bride"
+              value={savingContributor}
+              onChange={(e) => setSavingContributor(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="field-grid two-col">
+          <div className="field">
+            <span className="field-label">Amount *</span>
+            <CurrencyInput
+              ariaLabel="Saving amount"
+              currency={profile.currency}
+              value={savingAmount}
+              onChange={(val) => {
+                setSavingAmount(val);
+                setSavingError(null);
+              }}
+              placeholder="0"
+            />
+          </div>
+          <label className="field">
+            <span className="field-label">Date</span>
+            <input
+              className="field-input"
+              type="date"
+              value={savingDate}
+              onChange={(e) => setSavingDate(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <label className="field">
+          <span className="field-label">Notes</span>
+          <input
+            className="field-input"
+            type="text"
+            maxLength={160}
+            placeholder="e.g. Monthly transfer"
+            value={savingNotes}
+            onChange={(e) => setSavingNotes(e.target.value)}
+          />
+        </label>
+
+        {savingError && (
+          <p className="field-error" role="alert">
+            {savingError}
+          </p>
+        )}
+      </Modal>
+
+      {/* Edit Saving Target Modal */}
+      <Modal
+        open={savingTargetModalOpen}
+        title="Saving goal"
+        subtitle="Set your saving target and starting balance."
+        onClose={() => setSavingTargetModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setSavingTargetModalOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="button" className="btn-primary" onClick={handleSaveSavingTarget}>
+              Save goal
+            </button>
+          </>
+        }
+      >
+        <div className="field">
+          <span className="field-label">Wedding Saving Target</span>
+          <CurrencyInput
+            ariaLabel="Saving target"
+            currency={profile.currency}
+            value={targetDraft}
+            onChange={setTargetDraft}
+          />
+        </div>
+        <div className="field">
+          <span className="field-label">Starting Balance</span>
+          <CurrencyInput
+            ariaLabel="Starting balance"
+            currency={profile.currency}
+            value={startingDraft}
+            onChange={setStartingDraft}
+          />
+        </div>
+      </Modal>
+
+      {/* Add Fund Contributor Modal */}
+      <Modal
+        open={contribModalOpen}
+        title="Add fund contributor"
+        subtitle="e.g. Saving, Parents, Family support."
+        onClose={() => setContribModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setContribModalOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="button" className="btn-primary" onClick={handleSaveContributor}>
+              Add
+            </button>
+          </>
+        }
+      >
+        <label className="field">
+          <span className="field-label">Contributor Name *</span>
+          <input
+            className="field-input"
+            type="text"
+            maxLength={48}
+            placeholder="e.g. Parents"
+            value={contribName}
+            onChange={(e) => setContribName(e.target.value)}
+          />
+        </label>
+        <div className="field">
+          <span className="field-label">Committed Amount *</span>
+          <CurrencyInput
+            ariaLabel="Committed fund amount"
+            currency={profile.currency}
+            value={contribAmount}
+            onChange={setContribAmount}
           />
         </div>
       </Modal>
