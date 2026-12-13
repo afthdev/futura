@@ -25,6 +25,8 @@ import { SubpageHeader } from './SubpageHeader';
 interface HoneymoonViewProps {
   honeymoon?: HoneymoonPlan;
   currency: CurrencyCode;
+  showPhoneNumbers?: boolean;
+  onToggleShowPhoneNumbers?: () => void;
   onChange: (next: HoneymoonPlan) => void;
   onNotify: (message: string) => void;
   onOpenMenu: () => void;
@@ -33,6 +35,8 @@ interface HoneymoonViewProps {
 export function HoneymoonView({
   honeymoon,
   currency,
+  showPhoneNumbers = false,
+  onToggleShowPhoneNumbers,
   onChange,
   onNotify,
   onOpenMenu,
@@ -341,6 +345,22 @@ export function HoneymoonView({
           )
         ) : plan.accommodations.length > 0 ? (
           <div className="field-grid">
+            {onToggleShowPhoneNumbers && (
+              <div className="directory-summary-bar">
+                <span className="field-hint">
+                  {plan.accommodations.length}{' '}
+                  {plan.accommodations.length === 1 ? 'stay saved' : 'stays saved'}
+                </span>
+                <button
+                  type="button"
+                  className={`filter-pill ${showPhoneNumbers ? 'active' : ''}`}
+                  aria-pressed={showPhoneNumbers}
+                  onClick={onToggleShowPhoneNumbers}
+                >
+                  {showPhoneNumbers ? 'Hide phones' : 'Show phones'}
+                </button>
+              </div>
+            )}
             {plan.accommodations.map((acc) => (
               <article key={acc.id} className="item-card">
                 <div className="item-main">
@@ -368,7 +388,11 @@ export function HoneymoonView({
                     {acc.bookingDate && (
                       <span className="field-hint">{formatShortDate(acc.bookingDate)}</span>
                     )}
-                    {acc.phone && <span className="field-hint">{maskContact(acc.phone)}</span>}
+                    {acc.phone && (
+                      <span className="field-hint">
+                        {showPhoneNumbers ? acc.phone : maskContact(acc.phone)}
+                      </span>
+                    )}
                   </div>
                   {acc.bookingRef && <div className="field-hint">Ref: {acc.bookingRef}</div>}
                   {acc.notes && <div className="field-hint">{acc.notes}</div>}

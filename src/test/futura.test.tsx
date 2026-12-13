@@ -148,13 +148,13 @@ describe('Futura wedding planner PWA', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Pet/i }));
     expect(scene?.dataset.moment).toBe('pet');
-    expect(screen.getByText(/Happy Cat/i)).toBeInTheDocument();
+    expect(screen.getByText(/Happy Siamese Cat/i)).toBeInTheDocument();
 
     // Emote finishes after 3.8s and resumes the ambient romantic cycle
     act(() => {
       vi.advanceTimersByTime(4000);
     });
-    expect(screen.queryByText(/Happy Cat/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Happy Siamese Cat/i)).not.toBeInTheDocument();
   });
 
   it('navigates cleanly across all 5 tabs and formats/validates numbers & backups safely', () => {
@@ -267,6 +267,12 @@ describe('Futura wedding planner PWA', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: /^Add guest$/i })
     );
     expect(screen.getByText('Bima')).toBeInTheDocument();
+    expect(screen.getByText('***-***-7890')).toBeInTheDocument();
+
+    // Toggle Show phones / Hide phones for guest privacy
+    fireEvent.click(screen.getByRole('button', { name: /Show phones/i }));
+    expect(screen.getByText('081234567890')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Hide phones/i }));
     expect(screen.getByText('***-***-7890')).toBeInTheDocument();
 
     // Switch to Personal Chat Generator tab
@@ -511,24 +517,28 @@ describe('Futura wedding planner PWA', () => {
       })
     );
 
+    const scrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
     render(<App />);
 
-    // 1. Revamped navbar includes pixel couple holding hands that walks left/right when navigating
+    // 1. Revamped navbar includes pixel couple holding hands that walks left/right & scrolls to top
     const walker = document.querySelector('.nav-couple-carrier') as HTMLElement | null;
     expect(walker).not.toBeNull();
     expect(walker?.dataset.slot).toBe('0');
     expect(walker?.dataset.walking).toBe('false');
 
     fireEvent.click(screen.getByRole('button', { name: 'Vendors' }));
+    expect(scrollSpy).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' });
     expect(walker?.dataset.slot).toBe('4');
     expect(walker?.dataset.facing).toBe('right');
     expect(walker?.dataset.walking).toBe('true');
 
-    // 2. Vendor directory items have Show more / Show less toggle revealing full details & address
+    // 2. Vendor directory items always show full phone numbers & have Show more / Show less toggle
     fireEvent.click(screen.getByRole('tab', { name: /Directory \(600\+\)/i }));
     await waitFor(() => {
       expect(screen.getAllByRole('button', { name: /^Show more$/i }).length).toBeGreaterThan(0);
     });
+    expect(screen.getByText('+6281808163700')).toBeInTheDocument();
 
     const firstShowMore = screen.getAllByRole('button', { name: /^Show more$/i })[0];
     expect(firstShowMore).toHaveAttribute('aria-expanded', 'false');
@@ -568,8 +578,8 @@ describe('Futura wedding planner PWA', () => {
     fireEvent.click(within(dialog).getByRole('tab', { name: /^Ica$/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /^Ivory Kebaya$/i }));
 
-    // All 6 companions (Cat, Dog, Cow, Goat, Eagle, Rabbit) appear in the companion grid
-    for (const animal of ['Cat', 'Dog', 'Cow', 'Goat', 'Eagle', 'Rabbit']) {
+    // All 6 companions (Siamese Cat, Golden Retriever, Cow, Goat, Eagle, Rabbit) appear in the companion grid
+    for (const animal of ['Siamese Cat', 'Golden Retriever', 'Cow', 'Goat', 'Eagle', 'Rabbit']) {
       expect(within(dialog).getByRole('button', { name: new RegExp(`^${animal}$`, 'i') })).toBeInTheDocument();
     }
     fireEvent.click(within(dialog).getByRole('button', { name: /^Rabbit$/i }));

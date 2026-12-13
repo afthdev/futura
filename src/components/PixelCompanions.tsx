@@ -168,58 +168,68 @@ export function PixelCompanionGroup({
   }
 
   if (companion === 'dog') {
+    // Golden Retriever: warm honey-gold coat, feathered chest/tail, floppy golden ears & happy pink tongue
     const stepY = isStep ? -1 : 0;
     return (
       <g transform={`translate(${x}, ${y})`}>
         {showShadow && <rect x="1" y="11" width="10" height="1" fill="#2A1622" opacity="0.26" />}
         <g transform={flipTransform}>
           <g transform={`translate(0, ${stepY})`}>
-            {/* Wagging tail */}
-            <rect x="1" y={stepFrame % 2 === 0 ? 4 : 5} width="2" height="1" fill="#D59A66" />
-            {/* Body */}
-            <rect x="2" y="5" width="6" height="4" fill="#C88B57" />
-            <rect x="3" y="6" width="4" height="2" fill="#D9A06C" />
-            {/* Red collar */}
-            <rect x="7" y="5" width="1" height="3" fill="#D95B6E" />
-            {/* Head & floppy ear */}
-            <rect x="7" y="2" width="4" height="4" fill="#D59A66" />
-            <rect x="6" y="3" width="2" height="3" fill="#9E653B" />
-            {/* Eye & dark nose */}
+            {/* Fluffy feathered golden tail wagging happily */}
+            <rect x="0" y={stepFrame % 2 === 0 ? 3 : 4} width="2" height="2" fill="#F4CE7C" />
+            <rect x="1" y="5" width="1" height="2" fill="#E3AB4E" />
+            {/* Honey-gold body & lighter feathered chest */}
+            <rect x="2" y="5" width="6" height="4" fill="#E5AF56" />
+            <rect x="3" y="6" width="4" height="2" fill="#F2C978" />
+            <rect x="6" y="7" width="2" height="2" fill="#F6D792" />
+            {/* Red collar with tiny gold charm */}
+            <rect x="7" y="5" width="1" height="3" fill="#D64F60" />
+            <rect x="8" y="7" width="1" height="1" fill="#FFE082" />
+            {/* Golden Retriever head, floppy amber ear, friendly muzzle & happy pink tongue */}
+            <rect x="7" y="2" width="4" height="4" fill="#EAC06B" />
+            <rect x="6" y="3" width="2" height="3" fill="#C48534" />
             <rect x="9" y="3" width="1" height="1" fill="#231922" />
-            <rect x="11" y="4" width="1" height="1" fill="#3D261C" />
-            {/* Stepping paws */}
-            <rect x={isStep ? 2 : 3} y="9" width="1" height="2" fill="#A66D42" />
-            <rect x={isStep ? 7 : 6} y="9" width="1" height="2" fill="#A66D42" />
+            <rect x="10" y="4" width="2" height="2" fill="#F2C978" />
+            <rect x="11" y="4" width="1" height="1" fill="#2E1E16" />
+            <rect x="10" y="6" width="1" height="1" fill="#E88392" />
+            {/* Feathered golden paws */}
+            <rect x={isStep ? 2 : 3} y="9" width="1" height="2" fill="#D49B42" />
+            <rect x={isStep ? 7 : 6} y="9" width="1" height="2" fill="#D49B42" />
+            <rect x={isStep ? 2 : 3} y="10" width="2" height="1" fill="#F2C978" />
+            <rect x={isStep ? 7 : 6} y="10" width="2" height="1" fill="#F2C978" />
           </g>
         </g>
       </g>
     );
   }
 
-  // Cat (default)
+  // Siamese Cat (default): warm ivory coat with dark chocolate seal points, sapphire-blue eyes & dark paws/tail
   const stepY = isStep ? -1 : 0;
   return (
     <g transform={`translate(${x}, ${y})`}>
       {showShadow && <rect x="1" y="11" width="10" height="1" fill="#2A1622" opacity="0.26" />}
       <g transform={flipTransform}>
         <g transform={`translate(0, ${stepY})`}>
-          {/* Curved upright tail */}
-          <rect x="1" y="3" width="1" height="4" fill="#F6E9DC" />
-          <rect x={stepFrame % 2 === 0 ? 0 : 1} y="2" width="1" height="1" fill="#F6E9DC" />
-          {/* Body */}
-          <rect x="2" y="6" width="6" height="3" fill="#EBD8C6" />
-          {/* Pink collar */}
-          <rect x="7" y="6" width="1" height="2" fill="#E07D8A" />
-          {/* Pointy ears & head */}
-          <rect x="7" y="2" width="1" height="1" fill="#F6E9DC" />
-          <rect x="10" y="2" width="1" height="1" fill="#F6E9DC" />
-          <rect x="7" y="3" width="4" height="3" fill="#F6E9DC" />
-          <rect x="8" y="4" width="1" height="1" fill="#2A1E24" />
-          <rect x="10" y="4" width="1" height="1" fill="#2A1E24" />
-          <rect x="9" y="5" width="1" height="1" fill="#E69AA6" />
-          {/* Paws */}
-          <rect x={isStep ? 2 : 3} y="9" width="1" height="2" fill="#DEC8B4" />
-          <rect x={isStep ? 7 : 6} y="9" width="1" height="2" fill="#DEC8B4" />
+          {/* Slender dark-chocolate seal-point tail */}
+          <rect x="1" y="3" width="1" height="4" fill="#4A352C" />
+          <rect x={stepFrame % 2 === 0 ? 0 : 1} y="2" width="1" height="1" fill="#38261F" />
+          {/* Sleek warm cream-ivory body */}
+          <rect x="2" y="6" width="6" height="3" fill="#F5ECE0" />
+          <rect x="3" y="6" width="4" height="1" fill="#FFF9F0" />
+          {/* Soft rose collar */}
+          <rect x="7" y="6" width="1" height="2" fill="#D9788A" />
+          {/* Pointed dark-chocolate Siamese ears */}
+          <rect x="7" y="1" width="1" height="2" fill="#4A352C" />
+          <rect x="10" y="1" width="1" height="2" fill="#4A352C" />
+          {/* Cream head with signature dark chocolate face mask & sapphire blue eyes */}
+          <rect x="7" y="3" width="4" height="3" fill="#F5ECE0" />
+          <rect x="8" y="4" width="3" height="2" fill="#4A352C" />
+          <rect x="8" y="4" width="1" height="1" fill="#5CA9E6" />
+          <rect x="10" y="4" width="1" height="1" fill="#5CA9E6" />
+          <rect x="9" y="5" width="1" height="1" fill="#2E1E19" />
+          {/* Dark chocolate seal-point paws */}
+          <rect x={isStep ? 2 : 3} y="9" width="1" height="2" fill="#4A352C" />
+          <rect x={isStep ? 7 : 6} y="9" width="1" height="2" fill="#4A352C" />
         </g>
       </g>
     </g>

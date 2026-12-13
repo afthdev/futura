@@ -468,7 +468,8 @@ export function VendorsView({
                             </span>
                           )}
                           {vendor.contact && (
-                            <span className="field-hint">{maskContact(vendor.contact)}</span>
+                            // TODO(security): Vendor business phone numbers are displayed unmasked per user request; personal guest/booking numbers remain masked by default.
+                            <span className="field-hint">{vendor.contact}</span>
                           )}
                         </div>
 
@@ -622,7 +623,7 @@ export function VendorsView({
                     <div className="item-meta">
                       {v.capacityPax && <span className="badge badge-plum">{v.capacityPax} pax</span>}
                       {v.instagram && <span className="field-hint">{v.instagram}</span>}
-                      {v.contact && <span className="field-hint">{maskContact(v.contact)}</span>}
+                      {v.contact && <span className="field-hint">{v.contact}</span>}
                     </div>
                     {v.inclusions && v.inclusions.length > 0 && (
                       <div className="filter-strip">
@@ -827,7 +828,7 @@ export function VendorsView({
                             <span className="badge badge-plum">{ref.typeLabel}</span>
                             <span className="badge badge-neutral">{ref.region}</span>
                             {ref.social && <span className="field-hint">{ref.social}</span>}
-                            {ref.contact && <span className="field-hint">{maskContact(ref.contact)}</span>}
+                            {ref.contact && <span className="field-hint">{ref.contact}</span>}
                           </div>
                           {rawServices && (
                             <div className="field-hint vendor-services-copy">
@@ -1026,7 +1027,7 @@ export function VendorsView({
               className="field-input"
               type="text"
               maxLength={80}
-              placeholder="Masked automatically in list view"
+              placeholder="e.g. +62 812-3456-7890"
               value={contact}
               onChange={(e) => setContact(e.target.value)}
             />

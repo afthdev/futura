@@ -23,6 +23,8 @@ interface GuestsViewProps {
   guests: GuestItem[];
   chatConfig?: ChatTemplateConfig;
   requestedSubTab?: string;
+  showPhoneNumbers?: boolean;
+  onToggleShowPhoneNumbers?: () => void;
   onSubTabChange?: (subTab: GuestsSubTab) => void;
   onUpdateGuests: (next: GuestItem[]) => void;
   onUpdateChatConfig: (next: ChatTemplateConfig) => void;
@@ -46,6 +48,8 @@ export function GuestsView({
   guests,
   chatConfig,
   requestedSubTab,
+  showPhoneNumbers = false,
+  onToggleShowPhoneNumbers,
   onSubTabChange,
   onUpdateGuests,
   onUpdateChatConfig,
@@ -282,26 +286,38 @@ export function GuestsView({
 
         {subTab === 'list' && (
           <>
-            <div className="filter-strip" role="tablist" aria-label="Filter guests">
-              {(
-                [
-                  { id: 'all', label: `All (${totalCount})` },
-                  { id: 'attending', label: `Confirmed (${confirmedCount})` },
-                  { id: 'pending', label: 'Pending RSVP' },
-                  { id: 'unsent', label: 'Not Sent' },
-                ] as const
-              ).map((tab) => (
+            <div className="directory-summary-bar">
+              <div className="filter-strip" role="tablist" aria-label="Filter guests">
+                {(
+                  [
+                    { id: 'all', label: `All (${totalCount})` },
+                    { id: 'attending', label: `Confirmed (${confirmedCount})` },
+                    { id: 'pending', label: 'Pending RSVP' },
+                    { id: 'unsent', label: 'Not Sent' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={rsvpFilter === tab.id}
+                    className={`filter-pill ${rsvpFilter === tab.id ? 'active' : ''}`}
+                    onClick={() => setRsvpFilter(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              {onToggleShowPhoneNumbers && (
                 <button
-                  key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={rsvpFilter === tab.id}
-                  className={`filter-pill ${rsvpFilter === tab.id ? 'active' : ''}`}
-                  onClick={() => setRsvpFilter(tab.id)}
+                  className={`filter-pill ${showPhoneNumbers ? 'active' : ''}`}
+                  aria-pressed={showPhoneNumbers}
+                  onClick={onToggleShowPhoneNumbers}
                 >
-                  {tab.label}
+                  {showPhoneNumbers ? 'Hide phones' : 'Show phones'}
                 </button>
-              ))}
+              )}
             </div>
 
             <label className="field">
@@ -364,7 +380,9 @@ export function GuestsView({
                         </span>
                         {guest.giftSent && <span className="badge badge-sage">Gift</span>}
                         {guest.phone && (
-                          <span className="field-hint">{maskContact(guest.phone)}</span>
+                          <span className="field-hint">
+                            {showPhoneNumbers ? guest.phone : maskContact(guest.phone)}
+                          </span>
                         )}
                       </div>
                       {guest.inviteName !== guest.name && (

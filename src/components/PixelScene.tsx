@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PIXEL_COMPANIONS } from '../data/presets';
 import type { CoupleAppearance, SceneTheme } from '../types/wedding';
 import { PixelCompanionGroup } from './PixelCompanions';
 import { HAIR_COLORS, OUTFIT_COLORS, SKIN_COLORS } from './pixelPalette';
@@ -608,7 +609,10 @@ export function PixelScene({
     if (activeEmote) {
       const cfg = EMOTE_ACTIONS.find((a) => a.id === activeEmote);
       if (activeEmote === 'pet' && companion !== 'none') {
-        bannerText = `♥ Happy ${companion[0].toUpperCase()}${companion.slice(1)} ♥`;
+        const compLabel =
+          PIXEL_COMPANIONS.find((c) => c.id === companion)?.label ??
+          `${companion[0].toUpperCase()}${companion.slice(1)}`;
+        bannerText = `♥ Happy ${compLabel} ♥`;
       } else {
         bannerText = cfg?.banner ?? null;
       }

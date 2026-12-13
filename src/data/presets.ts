@@ -224,8 +224,8 @@ export const SKIN_TONES: { id: SkinTone; label: string; hex: string }[] = [
 
 export const PIXEL_COMPANIONS: { id: PixelCompanion; label: string }[] = [
   { id: 'none', label: 'None' },
-  { id: 'cat', label: 'Cat' },
-  { id: 'dog', label: 'Dog' },
+  { id: 'cat', label: 'Siamese Cat' },
+  { id: 'dog', label: 'Golden Retriever' },
   { id: 'cow', label: 'Cow' },
   { id: 'goat', label: 'Goat' },
   { id: 'eagle', label: 'Eagle' },

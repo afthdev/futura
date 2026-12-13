@@ -31,6 +31,8 @@ interface SettingsModalProps {
   initialTab?: SettingsTab;
   plan: WeddingPlanState;
   authUser: AuthUser | null;
+  showPhoneNumbers?: boolean;
+  onToggleShowPhoneNumbers?: () => void;
   onClose: () => void;
   onSaveProfile: (profile: WeddingProfile) => void;
   onImportPlan: (imported: WeddingPlanState) => void;
@@ -47,6 +49,8 @@ export function SettingsModal({
   initialTab = 'wedding',
   plan,
   authUser,
+  showPhoneNumbers = false,
+  onToggleShowPhoneNumbers,
   onClose,
   onSaveProfile,
   onImportPlan,
@@ -554,6 +558,27 @@ export function SettingsModal({
               )}
             </div>
           </div>
+
+          {onToggleShowPhoneNumbers && (
+            <div className="field" style={{ borderBottom: '1px solid var(--divider-soft)', paddingBottom: 14 }}>
+              <span className="field-label">Phone Number Privacy</span>
+              <p className="field-hint" style={{ margin: 0 }}>
+                {showPhoneNumbers
+                  ? 'Guest & honeymoon phone numbers are currently visible. Vendor numbers are always shown.'
+                  : 'Guest & honeymoon phone numbers are masked by default. Vendor numbers are always shown.'}
+              </p>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+                <button
+                  type="button"
+                  className={showPhoneNumbers ? 'btn-primary' : 'btn-secondary'}
+                  aria-pressed={showPhoneNumbers}
+                  onClick={onToggleShowPhoneNumbers}
+                >
+                  {showPhoneNumbers ? 'Hide phone numbers' : 'Show phone numbers'}
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="field">
             <span className="field-label">Local Backup</span>

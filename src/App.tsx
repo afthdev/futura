@@ -53,10 +53,21 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [howToOpen, setHowToOpen] = useState(false);
   const [navPulse, setNavPulse] = useState(0);
+  const [showPhoneNumbers, setShowPhoneNumbers] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const syncTimer = useRef<number | null>(null);
   const skipNextSync = useRef(false);
+
+  function scrollToTop() {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      } catch {
+        // Fallback for environments without ScrollToOptions support
+      }
+    }
+  }
 
   useEffect(() => {
     const theme = plan.profile.sceneTheme || 'sunset-beach';
@@ -225,11 +236,13 @@ export function App() {
   function handleNavigate(dest: DirectoryDestination) {
     updateRoute({ tab: dest.tab, subTab: dest.subTab }, 'push');
     setNavPulse((n) => n + 1);
+    scrollToTop();
   }
 
   function handleSelectBottomTab(tab: AppTab) {
     updateRoute({ tab }, 'push');
     setNavPulse((n) => n + 1);
+    scrollToTop();
   }
 
   function handleSubTabChange(tab: AppTab, subTab: string) {
@@ -420,6 +433,8 @@ export function App() {
             guests={plan.guests ?? []}
             chatConfig={plan.chatConfig}
             requestedSubTab={requestedSubTab}
+            showPhoneNumbers={showPhoneNumbers}
+            onToggleShowPhoneNumbers={() => setShowPhoneNumbers((v) => !v)}
             onSubTabChange={(subTab) => handleSubTabChange('guests', subTab)}
             onUpdateGuests={(guests) => setPlan((prev) => ({ ...prev, guests }))}
             onUpdateChatConfig={(chatConfig) => setPlan((prev) => ({ ...prev, chatConfig }))}
@@ -432,6 +447,8 @@ export function App() {
           <HoneymoonView
             honeymoon={plan.honeymoon}
             currency={plan.profile.currency}
+            showPhoneNumbers={showPhoneNumbers}
+            onToggleShowPhoneNumbers={() => setShowPhoneNumbers((v) => !v)}
             onChange={(honeymoon) => setPlan((prev) => ({ ...prev, honeymoon }))}
             onNotify={showToast}
             onOpenMenu={() => setMenuOpen(true)}
@@ -479,6 +496,8 @@ export function App() {
           initialTab={settingsTab}
           plan={plan}
           authUser={authUser}
+          showPhoneNumbers={showPhoneNumbers}
+          onToggleShowPhoneNumbers={() => setShowPhoneNumbers((v) => !v)}
           onClose={() => setSettingsOpen(false)}
           onSaveProfile={handleSaveProfile}
           onImportPlan={(imported) => {
