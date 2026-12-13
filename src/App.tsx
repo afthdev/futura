@@ -31,7 +31,7 @@ import type { AppTab, WeddingPlanState, WeddingProfile } from './types/wedding';
 export function App() {
   const [plan, setPlan] = useState<WeddingPlanState>(() => loadWeddingPlan());
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const [authRequired, setAuthRequired] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const [serverReady, setServerReady] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AppTab>('home');
@@ -50,7 +50,7 @@ export function App() {
       if (cancelled) return;
       if (sessionResult.status === 'authenticated') {
         setAuthUser(sessionResult.user);
-        setAuthRequired(false);
+        setLoginOpen(false);
         try {
           const remotePlan = await fetchServerPlan();
           if (cancelled) return;
@@ -70,7 +70,6 @@ export function App() {
         setServerReady(true);
       } else if (sessionResult.status === 'unauthenticated') {
         setAuthUser(null);
-        setAuthRequired(true);
         setServerReady(false);
       }
       // When status === 'offline', initial state already runs in local PWA mode.
@@ -122,7 +121,7 @@ export function App() {
 
   async function handleAuthenticated(user: AuthUser) {
     setAuthUser(user);
-    setAuthRequired(false);
+    setLoginOpen(false);
     try {
       const remotePlan = await fetchServerPlan();
       if (remotePlan) {
@@ -134,8 +133,6 @@ export function App() {
         if (local.onboarded) {
           await saveServerPlan(local);
           setPlan(local);
-        } else {
-          setPlan(createEmptyWeddingState());
         }
       }
     } catch {
@@ -152,14 +149,8 @@ export function App() {
     setServerReady(false);
     setPlan(createEmptyWeddingState());
     setSettingsOpen(false);
-    setAuthRequired(true);
-    if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
-      try {
-        window.location.assign('/');
-      } catch {
-        // Ignore in test environments
-      }
-    }
+    setLoginOpen(true);
+    showToast('Signed out');
   }
 
   function handleNavigate(dest: DirectoryDestination) {
@@ -233,19 +224,6 @@ export function App() {
     showToast('Plan cleared — start fresh');
   }
 
-  if (authRequired) {
-    return (
-      <>
-        {toast && (
-          <div className="toast-banner" role="status" aria-live="polite">
-            {toast}
-          </div>
-        )}
-        <AuthGate onAuthenticated={handleAuthenticated} />
-      </>
-    );
-  }
-
   if (!plan.onboarded) {
     return (
       <>
@@ -254,7 +232,16 @@ export function App() {
             {toast}
           </div>
         )}
-        <OnboardingWizard onComplete={handleCompleteOnboarding} />
+        <OnboardingWizard
+          onComplete={handleCompleteOnboarding}
+          onOpenAuth={() => setLoginOpen(true)}
+        />
+        <AuthGate
+          open={loginOpen}
+          authUser={authUser}
+          onClose={() => setLoginOpen(false)}
+          onAuthenticated={handleAuthenticated}
+        />
       </>
     );
   }
@@ -271,8 +258,10 @@ export function App() {
         {activeTab === 'home' && (
           <HomeView
             plan={plan}
+            authUser={authUser}
             onNavigate={handleNavigate}
             onOpenSettings={() => setSettingsOpen(true)}
+            onOpenAuth={() => setLoginOpen(true)}
             onOpenMenu={() => setMenuOpen(true)}
             onOpenHowTo={() => setHowToOpen(true)}
           />
@@ -369,6 +358,13 @@ export function App() {
 
       <HowToModal open={howToOpen} onClose={() => setHowToOpen(false)} />
 
+      <AuthGate
+        open={loginOpen}
+        authUser={authUser}
+        onClose={() => setLoginOpen(false)}
+        onAuthenticated={handleAuthenticated}
+      />
+
       {settingsOpen && (
         <SettingsModal
           open={settingsOpen}
@@ -386,6 +382,7 @@ export function App() {
             }
           }}
           onResetPlan={handleResetPlan}
+          onOpenAuth={() => setLoginOpen(true)}
           onLogout={handleLogout}
           onNotify={showToast}
         />

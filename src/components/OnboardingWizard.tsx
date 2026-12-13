@@ -38,11 +38,16 @@ import { PixelScene } from './PixelScene';
 interface OnboardingWizardProps {
   initialProfile?: WeddingProfile;
   onComplete: (plan: WeddingPlanState) => void;
+  onOpenAuth?: () => void;
 }
 
 const TOTAL_STEPS = 3;
 
-export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizardProps) {
+export function OnboardingWizard({
+  initialProfile,
+  onComplete,
+  onOpenAuth,
+}: OnboardingWizardProps) {
   const [step, setStep] = useState(1);
   const [profile, setProfile] = useState<WeddingProfile>(
     () => initialProfile ?? getDefaultProfile()
@@ -207,13 +212,25 @@ export function OnboardingWizard({ initialProfile, onComplete }: OnboardingWizar
               <PixelHeartIcon size={13} />
               FUTURA · {step} / {TOTAL_STEPS}
             </span>
-            <div className="step-indicator" aria-hidden="true">
-              {[1, 2, 3].map((idx) => (
-                <span
-                  key={idx}
-                  className={`step-pip ${idx === step ? 'active' : idx < step ? 'done' : ''}`}
-                />
-              ))}
+            <div className="hero-actions">
+              {onOpenAuth && (
+                <button
+                  type="button"
+                  className="hero-settings-btn"
+                  style={{ height: 30, padding: '0 10px' }}
+                  onClick={onOpenAuth}
+                >
+                  Log in
+                </button>
+              )}
+              <div className="step-indicator" aria-hidden="true">
+                {[1, 2, 3].map((idx) => (
+                  <span
+                    key={idx}
+                    className={`step-pip ${idx === step ? 'active' : idx < step ? 'done' : ''}`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
 

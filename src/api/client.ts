@@ -10,9 +10,16 @@ export type SessionCheckResult =
   | { status: 'unauthenticated' }
   | { status: 'offline' };
 
-const API_BASE = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+const API_BASE =
+  import.meta.env.MODE === 'test'
+    ? ''
+    : (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
 
 let memoryCsrfToken = '';
+
+export function isBackendConfigured(): boolean {
+  return Boolean(API_BASE);
+}
 
 function apiUrl(path: string): string {
   return API_BASE ? `${API_BASE}${path}` : path;

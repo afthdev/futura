@@ -21,6 +21,7 @@ interface SettingsModalProps {
   onSaveProfile: (profile: WeddingProfile) => void;
   onImportPlan: (imported: WeddingPlanState) => void;
   onResetPlan: () => void;
+  onOpenAuth: () => void;
   onLogout: () => void;
   onNotify: (message: string) => void;
 }
@@ -35,6 +36,7 @@ export function SettingsModal({
   onSaveProfile,
   onImportPlan,
   onResetPlan,
+  onOpenAuth,
   onLogout,
   onNotify,
 }: SettingsModalProps) {
@@ -185,7 +187,7 @@ export function SettingsModal({
           className={`segmented-tab ${tab === 'data' ? 'active' : ''}`}
           onClick={() => setTab('data')}
         >
-          Backup
+          Account
         </button>
       </div>
 
@@ -421,19 +423,34 @@ export function SettingsModal({
 
       {tab === 'data' && (
         <>
-          {authUser && (
-            <div className="field" style={{ borderBottom: '1px solid #f0e4de', paddingBottom: 14 }}>
-              <span className="field-label">Synced Account ({authUser.username})</span>
-              <p className="field-hint" style={{ margin: 0 }}>
-                Changes sync automatically to your Futura backend.
-              </p>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+          <div className="field" style={{ borderBottom: '1px solid #f0e4de', paddingBottom: 14 }}>
+            <span className="field-label">
+              {authUser ? `Synced Account (${authUser.username})` : 'Account & Cloud Sync'}
+            </span>
+            <p className="field-hint" style={{ margin: 0 }}>
+              {authUser
+                ? 'Changes sync automatically to your Futura backend.'
+                : 'Sign in to sync your wedding plan across devices.'}
+            </p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+              {authUser ? (
                 <button type="button" className="btn-danger" onClick={onLogout}>
                   Sign out
                 </button>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    onClose();
+                    onOpenAuth();
+                  }}
+                >
+                  Sign in
+                </button>
+              )}
             </div>
-          )}
+          </div>
 
           <div className="field">
             <span className="field-label">Local Backup</span>

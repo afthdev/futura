@@ -1,3 +1,4 @@
+import type { AuthUser } from '../api/client';
 import type { WeddingPlanState } from '../types/wedding';
 import {
   computeAttentionItems,
@@ -34,16 +35,20 @@ import { PixelScene } from './PixelScene';
 
 interface HomeViewProps {
   plan: WeddingPlanState;
+  authUser: AuthUser | null;
   onNavigate: (dest: DirectoryDestination) => void;
   onOpenSettings: () => void;
+  onOpenAuth: () => void;
   onOpenMenu: () => void;
   onOpenHowTo: () => void;
 }
 
 export function HomeView({
   plan,
+  authUser,
   onNavigate,
   onOpenSettings,
+  onOpenAuth,
   onOpenMenu,
   onOpenHowTo,
 }: HomeViewProps) {
@@ -94,6 +99,26 @@ export function HomeView({
               FUTURA
             </span>
             <div className="hero-actions">
+              {authUser ? (
+                <button
+                  type="button"
+                  className="hero-settings-btn"
+                  onClick={onOpenSettings}
+                  aria-label={`Account ${authUser.username}`}
+                >
+                  <span className="sync-dot" aria-hidden="true" />
+                  <span>{authUser.username}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="hero-settings-btn"
+                  onClick={onOpenAuth}
+                  aria-label="Log in"
+                >
+                  <span>Log in</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="hero-settings-btn"

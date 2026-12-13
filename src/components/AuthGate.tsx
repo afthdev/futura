@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { loginWithPassword, type AuthUser } from '../api/client';
-import { PixelHeartIcon } from './PixelIcons';
+import { Modal } from './Modal';
 
 interface AuthGateProps {
+  open: boolean;
+  authUser: AuthUser | null;
+  onClose: () => void;
   onAuthenticated: (user: AuthUser) => void;
 }
 
-export function AuthGate({ onAuthenticated }: AuthGateProps) {
+export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -32,66 +35,69 @@ export function AuthGate({ onAuthenticated }: AuthGateProps) {
       setPassword('');
       onAuthenticated(user);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign in failed.');
+      setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <main className="onboarding-shell">
-      <section className="onboarding-card" aria-label="Futura account sign in">
-        <div className="onboarding-banner" data-theme="sunset-beach" style={{ paddingBottom: 20 }}>
-          <div className="onboarding-banner-top">
-            <span className="brand-eyebrow">
-              <PixelHeartIcon size={13} />
-              FUTURA · PRIVATE CLOUD SYNC
-            </span>
-          </div>
-          <h1 className="onboarding-title">Sign in to Futura</h1>
-          <p className="onboarding-lead">
-            Access your synced wedding plan, checklist, budget, guest list, and honeymoon tracker.
+    <Modal
+      open={open}
+      title="Log in"
+      subtitle={
+        authUser
+          ? `Signed in as ${authUser.username}. Manage your account in Settings.`
+          : 'Sign in to sync your wedding plan to the Futura backend.'
+      }
+      onClose={onClose}
+    >
+      <form className="field-grid" onSubmit={handleSubmit}>
+        <label className="field">
+          <span className="field-label">Username</span>
+          <input
+            className="field-input"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={32}
+            placeholder="Enter username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoFocus
+          />
+        </label>
+
+        <label className="field">
+          <span className="field-label">Password</span>
+          <input
+            className="field-input"
+            type="password"
+            autoComplete="current-password"
+            maxLength={128}
+            placeholder="Enter password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
           </p>
-        </div>
+        )}
 
-        <form className="onboarding-body" onSubmit={handleSubmit}>
-          <label className="field">
-            <span className="field-label">Username</span>
-            <input
-              className="field-input"
-              type="text"
-              autoComplete="username"
-              maxLength={32}
-              placeholder="Enter username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-          </label>
+        <button type="submit" className="btn-primary" disabled={submitting}>
+          {submitting ? 'Signing in...' : 'Log in'}
+        </button>
 
-          <label className="field">
-            <span className="field-label">Password</span>
-            <input
-              className="field-input"
-              type="password"
-              autoComplete="current-password"
-              maxLength={128}
-              placeholder="Enter password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-
-          {error && (
-            <p className="field-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button type="submit" className="btn-primary" disabled={submitting}>
-            {submitting ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-      </section>
-    </main>
+        <p className="field-hint" style={{ margin: 0 }}>
+          Accounts are configured on the Futura backend. Your local plan syncs automatically once
+          signed in.
+        </p>
+      </form>
+    </Modal>
   );
 }
