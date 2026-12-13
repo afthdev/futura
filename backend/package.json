@@ -1,0 +1,12 @@
+{
+  "name": "futura-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Vercel-ready backend for Futura wedding planner: scrypt auth, HttpOnly sessions, CSRF protection, and Upstash KV / local JSON persistence.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "hash": "node hash-password.js"
+  }
+}

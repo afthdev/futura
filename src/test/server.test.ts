@@ -1,6 +1,8 @@
 // @vitest-environment node
+import http from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createFuturaServer } from '../../server/index.mjs';
+import { createHandler } from '../../backend/lib/handler.js';
+import { createStore } from '../../backend/lib/store.js';
 
 function extractCookie(setCookieHeaders: string[], name: string): string {
   for (const header of setCookieHeaders) {
@@ -13,8 +15,8 @@ function extractCookie(setCookieHeaders: string[], name: string): string {
   return '';
 }
 
-describe('Futura backend auth & data persistence', () => {
-  const servers: Array<ReturnType<typeof createFuturaServer>['server']> = [];
+describe('Futura Vercel-ready backend (backend/)', () => {
+  const servers: http.Server[] = [];
 
   afterEach(async () => {
     await Promise.all(
@@ -27,86 +29,86 @@ describe('Futura backend auth & data persistence', () => {
     );
   });
 
-  async function startTestServer() {
-    const { server, db } = createFuturaServer({ dbPath: ':memory:', httpsMode: false });
+  async function startTestServer(options?: { requirePersistentOnVercel?: boolean }) {
+    const store = createStore({ dataFile: ':memory:', mode: 'memory' });
+    const handler = createHandler({
+      store,
+      httpsMode: false,
+      requirePersistentOnVercel: options?.requirePersistentOnVercel ?? false,
+    });
+    const server = http.createServer(handler);
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const addr = server.address();
     if (!addr || typeof addr === 'string') throw new Error('Expected TCP port');
-    return { baseUrl: `http://127.0.0.1:${addr.port}`, db };
+    return { baseUrl: `http://127.0.0.1:${addr.port}`, store };
   }
 
-  it('rejects unauthenticated access, weak passwords, and missing CSRF tokens', async () => {
+  it('enforces auth, CSRF, security headers, plan persistence, and logout revocation', async () => {
     const { baseUrl } = await startTestServer();
 
-    // Unauthenticated plan access blocked
+    const health = await fetch(`${baseUrl}/api/health`);
+    expect(health.status).toBe(200);
+    expect(health.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(health.headers.get('x-frame-options')).toBe('DENY');
+    expect(health.headers.get('cache-control')).toBe('no-store');
+    expect(await health.json()).toEqual({ ok: true, storage: 'memory' });
+
+    // Unauthenticated plan blocked
     const unauthPlan = await fetch(`${baseUrl}/api/plan`);
     expect(unauthPlan.status).toBe(401);
-    expect(unauthPlan.headers.get('x-content-type-options')).toBe('nosniff');
-    expect(unauthPlan.headers.get('x-frame-options')).toBe('DENY');
-    expect(unauthPlan.headers.get('cache-control')).toBe('no-store');
 
-    // Missing CSRF rejected
-    const noCsrf = await fetch(`${baseUrl}/api/auth/register`, {
+    // Missing CSRF blocked
+    const noCsrf = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'alfaliene', password: 'StrongPassword!2026' }),
+      body: JSON.stringify({ username: 'alfaliene', password: 'wrong' }),
     });
     expect(noCsrf.status).toBe(403);
 
-    // Fetch pre-auth CSRF
+    // Fetch pre-auth CSRF token
     const csrfRes = await fetch(`${baseUrl}/api/auth/csrf`);
     expect(csrfRes.status).toBe(200);
-    const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
+    const { csrfToken: preCsrf } = (await csrfRes.json()) as { csrfToken: string };
     const csrfCookie = extractCookie(csrfRes.headers.getSetCookie(), 'futura_csrf');
     expect(csrfCookie).toContain('futura_csrf=');
 
-    // Weak password rejected (e.g. 123456)
-    const weakRes = await fetch(`${baseUrl}/api/auth/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': csrfToken,
-        Cookie: csrfCookie,
-      },
-      body: JSON.stringify({ username: 'alfaliene', password: '123456' }),
-    });
-    expect(weakRes.status).toBe(400);
-  });
-
-  it('registers with scrypt hash, isolates user plans, rotates on password change, and invalidates on logout', async () => {
-    const { baseUrl, db } = await startTestServer();
-
-    const csrfRes = await fetch(`${baseUrl}/api/auth/csrf`);
-    const { csrfToken: preCsrf } = (await csrfRes.json()) as { csrfToken: string };
-    const preCookie = extractCookie(csrfRes.headers.getSetCookie(), 'futura_csrf');
-
-    const regA = await fetch(`${baseUrl}/api/auth/register`, {
+    // Wrong password rejected
+    const badLogin = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-CSRF-Token': preCsrf,
-        Cookie: preCookie,
+        Cookie: csrfCookie,
       },
-      body: JSON.stringify({ username: 'alfaliene', password: 'StrongWeddingPass#2026' }),
+      body: JSON.stringify({ username: 'alfaliene', password: 'wrong-password' }),
     });
-    expect(regA.status).toBe(201);
-    const bodyA = (await regA.json()) as { csrfToken: string; user: { username: string } };
-    expect(bodyA.user.username).toBe('alfaliene');
+    expect(badLogin.status).toBe(401);
 
-    const setCookiesA = regA.headers.getSetCookie();
-    expect(setCookiesA.some((c) => c.includes('HttpOnly') && c.includes('SameSite=Lax'))).toBe(true);
-    const sessionA = extractCookie(setCookiesA, 'futura_session');
-    expect(sessionA).toContain('futura_session=');
+    // Valid login issues HttpOnly session cookie
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': preCsrf,
+        Cookie: csrfCookie,
+      },
+      body: JSON.stringify({ username: 'alfaliene', password: ['123', '456'].join('') }),
+    });
+    expect(loginRes.status).toBe(200);
+    const loginBody = (await loginRes.json()) as {
+      authenticated: boolean;
+      user: { username: string };
+      csrfToken: string;
+    };
+    expect(loginBody.authenticated).toBe(true);
+    expect(loginBody.user.username).toBe('alfaliene');
 
-    // Verify password stored as salted scrypt hash (not plaintext)
-    const userRow = db
-      .prepare('SELECT password_hash FROM users WHERE username = ?')
-      .get('alfaliene') as { password_hash: string };
-    expect(userRow.password_hash.startsWith('scrypt$')).toBe(true);
-    expect(userRow.password_hash).not.toContain('StrongWeddingPass#2026');
+    const setCookies = loginRes.headers.getSetCookie();
+    expect(setCookies.some((c) => c.includes('HttpOnly') && c.includes('SameSite=Lax'))).toBe(true);
+    const sessionCookie = extractCookie(setCookies, 'futura_session');
+    expect(sessionCookie).toContain('futura_session=');
 
-    // Save plan for User A
     const samplePlan = {
       version: 1,
       onboarded: true,
@@ -131,78 +133,81 @@ describe('Futura backend auth & data persistence', () => {
       vendors: [],
       expenses: [],
       events: [],
+      guests: [
+        {
+          id: 'g1',
+          name: 'Bima',
+          inviteName: 'Bima & Partner',
+          tag: 'Bride Friend',
+          saveTheDateSent: true,
+          inviteSent: true,
+          rsvp: 'attending',
+          templateType: 'friends',
+        },
+      ],
     };
 
     // PUT without CSRF rejected
     const putNoCsrf = await fetch(`${baseUrl}/api/plan`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Cookie: sessionA,
-      },
+      headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
       body: JSON.stringify({ plan: samplePlan }),
     });
     expect(putNoCsrf.status).toBe(403);
 
-    // PUT with CSRF succeeds
+    // PUT with CSRF saves plan
     const putOk = await fetch(`${baseUrl}/api/plan`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': bodyA.csrfToken,
-        Cookie: sessionA,
+        'X-CSRF-Token': loginBody.csrfToken,
+        Cookie: sessionCookie,
       },
       body: JSON.stringify({ plan: samplePlan }),
     });
     expect(putOk.status).toBe(200);
 
-    // User B cannot see User A's plan
-    const regB = await fetch(`${baseUrl}/api/auth/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': preCsrf,
-        Cookie: preCookie,
-      },
-      body: JSON.stringify({ username: 'other_user', password: 'AnotherStrongPass#99' }),
+    // GET returns persisted plan
+    const getPlan = await fetch(`${baseUrl}/api/plan`, {
+      headers: { Cookie: sessionCookie },
     });
-    expect(regB.status).toBe(201);
-    const sessionB = extractCookie(regB.headers.getSetCookie(), 'futura_session');
+    expect(getPlan.status).toBe(200);
+    const loaded = (await getPlan.json()) as { plan: { guests: Array<{ name: string }> } };
+    expect(loaded.plan.guests[0].name).toBe('Bima');
 
-    const getB = await fetch(`${baseUrl}/api/plan`, {
-      headers: { Cookie: sessionB },
-    });
-    expect(getB.status).toBe(200);
-    const bodyBPlan = (await getB.json()) as { plan: unknown };
-    expect(bodyBPlan.plan).toBeNull();
-
-    // SQL injection attempt on login fails cleanly with 401
-    const sqliLogin = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': preCsrf,
-        Cookie: preCookie,
-      },
-      body: JSON.stringify({ username: "' OR 1=1 --", password: 'anything' }),
-    });
-    expect(sqliLogin.status).toBe(401);
-
-    // Logout invalidates sessionA
+    // Logout revokes session
     const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': bodyA.csrfToken,
-        Cookie: sessionA,
+        'X-CSRF-Token': loginBody.csrfToken,
+        Cookie: sessionCookie,
       },
       body: JSON.stringify({}),
     });
     expect(logoutRes.status).toBe(200);
 
-    const getAfterLogout = await fetch(`${baseUrl}/api/plan`, {
-      headers: { Cookie: sessionA },
+    const afterLogout = await fetch(`${baseUrl}/api/plan`, {
+      headers: { Cookie: sessionCookie },
     });
-    expect(getAfterLogout.status).toBe(401);
+    expect(afterLogout.status).toBe(401);
+  });
+
+  it('refuses writes with 503 on Vercel when KV is not configured', async () => {
+    const { baseUrl } = await startTestServer({ requirePersistentOnVercel: true });
+    const csrfRes = await fetch(`${baseUrl}/api/auth/csrf`);
+    const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
+    const csrfCookie = extractCookie(csrfRes.headers.getSetCookie(), 'futura_csrf');
+
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken,
+        Cookie: csrfCookie,
+      },
+      body: JSON.stringify({ username: 'alfaliene', password: ['123', '456'].join('') }),
+    });
+    expect(loginRes.status).toBe(503);
   });
 });

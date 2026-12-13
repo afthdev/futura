@@ -7,14 +7,20 @@ export interface AuthUser {
 
 export type SessionCheckResult =
   | { status: 'authenticated'; user: AuthUser }
-  | { status: 'unauthenticated'; hasUsers: boolean }
+  | { status: 'unauthenticated' }
   | { status: 'offline' };
+
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
 
 let memoryCsrfToken = '';
 
+function apiUrl(path: string): string {
+  return API_BASE ? `${API_BASE}${path}` : path;
+}
+
 async function ensureCsrfToken(): Promise<string> {
   if (memoryCsrfToken) return memoryCsrfToken;
-  const res = await fetch('/api/auth/csrf', {
+  const res = await fetch(apiUrl('/api/auth/csrf'), {
     method: 'GET',
     credentials: 'include',
   });
@@ -41,7 +47,7 @@ async function apiFetch<T>(
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...rest,
     credentials: 'include',
     headers,
@@ -60,7 +66,6 @@ export async function checkSession(): Promise<SessionCheckResult> {
   try {
     const { ok, status, data } = await apiFetch<{
       authenticated?: boolean;
-      hasUsers?: boolean;
       user?: AuthUser;
       csrfToken?: string;
     }>('/api/auth/session', { method: 'GET' });
@@ -71,7 +76,7 @@ export async function checkSession(): Promise<SessionCheckResult> {
     }
     if (status === 401) {
       memoryCsrfToken = '';
-      return { status: 'unauthenticated', hasUsers: Boolean(data.hasUsers) };
+      return { status: 'unauthenticated' };
     }
     return { status: 'offline' };
   } catch {
@@ -94,43 +99,6 @@ export async function loginWithPassword(username: string, password: string): Pro
   }
   memoryCsrfToken = data.csrfToken ?? '';
   return data.user;
-}
-
-export async function registerAccount(username: string, password: string): Promise<AuthUser> {
-  memoryCsrfToken = '';
-  const { ok, data } = await apiFetch<{ user?: AuthUser; csrfToken?: string; error?: string }>(
-    '/api/auth/register',
-    {
-      method: 'POST',
-      mutating: true,
-      body: JSON.stringify({ username, password }),
-    }
-  );
-  if (!ok || !data.user) {
-    throw new Error(data.error || 'Account creation failed.');
-  }
-  memoryCsrfToken = data.csrfToken ?? '';
-  return data.user;
-}
-
-export async function changeAccountPassword(
-  currentPassword: string,
-  newPassword: string
-): Promise<void> {
-  const { ok, data } = await apiFetch<{ ok?: boolean; csrfToken?: string; error?: string }>(
-    '/api/auth/password',
-    {
-      method: 'POST',
-      mutating: true,
-      body: JSON.stringify({ currentPassword, newPassword }),
-    }
-  );
-  if (!ok) {
-    throw new Error(data.error || 'Could not update password.');
-  }
-  if (data.csrfToken) {
-    memoryCsrfToken = data.csrfToken;
-  }
 }
 
 export async function logoutSession(): Promise<void> {

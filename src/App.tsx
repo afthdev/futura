@@ -32,7 +32,6 @@ export function App() {
   const [plan, setPlan] = useState<WeddingPlanState>(() => loadWeddingPlan());
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
-  const [hasUsers, setHasUsers] = useState(true);
   const [serverReady, setServerReady] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AppTab>('home');
@@ -71,7 +70,6 @@ export function App() {
         setServerReady(true);
       } else if (sessionResult.status === 'unauthenticated') {
         setAuthUser(null);
-        setHasUsers(sessionResult.hasUsers);
         setAuthRequired(true);
         setServerReady(false);
       }
@@ -155,7 +153,6 @@ export function App() {
     setPlan(createEmptyWeddingState());
     setSettingsOpen(false);
     setAuthRequired(true);
-    setHasUsers(true);
     if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
       try {
         window.location.assign('/');
@@ -244,7 +241,7 @@ export function App() {
             {toast}
           </div>
         )}
-        <AuthGate hasUsers={hasUsers} onAuthenticated={handleAuthenticated} />
+        <AuthGate onAuthenticated={handleAuthenticated} />
       </>
     );
   }

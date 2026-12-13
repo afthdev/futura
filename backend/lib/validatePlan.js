@@ -152,7 +152,9 @@ export function validateWeddingPlanPayload(candidate) {
           instagram: item.instagram ? sanitizeText(item.instagram, 80) : undefined,
           tiktok: item.tiktok ? sanitizeText(item.tiktok, 80) : undefined,
           capacityPax:
-            typeof item.capacityPax === 'number' && Number.isFinite(item.capacityPax) && item.capacityPax > 0
+            typeof item.capacityPax === 'number' &&
+            Number.isFinite(item.capacityPax) &&
+            item.capacityPax > 0
               ? Math.min(Math.round(item.capacityPax), 50_000)
               : undefined,
           selected: Boolean(item.selected),
@@ -161,7 +163,8 @@ export function validateWeddingPlanPayload(candidate) {
             : undefined,
           prosNotes: item.prosNotes ? sanitizeText(item.prosNotes, 220) : undefined,
           notes: item.notes ? sanitizeText(item.notes, 220) : undefined,
-          updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 32) : new Date().toISOString(),
+          updatedAt:
+            typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 32) : new Date().toISOString(),
         }))
         .filter((item) => item.name.length > 0)
     : [];
