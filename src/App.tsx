@@ -50,6 +50,7 @@ export function App() {
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('wedding');
   const [menuOpen, setMenuOpen] = useState(false);
   const [howToOpen, setHowToOpen] = useState(false);
+  const [navPulse, setNavPulse] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const syncTimer = useRef<number | null>(null);
@@ -209,10 +210,12 @@ export function App() {
 
   function handleNavigate(dest: DirectoryDestination) {
     updateRoute({ tab: dest.tab, subTab: dest.subTab }, 'push');
+    setNavPulse((n) => n + 1);
   }
 
   function handleSelectBottomTab(tab: AppTab) {
     updateRoute({ tab }, 'push');
+    setNavPulse((n) => n + 1);
   }
 
   function handleSubTabChange(tab: AppTab, subTab: string) {
@@ -431,7 +434,13 @@ export function App() {
         )}
       </main>
 
-      <BottomNav activeTab={activeTab} onSelect={handleSelectBottomTab} />
+      <BottomNav
+        activeTab={activeTab}
+        appearance={plan.profile.appearance}
+        sceneTheme={plan.profile.sceneTheme}
+        navPulse={navPulse}
+        onSelect={handleSelectBottomTab}
+      />
 
       <PlannerMenuModal
         open={menuOpen}

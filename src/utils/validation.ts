@@ -4,7 +4,9 @@ import {
   getDefaultHoneymoonPlan,
   HAIR_TONES,
   OUTFIT_STYLES,
+  PIXEL_COMPANIONS,
   SCENE_THEMES,
+  SKIN_TONES,
 } from '../data/presets';
 import type {
   BudgetSection,
@@ -13,7 +15,9 @@ import type {
   HairTone,
   MoodboardCategory,
   OutfitStyle,
+  PixelCompanion,
   SceneTheme,
+  SkinTone,
   TaskAssignee,
   TimelinePhase,
   WeddingPlanState,
@@ -74,6 +78,14 @@ export function isValidHairTone(value: unknown): value is HairTone {
 
 export function isValidOutfitStyle(value: unknown): value is OutfitStyle {
   return OUTFIT_STYLES.some((outfit) => outfit.id === value);
+}
+
+export function isValidSkinTone(value: unknown): value is SkinTone {
+  return SKIN_TONES.some((tone) => tone.id === value);
+}
+
+export function isValidCompanion(value: unknown): value is PixelCompanion {
+  return PIXEL_COMPANIONS.some((c) => c.id === value);
 }
 
 export function isSafeAvatarDataUrl(value: unknown): value is string {
@@ -449,6 +461,9 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
         partner1Outfit: isValidOutfitStyle(appObj.partner1Outfit) ? appObj.partner1Outfit : 'slate-suit',
         partner2Hair: isValidHairTone(appObj.partner2Hair) ? appObj.partner2Hair : 'chestnut',
         partner2Outfit: isValidOutfitStyle(appObj.partner2Outfit) ? appObj.partner2Outfit : 'pearl-gown',
+        partner1Skin: isValidSkinTone(appObj.partner1Skin) ? appObj.partner1Skin : 'warm',
+        partner2Skin: isValidSkinTone(appObj.partner2Skin) ? appObj.partner2Skin : 'warm',
+        companion: isValidCompanion(appObj.companion) ? appObj.companion : 'none',
       },
       avatarDataUrl: isSafeAvatarDataUrl(p.avatarDataUrl) ? p.avatarDataUrl : undefined,
     },

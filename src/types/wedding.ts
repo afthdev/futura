@@ -4,22 +4,49 @@ export type SceneTheme =
   | 'sunset-beach'
   | 'starlight-garden'
   | 'sakura-dusk'
-  | 'ivory-terrace';
+  | 'ivory-terrace'
+  | 'midnight-ballroom'
+  | 'emerald-forest'
+  | 'autumn-vineyard'
+  | 'coastal-cliff';
 
-export type HairTone = 'espresso' | 'chestnut' | 'ebony' | 'honey' | 'silver';
+export type HairTone =
+  | 'espresso'
+  | 'chestnut'
+  | 'ebony'
+  | 'honey'
+  | 'silver'
+  | 'auburn'
+  | 'platinum'
+  | 'rose-gold'
+  | 'midnight';
+
+export type SkinTone = 'fair' | 'warm' | 'golden' | 'tan' | 'deep';
+
+export type PixelCompanion = 'none' | 'cat' | 'dog' | 'butterflies';
+
 export type OutfitStyle =
   | 'slate-suit'
   | 'ivory-tux'
   | 'navy-suit'
+  | 'emerald-suit'
+  | 'burgundy-suit'
+  | 'java-beskap'
   | 'pearl-gown'
   | 'blush-gown'
-  | 'champagne-gown';
+  | 'champagne-gown'
+  | 'sage-gown'
+  | 'lavender-gown'
+  | 'ivory-kebaya';
 
 export interface CoupleAppearance {
   partner1Hair: HairTone;
   partner1Outfit: OutfitStyle;
   partner2Hair: HairTone;
   partner2Outfit: OutfitStyle;
+  partner1Skin?: SkinTone;
+  partner2Skin?: SkinTone;
+  companion?: PixelCompanion;
 }
 
 export interface WeddingProfile {

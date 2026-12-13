@@ -1,6 +1,13 @@
 import { useState, type ChangeEvent } from 'react';
 import type { AuthUser } from '../api/client';
-import { CURRENCIES, HAIR_TONES, OUTFIT_STYLES, SCENE_THEMES } from '../data/presets';
+import {
+  CURRENCIES,
+  HAIR_TONES,
+  OUTFIT_STYLES,
+  PIXEL_COMPANIONS,
+  SCENE_THEMES,
+  SKIN_TONES,
+} from '../data/presets';
 import type { CurrencyCode, WeddingPlanState, WeddingProfile } from '../types/wedding';
 import {
   isValidIsoDate,
@@ -292,16 +299,22 @@ export function SettingsModal({
           </div>
 
           <div className="field">
-            <span className="field-label">Scene Backdrop</span>
-            <div className="filter-strip">
+            <span className="field-label">Scene Backdrop ({SCENE_THEMES.length} themes)</span>
+            <div className="scene-picker-grid">
               {SCENE_THEMES.map((scene) => (
                 <button
                   key={scene.id}
                   type="button"
-                  className={`filter-pill ${draft.sceneTheme === scene.id ? 'active' : ''}`}
+                  className={`scene-option ${draft.sceneTheme === scene.id ? 'selected' : ''}`}
                   onClick={() => setDraft({ ...draft, sceneTheme: scene.id })}
                 >
-                  {scene.name}
+                  <span className="swatch-bar" aria-hidden="true">
+                    {scene.previewSwatches.map((hex) => (
+                      <span key={hex} style={{ background: hex }} />
+                    ))}
+                  </span>
+                  <span className="scene-option-name">{scene.name}</span>
+                  <span className="scene-option-caption">{scene.caption}</span>
                 </button>
               ))}
             </div>
@@ -350,6 +363,26 @@ export function SettingsModal({
                   </option>
                 ))}
               </select>
+              <select
+                className="field-select"
+                aria-label="Partner 1 skin tone"
+                value={draft.appearance.partner1Skin ?? 'warm'}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    appearance: {
+                      ...draft.appearance,
+                      partner1Skin: e.target.value as WeddingProfile['appearance']['partner1Skin'],
+                    },
+                  })
+                }
+              >
+                {SKIN_TONES.map((tone) => (
+                  <option key={tone.id} value={tone.id}>
+                    Skin: {tone.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="field">
@@ -394,6 +427,50 @@ export function SettingsModal({
                   </option>
                 ))}
               </select>
+              <select
+                className="field-select"
+                aria-label="Partner 2 skin tone"
+                value={draft.appearance.partner2Skin ?? 'warm'}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    appearance: {
+                      ...draft.appearance,
+                      partner2Skin: e.target.value as WeddingProfile['appearance']['partner2Skin'],
+                    },
+                  })
+                }
+              >
+                {SKIN_TONES.map((tone) => (
+                  <option key={tone.id} value={tone.id}>
+                    Skin: {tone.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="field">
+            <span className="field-label">Scene Companion</span>
+            <div className="filter-strip">
+              {PIXEL_COMPANIONS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`filter-pill ${(draft.appearance.companion ?? 'none') === item.id ? 'active' : ''}`}
+                  onClick={() =>
+                    setDraft({
+                      ...draft,
+                      appearance: {
+                        ...draft.appearance,
+                        companion: item.id,
+                      },
+                    })
+                  }
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 

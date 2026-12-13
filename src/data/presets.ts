@@ -8,7 +8,9 @@ import type {
   HoneymoonPlan,
   MoodboardCategory,
   OutfitStyle,
+  PixelCompanion,
   SceneTheme,
+  SkinTone,
   TaskAssignee,
   TimelinePhase,
   VendorCategory,
@@ -174,23 +176,72 @@ export const SCENE_THEMES: SceneMeta[] = [
     caption: 'Terracotta & golden arch',
     previewSwatches: ['#502B31', '#8C4E4A', '#DCA075', '#EFE0CF'],
   },
+  {
+    id: 'midnight-ballroom',
+    name: 'Midnight Ballroom',
+    caption: 'Obsidian hall & chandeliers',
+    previewSwatches: ['#181629', '#2E2A4A', '#D9B670', '#F5E7C4'],
+  },
+  {
+    id: 'emerald-forest',
+    name: 'Emerald Forest',
+    caption: 'Misty pines & fireflies',
+    previewSwatches: ['#162C25', '#274B3E', '#4F7A5E', '#D8C7A8'],
+  },
+  {
+    id: 'autumn-vineyard',
+    name: 'Autumn Vineyard',
+    caption: 'Amber hills & golden leaves',
+    previewSwatches: ['#47211B', '#873D2A', '#D97B3F', '#E8C59B'],
+  },
+  {
+    id: 'coastal-cliff',
+    name: 'Coastal Cliff',
+    caption: 'Azure horizon & white stone',
+    previewSwatches: ['#1D3A5C', '#3A6B94', '#86B8D6', '#F3ECE2'],
+  },
 ];
 
 export const HAIR_TONES: { id: HairTone; label: string; hex: string }[] = [
   { id: 'ebony', label: 'Ebony', hex: '#231D22' },
   { id: 'espresso', label: 'Espresso', hex: '#4B3228' },
   { id: 'chestnut', label: 'Chestnut', hex: '#8A5638' },
+  { id: 'auburn', label: 'Auburn', hex: '#8F3A2B' },
   { id: 'honey', label: 'Honey', hex: '#CCA05B' },
+  { id: 'platinum', label: 'Platinum', hex: '#EFEAE0' },
   { id: 'silver', label: 'Silver', hex: '#B9B5BE' },
+  { id: 'rose-gold', label: 'Rose Gold', hex: '#D9939B' },
+  { id: 'midnight', label: 'Midnight', hex: '#1F2942' },
+];
+
+export const SKIN_TONES: { id: SkinTone; label: string; hex: string }[] = [
+  { id: 'fair', label: 'Fair', hex: '#F9DEC9' },
+  { id: 'warm', label: 'Warm', hex: '#F2C7A6' },
+  { id: 'golden', label: 'Golden', hex: '#DFA77E' },
+  { id: 'tan', label: 'Tan', hex: '#BE845E' },
+  { id: 'deep', label: 'Deep', hex: '#8B5A3C' },
+];
+
+export const PIXEL_COMPANIONS: { id: PixelCompanion; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'cat', label: 'Pixel Cat' },
+  { id: 'dog', label: 'Pixel Puppy' },
+  { id: 'butterflies', label: 'Butterflies' },
 ];
 
 export const OUTFIT_STYLES: { id: OutfitStyle; label: string; swatch: string }[] = [
   { id: 'slate-suit', label: 'Slate Suit', swatch: '#4B5568' },
   { id: 'navy-suit', label: 'Navy Suit', swatch: '#293757' },
   { id: 'ivory-tux', label: 'Ivory Tux', swatch: '#EAE3D8' },
+  { id: 'emerald-suit', label: 'Emerald Suit', swatch: '#264E40' },
+  { id: 'burgundy-suit', label: 'Burgundy Tux', swatch: '#5E2034' },
+  { id: 'java-beskap', label: 'Javanese Beskap', swatch: '#2B2229' },
   { id: 'pearl-gown', label: 'Pearl Gown', swatch: '#FAF7F2' },
   { id: 'blush-gown', label: 'Blush Gown', swatch: '#F1D4DA' },
-  { id: 'champagne-gown', label: 'Champagne', swatch: '#EBD9B7' },
+  { id: 'champagne-gown', label: 'Champagne Gown', swatch: '#EBD9B7' },
+  { id: 'sage-gown', label: 'Sage Gown', swatch: '#C9DBC7' },
+  { id: 'lavender-gown', label: 'Lavender Gown', swatch: '#DDD2EE' },
+  { id: 'ivory-kebaya', label: 'Ivory Kebaya', swatch: '#F7EFE2' },
 ];
 
 export const CHECKLIST_CATEGORY_LABELS: Record<ChecklistCategory, string> = {
@@ -487,6 +538,9 @@ export function getDefaultProfile(): WeddingProfile {
       partner1Outfit: 'slate-suit',
       partner2Hair: 'chestnut',
       partner2Outfit: 'pearl-gown',
+      partner1Skin: 'warm',
+      partner2Skin: 'warm',
+      companion: 'none',
     },
   };
 }

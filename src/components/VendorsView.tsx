@@ -19,6 +19,7 @@ import {
   PixelCheckSolidIcon,
   PixelChevronLeft,
   PixelChevronRight,
+  PixelPinIcon,
   PixelPlusIcon,
   PixelTrashIcon,
   PixelVendorIcon,
@@ -102,7 +103,17 @@ export function VendorsView({
   const [refType, setRefType] = useState('All');
   const [refSearch, setRefSearch] = useState('');
   const [refPage, setRefPage] = useState(1);
+  const [expandedRefIds, setExpandedRefIds] = useState<Record<string, boolean>>({});
+  const [expandedVendorIds, setExpandedVendorIds] = useState<Record<string, boolean>>({});
   const refListTopRef = useRef<HTMLDivElement | null>(null);
+
+  function toggleRefExpanded(id: string) {
+    setExpandedRefIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  function toggleVendorExpanded(id: string) {
+    setExpandedVendorIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
 
   useEffect(() => {
     if (subTab !== 'directory' || refVendors.length > 0) return;
@@ -409,84 +420,149 @@ export function VendorsView({
 
             {visibleVendors.length > 0 ? (
               <div className="field-grid">
-                {visibleVendors.map((vendor) => (
-                  <article key={vendor.id} className="item-card">
-                    <span
-                      className={`row-icon-box ${
-                        vendor.status === 'awaiting'
-                          ? 'is-warn'
-                          : vendor.status === 'paid' || vendor.selected
-                            ? 'is-done'
-                            : ''
-                      }`}
-                    >
-                      <PixelVendorIcon size={17} />
-                    </span>
+                {visibleVendors.map((vendor) => {
+                  const isExpanded = Boolean(expandedVendorIds[vendor.id]);
+                  const hasExtraDetails = Boolean(
+                    (vendor.notes && vendor.notes.length > 100) ||
+                      vendor.prosNotes ||
+                      (vendor.inclusions && vendor.inclusions.length > 0) ||
+                      vendor.website ||
+                      vendor.instagram ||
+                      vendor.email
+                  );
+                  return (
+                    <article key={vendor.id} className="item-card">
+                      <span
+                        className={`row-icon-box ${
+                          vendor.status === 'awaiting'
+                            ? 'is-warn'
+                            : vendor.status === 'paid' || vendor.selected
+                              ? 'is-done'
+                              : ''
+                        }`}
+                      >
+                        <PixelVendorIcon size={17} />
+                      </span>
 
-                    <div className="item-main">
-                      <div className="item-title-row">
-                        <span className="item-title">{vendor.name}</span>
-                        {vendor.quoteAmount > 0 && (
-                          <span className="item-amount">
-                            {formatCurrency(vendor.quoteAmount, currency)}
+                      <div className="item-main">
+                        <div className="item-title-row">
+                          <span className="item-title">{vendor.name}</span>
+                          {vendor.quoteAmount > 0 && (
+                            <span className="item-amount">
+                              {formatCurrency(vendor.quoteAmount, currency)}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="item-meta">
+                          <span className="badge badge-neutral">
+                            {VENDOR_CATEGORY_LABELS[vendor.category]}
                           </span>
+                          {vendor.selected && <span className="badge badge-sage">OK · Selected</span>}
+                          {vendor.capacityPax && (
+                            <span className="badge badge-neutral">{vendor.capacityPax} pax</span>
+                          )}
+                          {vendor.paidAmount > 0 && (
+                            <span className="field-hint">
+                              Paid {formatCurrency(vendor.paidAmount, currency)}
+                            </span>
+                          )}
+                          {vendor.contact && (
+                            <span className="field-hint">{maskContact(vendor.contact)}</span>
+                          )}
+                        </div>
+
+                        {vendor.notes && (
+                          <div className="field-hint" style={{ whiteSpace: 'pre-line' }}>
+                            {isExpanded || vendor.notes.length <= 100
+                              ? vendor.notes
+                              : `${vendor.notes.slice(0, 100)}...`}
+                          </div>
                         )}
+
+                        {isExpanded && hasExtraDetails && (
+                          <div className="vendor-expanded-details">
+                            {vendor.inclusions && vendor.inclusions.length > 0 && (
+                              <div className="filter-strip">
+                                {vendor.inclusions.map((inc) => (
+                                  <span key={inc} className="badge badge-sage">
+                                    {inc}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {vendor.prosNotes && (
+                              <div className="field-hint" style={{ whiteSpace: 'pre-line' }}>
+                                <strong>Pros / Cons:</strong> {vendor.prosNotes}
+                              </div>
+                            )}
+                            <div className="item-meta">
+                              {vendor.instagram && (
+                                <span className="field-hint">{vendor.instagram}</span>
+                              )}
+                              {vendor.email && (
+                                <span className="field-hint">{maskContact(vendor.email)}</span>
+                              )}
+                              {vendor.website && (
+                                <a
+                                  href={vendor.website}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="section-link"
+                                  style={{ padding: 0 }}
+                                >
+                                  Website
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="vendor-actions-row">
+                          <select
+                            className="field-select vendor-status-select"
+                            aria-label={`Change status for ${vendor.name}`}
+                            value={vendor.status}
+                            onChange={(e) =>
+                              handleStatusQuickChange(vendor.id, e.target.value as VendorStatus)
+                            }
+                          >
+                            <option value="awaiting">Awaiting response</option>
+                            <option value="shortlisted">Shortlisted</option>
+                            <option value="booked">Booked</option>
+                            <option value="paid">Paid in full</option>
+                          </select>
+                          {hasExtraDetails && (
+                            <button
+                              type="button"
+                              className="section-link"
+                              aria-expanded={isExpanded}
+                              onClick={() => toggleVendorExpanded(vendor.id)}
+                            >
+                              {isExpanded ? 'Show less' : 'Show more'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="section-link"
+                            onClick={() => openEditModal(vendor)}
+                          >
+                            Edit
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="item-meta">
-                        <span className="badge badge-neutral">
-                          {VENDOR_CATEGORY_LABELS[vendor.category]}
-                        </span>
-                        {vendor.selected && <span className="badge badge-sage">OK · Selected</span>}
-                        {vendor.capacityPax && (
-                          <span className="badge badge-neutral">{vendor.capacityPax} pax</span>
-                        )}
-                        {vendor.paidAmount > 0 && (
-                          <span className="field-hint">
-                            Paid {formatCurrency(vendor.paidAmount, currency)}
-                          </span>
-                        )}
-                        {vendor.contact && (
-                          <span className="field-hint">{maskContact(vendor.contact)}</span>
-                        )}
-                      </div>
-
-                      {vendor.notes && <div className="field-hint">{vendor.notes}</div>}
-
-                      <div className="vendor-actions-row">
-                        <select
-                          className="field-select vendor-status-select"
-                          aria-label={`Change status for ${vendor.name}`}
-                          value={vendor.status}
-                          onChange={(e) =>
-                            handleStatusQuickChange(vendor.id, e.target.value as VendorStatus)
-                          }
-                        >
-                          <option value="awaiting">Awaiting response</option>
-                          <option value="shortlisted">Shortlisted</option>
-                          <option value="booked">Booked</option>
-                          <option value="paid">Paid in full</option>
-                        </select>
-                        <button
-                          type="button"
-                          className="section-link"
-                          onClick={() => openEditModal(vendor)}
-                        >
-                          Edit
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="icon-btn danger"
-                      onClick={() => handleDelete(vendor.id)}
-                      aria-label={`Delete ${vendor.name}`}
-                    >
-                      <PixelTrashIcon size={15} />
-                    </button>
-                  </article>
-                ))}
+                      <button
+                        type="button"
+                        className="icon-btn danger"
+                        onClick={() => handleDelete(vendor.id)}
+                        aria-label={`Delete ${vendor.name}`}
+                      >
+                        <PixelTrashIcon size={15} />
+                      </button>
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <div className="pixel-card empty-state">
@@ -720,46 +796,78 @@ export function VendorsView({
             ) : (
               <>
                 <div className="field-grid">
-                  {pagedRef.map((ref) => (
-                    <article key={ref.id} className="item-card">
-                      <div className="item-main">
-                        <div className="item-title-row">
-                          <span className="item-title">{ref.name}</span>
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            style={{ minHeight: 34, padding: '5px 10px' }}
-                            onClick={() => handleShortlistReference(ref)}
-                          >
-                            + Shortlist
-                          </button>
-                        </div>
-                        <div className="item-meta">
-                          <span className="badge badge-plum">{ref.typeLabel}</span>
-                          <span className="badge badge-neutral">{ref.region}</span>
-                          {ref.social && <span className="field-hint">{ref.social}</span>}
-                          {ref.contact && <span className="field-hint">{maskContact(ref.contact)}</span>}
-                        </div>
-                        {ref.services && (
-                          <div className="field-hint" style={{ whiteSpace: 'pre-line' }}>
-                            {ref.services.slice(0, 180)}
-                            {ref.services.length > 180 ? '...' : ''}
+                  {pagedRef.map((ref) => {
+                    const isExpanded = Boolean(expandedRefIds[ref.id]);
+                    const hasLongServices = Boolean(ref.services && ref.services.length > 180);
+                    const hasAddress = Boolean(ref.address && ref.address.trim());
+                    const canExpand = hasLongServices || hasAddress;
+                    const safeRefWebsite = sanitizeHttpUrl(ref.website);
+
+                    return (
+                      <article key={ref.id} className="item-card">
+                        <div className="item-main">
+                          <div className="item-title-row">
+                            <span className="item-title">{ref.name}</span>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ minHeight: 34, padding: '5px 10px' }}
+                              onClick={() => handleShortlistReference(ref)}
+                            >
+                              + Shortlist
+                            </button>
                           </div>
-                        )}
-                        {ref.website && (
-                          <a
-                            href={ref.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="section-link"
-                            style={{ padding: 0, alignSelf: 'flex-start' }}
-                          >
-                            Website
-                          </a>
-                        )}
-                      </div>
-                    </article>
-                  ))}
+                          <div className="item-meta">
+                            <span className="badge badge-plum">{ref.typeLabel}</span>
+                            <span className="badge badge-neutral">{ref.region}</span>
+                            {ref.social && <span className="field-hint">{ref.social}</span>}
+                            {ref.contact && <span className="field-hint">{maskContact(ref.contact)}</span>}
+                          </div>
+                          {ref.services && (
+                            <div className="field-hint" style={{ whiteSpace: 'pre-line' }}>
+                              {isExpanded || !hasLongServices
+                                ? ref.services
+                                : `${ref.services.slice(0, 180)}...`}
+                            </div>
+                          )}
+                          {isExpanded && hasAddress && (
+                            <div className="vendor-expanded-details">
+                              <div className="vendor-address-line">
+                                <PixelPinIcon size={13} />
+                                <span>{ref.address.replace(/\s*\n\s*/g, ', ')}</span>
+                              </div>
+                            </div>
+                          )}
+                          {(canExpand || safeRefWebsite) && (
+                            <div className="vendor-actions-row">
+                              {canExpand && (
+                                <button
+                                  type="button"
+                                  className="section-link"
+                                  style={{ padding: '4px 6px' }}
+                                  aria-expanded={isExpanded}
+                                  onClick={() => toggleRefExpanded(ref.id)}
+                                >
+                                  {isExpanded ? 'Show less' : 'Show more'}
+                                </button>
+                              )}
+                              {safeRefWebsite && (
+                                <a
+                                  href={safeRefWebsite}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="section-link"
+                                  style={{ padding: '4px 6px' }}
+                                >
+                                  Website
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
 
                 {totalRefPages > 1 && (

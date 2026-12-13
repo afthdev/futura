@@ -456,4 +456,122 @@ describe('Futura wedding planner PWA', () => {
       'true'
     );
   });
+
+  it('expands Vendor Directory items with Show more, supports new Pixel Art options, and walks the navbar couple holding hands', async () => {
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Iqie',
+          partner2Name: 'Ica',
+          weddingDate: '2031-04-24',
+          weddingTime: '10:00',
+          location: 'Jakarta',
+          venueName: '',
+          currency: 'IDR',
+          totalBudget: 150000000,
+          sceneTheme: 'sunset-beach',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'chestnut',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [],
+        vendors: [],
+        expenses: [],
+        events: [],
+      })
+    );
+
+    render(<App />);
+
+    // 1. Revamped navbar includes pixel couple holding hands that walks left/right when navigating
+    const walker = document.querySelector('.nav-couple-carrier') as HTMLElement | null;
+    expect(walker).not.toBeNull();
+    expect(walker?.dataset.slot).toBe('0');
+    expect(walker?.dataset.walking).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vendors' }));
+    expect(walker?.dataset.slot).toBe('4');
+    expect(walker?.dataset.facing).toBe('right');
+    expect(walker?.dataset.walking).toBe('true');
+
+    // 2. Vendor directory items have Show more / Show less toggle revealing full details & address
+    fireEvent.click(screen.getByRole('tab', { name: /Directory \(600\+\)/i }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('button', { name: /^Show more$/i }).length).toBeGreaterThan(0);
+    });
+
+    const firstShowMore = screen.getAllByRole('button', { name: /^Show more$/i })[0];
+    expect(firstShowMore).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(firstShowMore);
+    expect(screen.getByRole('button', { name: /^Show less$/i })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    expect(screen.getByText(/Vanya Park BSD/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Show less$/i }));
+    expect(screen.queryByText(/Vanya Park BSD/i)).not.toBeInTheDocument();
+
+    // Walking back left to Home flips the couple left
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(walker?.dataset.slot).toBe('0');
+    expect(walker?.dataset.facing).toBe('left');
+    expect(walker?.dataset.walking).toBe('true');
+
+    // 3. Expanded Pixel Art options in Settings (8 scenes, new outfits, skin tones, companions)
+    fireEvent.click(screen.getByRole('button', { name: /Wedding settings/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Pixel Art/i }));
+    expect(screen.getByRole('button', { name: /Midnight Ballroom/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Emerald Forest/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Autumn Vineyard/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Coastal Cliff/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Midnight Ballroom/i }));
+    fireEvent.change(screen.getByLabelText('Partner 1 outfit'), {
+      target: { value: 'java-beskap' },
+    });
+    fireEvent.change(screen.getByLabelText('Partner 2 outfit'), {
+      target: { value: 'ivory-kebaya' },
+    });
+    fireEvent.change(screen.getByLabelText('Partner 1 skin tone'), {
+      target: { value: 'golden' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Pixel Cat/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save changes/i }));
+
+    // Verify new Pixel Art options persist through plan validator
+    const validated = validateImportedPlan({
+      version: 1,
+      onboarded: true,
+      profile: {
+        partner1Name: 'Iqie',
+        partner2Name: 'Ica',
+        weddingDate: '2031-04-24',
+        weddingTime: '10:00',
+        location: 'Jakarta',
+        currency: 'IDR',
+        totalBudget: 150_000_000,
+        sceneTheme: 'midnight-ballroom',
+        appearance: {
+          partner1Hair: 'midnight',
+          partner1Outfit: 'java-beskap',
+          partner2Hair: 'rose-gold',
+          partner2Outfit: 'ivory-kebaya',
+          partner1Skin: 'golden',
+          partner2Skin: 'tan',
+          companion: 'cat',
+        },
+      },
+    });
+    expect(validated?.profile.sceneTheme).toBe('midnight-ballroom');
+    expect(validated?.profile.appearance.partner1Outfit).toBe('java-beskap');
+    expect(validated?.profile.appearance.partner2Outfit).toBe('ivory-kebaya');
+    expect(validated?.profile.appearance.companion).toBe('cat');
+  });
 });

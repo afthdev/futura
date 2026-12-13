@@ -1,13 +1,40 @@
 const VALID_CURRENCIES = new Set(['MYR', 'IDR', 'USD', 'SGD', 'EUR', 'GBP', 'JPY']);
-const VALID_THEMES = new Set(['sunset-beach', 'starlight-garden', 'sakura-dusk', 'ivory-terrace']);
-const VALID_HAIR = new Set(['espresso', 'chestnut', 'ebony', 'honey', 'silver']);
+const VALID_THEMES = new Set([
+  'sunset-beach',
+  'starlight-garden',
+  'sakura-dusk',
+  'ivory-terrace',
+  'midnight-ballroom',
+  'emerald-forest',
+  'autumn-vineyard',
+  'coastal-cliff',
+]);
+const VALID_HAIR = new Set([
+  'espresso',
+  'chestnut',
+  'ebony',
+  'honey',
+  'silver',
+  'auburn',
+  'platinum',
+  'rose-gold',
+  'midnight',
+]);
+const VALID_SKINS = new Set(['fair', 'warm', 'golden', 'tan', 'deep']);
+const VALID_COMPANIONS = new Set(['none', 'cat', 'dog', 'butterflies']);
 const VALID_OUTFITS = new Set([
   'slate-suit',
   'ivory-tux',
   'navy-suit',
+  'emerald-suit',
+  'burgundy-suit',
+  'java-beskap',
   'pearl-gown',
   'blush-gown',
   'champagne-gown',
+  'sage-gown',
+  'lavender-gown',
+  'ivory-kebaya',
 ]);
 const VALID_CHECKLIST_CATS = new Set([
   'venue',
@@ -352,6 +379,15 @@ export function validateWeddingPlanPayload(candidate) {
         partner2Outfit: VALID_OUTFITS.has(String(appObj.partner2Outfit))
           ? String(appObj.partner2Outfit)
           : 'pearl-gown',
+        partner1Skin: VALID_SKINS.has(String(appObj.partner1Skin))
+          ? String(appObj.partner1Skin)
+          : 'warm',
+        partner2Skin: VALID_SKINS.has(String(appObj.partner2Skin))
+          ? String(appObj.partner2Skin)
+          : 'warm',
+        companion: VALID_COMPANIONS.has(String(appObj.companion))
+          ? String(appObj.companion)
+          : 'none',
       },
       avatarDataUrl: isSafeImageDataUrl(p.avatarDataUrl) ? p.avatarDataUrl : undefined,
     },
