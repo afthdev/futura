@@ -4,6 +4,7 @@ import {
   fetchServerPlan,
   logoutSession,
   saveServerPlan,
+  UnauthorizedError,
   type AuthUser,
 } from './api/client';
 import { SCENE_THEMES } from './data/presets';
@@ -61,9 +62,12 @@ function AppInner({
   const { L } = useI18n();
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [reloginRequired, setReloginRequired] = useState(false);
   const [serverReady, setServerReady] = useState(false);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const lastSessionVerifyRef = useRef<number>(Date.now());
+  const initialOnboardedRef = useRef<boolean>(plan.onboarded);
 
   const [route, setRoute] = useState<RouteState>(() => readCurrentRoute());
   const activeTab = route.tab;
@@ -115,6 +119,32 @@ function AppInner({
     };
   }, []);
 
+  function requireRelogin(showNotice = true) {
+    if (syncTimer.current !== null) {
+      window.clearTimeout(syncTimer.current);
+      syncTimer.current = null;
+    }
+    setLastCachedUserId(null);
+    setAuthUser(null);
+    setServerReady(false);
+    setSettingsOpen(false);
+    setMenuOpen(false);
+    setHowToOpen(false);
+    skipNextSync.current = true;
+    setPlan(createEmptyWeddingState());
+    updateRoute({ tab: 'home' }, 'replace');
+    setReloginRequired(true);
+    setLoginOpen(true);
+    if (showNotice) {
+      showToast(
+        L(
+          'Session expired — please sign in again',
+          'Sesi berakhir — silakan masuk kembali'
+        )
+      );
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
 
@@ -133,10 +163,12 @@ function AppInner({
     checkSession()
       .then(async (sessionResult) => {
         if (cancelled) return;
+        lastSessionVerifyRef.current = Date.now();
         if (sessionResult.status === 'authenticated') {
           const user = sessionResult.user;
           setAuthUser(user);
           setLastCachedUserId(user.id);
+          setReloginRequired(false);
           setLoginOpen(false);
           try {
             const remotePlan = await fetchServerPlan();
@@ -167,8 +199,13 @@ function AppInner({
                 setPlan(createEmptyWeddingState());
               }
             }
-          } catch {
-            // Keep user-scoped local cache if initial fetch fails
+          } catch (err) {
+            if (cancelled) return;
+            if (err instanceof UnauthorizedError) {
+              requireRelogin(true);
+              return;
+            }
+            // Keep user-scoped local cache if initial fetch fails due to transient error
             const fallback = loadWeddingPlan(user.id);
             if (fallback.onboarded) {
               skipNextSync.current = true;
@@ -180,13 +217,14 @@ function AppInner({
           }
         } else if (sessionResult.status === 'unauthenticated') {
           const expiredUserId = getLastCachedUserId();
-          if (expiredUserId) {
-            setLastCachedUserId(null);
-            skipNextSync.current = true;
-            setPlan(loadWeddingPlan());
+          if (expiredUserId || initialOnboardedRef.current) {
+            // Backend is online and explicitly reports no active session while viewing a plan:
+            // require re-login at the first view (Sign In page) instead of showing "Profile".
+            requireRelogin(true);
+          } else {
+            setAuthUser(null);
+            setServerReady(false);
           }
-          setAuthUser(null);
-          setServerReady(false);
         }
         // When status === 'offline', initial state already runs in local PWA mode.
       })
@@ -200,9 +238,40 @@ function AppInner({
     };
   }, []);
 
+  // Re-validate session when the user returns to an idle/backgrounded tab
+  useEffect(() => {
+    if (!authUser) return;
+    let active = true;
+
+    async function revalidateOnResume() {
+      if (!active) return;
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastSessionVerifyRef.current < 30_000) return;
+      lastSessionVerifyRef.current = Date.now();
+      const result = await checkSession();
+      if (!active) return;
+      if (result.status === 'unauthenticated') {
+        requireRelogin(true);
+      }
+    }
+
+    window.addEventListener('focus', revalidateOnResume);
+    document.addEventListener('visibilitychange', revalidateOnResume);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', revalidateOnResume);
+      document.removeEventListener('visibilitychange', revalidateOnResume);
+    };
+  }, [authUser]);
+
   useEffect(() => {
     if (plan.onboarded) {
-      saveWeddingPlan(plan, authUser?.id);
+      const cachedUserId = getLastCachedUserId();
+      if (authUser?.id) {
+        saveWeddingPlan(plan, authUser.id);
+      } else if (!cachedUserId) {
+        saveWeddingPlan(plan);
+      }
     }
     if (!authUser || !serverReady || !plan.onboarded) return;
     if (skipNextSync.current) {
@@ -215,14 +284,17 @@ function AppInner({
     syncTimer.current = window.setTimeout(() => {
       setIsSyncing(true);
       saveServerPlan(plan)
-        .catch(() => {
-          // Keep local cache; next edit retries sync
+        .catch((err) => {
+          if (err instanceof UnauthorizedError) {
+            requireRelogin(true);
+          }
+          // Otherwise keep local cache; next edit retries sync
         })
         .finally(() => {
           setIsSyncing(false);
         });
     }, 350);
-  }, [plan, authUser, serverReady]);
+  }, [plan, authUser, serverReady, isBootstrapping]);
 
   useEffect(() => {
     return () => {
@@ -259,7 +331,9 @@ function AppInner({
   async function handleAuthenticated(user: AuthUser) {
     setAuthUser(user);
     setLastCachedUserId(user.id);
+    setReloginRequired(false);
     setLoginOpen(false);
+    lastSessionVerifyRef.current = Date.now();
     setIsSyncing(true);
     try {
       const remotePlan = await fetchServerPlan();
@@ -269,19 +343,31 @@ function AppInner({
         saveWeddingPlan(safeRemote, user.id);
         setPlan(safeRemote);
       } else {
+        const cachedUserPlan = loadWeddingPlan(user.id);
         const guestPlan = loadGuestWeddingPlan();
-        if (guestPlan?.onboarded) {
+        const candidate = cachedUserPlan.onboarded
+          ? cachedUserPlan
+          : guestPlan?.onboarded
+            ? guestPlan
+            : null;
+        if (candidate) {
           skipNextSync.current = true;
-          saveWeddingPlan(guestPlan, user.id);
-          await saveServerPlan(guestPlan);
-          clearGuestWeddingPlan();
-          setPlan(guestPlan);
+          saveWeddingPlan(candidate, user.id);
+          await saveServerPlan(candidate);
+          if (guestPlan?.onboarded) {
+            clearGuestWeddingPlan();
+          }
+          setPlan(candidate);
         } else {
           skipNextSync.current = true;
           setPlan(createEmptyWeddingState());
         }
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        requireRelogin(true);
+        return;
+      }
       showToast(L('Signed in (local sync fallback)', 'Berhasil masuk (mode lokal)'));
     } finally {
       setIsSyncing(false);
@@ -301,6 +387,7 @@ function AppInner({
     setPlan(createEmptyWeddingState());
     updateRoute({ tab: 'home' }, 'replace');
     setSettingsOpen(false);
+    setReloginRequired(false);
     setLoginOpen(true);
     showToast(L('Signed out', 'Berhasil keluar'));
   }
@@ -411,7 +498,11 @@ function AppInner({
         <AuthGate
           open={loginOpen}
           authUser={authUser}
-          onClose={() => setLoginOpen(false)}
+          reloginRequired={reloginRequired}
+          onClose={() => {
+            setLoginOpen(false);
+            setReloginRequired(false);
+          }}
           onAuthenticated={handleAuthenticated}
         />
       </>

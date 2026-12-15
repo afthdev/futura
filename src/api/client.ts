@@ -1,5 +1,13 @@
 import type { WeddingPlanState } from '../types/wedding';
 
+export class UnauthorizedError extends Error {
+  readonly status = 401;
+  constructor(message = 'Session expired. Please sign in again.') {
+    super(message);
+    this.name = 'UnauthorizedError';
+  }
+}
+
 export interface AuthUser {
   id: string;
   name: string;
@@ -232,9 +240,13 @@ export async function logoutSession(): Promise<void> {
 }
 
 export async function fetchServerPlan(): Promise<WeddingPlanState | null> {
-  const { ok, data } = await apiFetch<{ plan: WeddingPlanState | null }>('/api/plan', {
+  const { ok, status, data } = await apiFetch<{ plan: WeddingPlanState | null }>('/api/plan', {
     method: 'GET',
   });
+  if (status === 401) {
+    memoryCsrfToken = '';
+    throw new UnauthorizedError();
+  }
   if (!ok) {
     throw new Error(extractApiError(data, 'Could not load wedding plan from server.'));
   }
@@ -248,6 +260,11 @@ export async function saveServerPlan(plan: WeddingPlanState): Promise<WeddingPla
     body: JSON.stringify({ plan }),
   });
 
+  if (result.status === 401) {
+    memoryCsrfToken = '';
+    throw new UnauthorizedError();
+  }
+
   if (result.status === 403) {
     await ensureCsrfToken(true);
     result = await apiFetch<{ plan?: WeddingPlanState }>('/api/plan', {
@@ -255,6 +272,10 @@ export async function saveServerPlan(plan: WeddingPlanState): Promise<WeddingPla
       requireCsrf: true,
       body: JSON.stringify({ plan }),
     });
+    if (result.status === 401) {
+      memoryCsrfToken = '';
+      throw new UnauthorizedError();
+    }
   }
 
   if (!result.ok || !result.data.plan) {

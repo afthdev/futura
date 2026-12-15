@@ -954,4 +954,76 @@ describe('Futura wedding planner PWA', () => {
     expect(validated?.profile.appearance.lighting).toBe('starry');
     expect(validated?.profile.appearance.companion).toBe('eagle');
   });
+
+  it('returns to the first view and opens Sign In when session expires on load or receives 401 mid-session', async () => {
+    // Seed a cached plan (previously signed in or legacy local plan) while backend reports unauthenticated
+    window.localStorage.setItem('futura.wedding.lastUserId.v1', 'usr-expired');
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1.user.usr-expired',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Akbar',
+          partner2Name: 'Kila',
+          weddingDate: '2031-12-18',
+          weddingTime: '07:00',
+          location: 'Jakarta',
+          venueName: '',
+          currency: 'IDR',
+          totalBudget: 100000000,
+          sceneTheme: 'coastal-cliff',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'rose-gold',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [],
+        vendors: [],
+        expenses: [],
+        events: [],
+      })
+    );
+    window.history.replaceState(null, '', '/#/calendar');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/api/auth/get-session')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(null), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      if (url.endsWith('/api/health')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, auth: { googleEnabled: true } }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+    });
+
+    render(<App />);
+
+    // Must NOT stay stranded on dashboard showing "Profile": returns to first view + opens Sign In dialog
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(screen.getByText(/Your session has ended/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Who is getting married/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Needs your attention/i)).not.toBeInTheDocument();
+    // Must NOT have leaked authenticated plan into guest storage key during bootstrap
+    expect(window.localStorage.getItem('futura.wedding.plan.v1')).toBeNull();
+  });
 });

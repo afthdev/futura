@@ -15,6 +15,7 @@ type AuthMode = 'login' | 'register';
 interface AuthGateProps {
   open: boolean;
   authUser: AuthUser | null;
+  reloginRequired?: boolean;
   onClose: () => void;
   onAuthenticated: (user: AuthUser) => void;
 }
@@ -44,9 +45,22 @@ function GoogleMark() {
   );
 }
 
-export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateProps) {
+export function AuthGate({
+  open,
+  authUser,
+  reloginRequired = false,
+  onClose,
+  onAuthenticated,
+}: AuthGateProps) {
   const { L } = useI18n();
   const [mode, setMode] = useState<AuthMode>('login');
+
+  useEffect(() => {
+    if (open && reloginRequired) {
+      setMode('login');
+      setError(null);
+    }
+  }, [open, reloginRequired]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -157,15 +171,20 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
               `Signed in as ${authUser.name} (${maskEmail(authUser.email)}). Manage your account in Settings.`,
               `Masuk sebagai ${authUser.name} (${maskEmail(authUser.email)}). Kelola akun di Pengaturan.`
             )
-          : mode === 'register'
+          : reloginRequired
             ? L(
-                'Create a Futura account to sync your wedding plan across devices.',
-                'Buat akun Futura untuk menyinkronkan rencana pernikahan di semua perangkat.'
+                'Your session has ended. Please sign in again to access and sync your wedding plan.',
+                'Sesi Anda telah berakhir. Silakan masuk kembali untuk mengakses dan menyinkronkan rencana pernikahan Anda.'
               )
-            : L(
-                'Sign in to sync your wedding plan to your Futura account.',
-                'Masuk untuk menyinkronkan rencana pernikahan ke akun Futura kalian.'
-              )
+            : mode === 'register'
+              ? L(
+                  'Create a Futura account to sync your wedding plan across devices.',
+                  'Buat akun Futura untuk menyinkronkan rencana pernikahan di semua perangkat.'
+                )
+              : L(
+                  'Sign in to sync your wedding plan to your Futura account.',
+                  'Masuk untuk menyinkronkan rencana pernikahan ke akun Futura kalian.'
+                )
       }
       onClose={onClose}
     >
