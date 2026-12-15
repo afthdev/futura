@@ -22,8 +22,10 @@ import { PlannerMenuModal, type DirectoryDestination } from './components/Planne
 import { SettingsModal, type SettingsTab } from './components/SettingsModal';
 import { VendorsView } from './components/VendorsView';
 import {
+  clearGuestWeddingPlan,
   clearWeddingPlan,
   createEmptyWeddingState,
+  loadGuestWeddingPlan,
   loadWeddingPlan,
   saveWeddingPlan,
 } from './storage/weddingStorage';
@@ -96,11 +98,25 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const oauthError = urlParams.get('error');
+    if (oauthError) {
+      urlParams.delete('error');
+      urlParams.delete('error_description');
+      const nextSearch = urlParams.toString();
+      const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', cleanUrl);
+      setLoginOpen(true);
+      showToast('Google sign-in could not be completed');
+    }
+
     checkSession()
       .then(async (sessionResult) => {
         if (cancelled) return;
         if (sessionResult.status === 'authenticated') {
-          setAuthUser(sessionResult.user);
+          const user = sessionResult.user;
+          setAuthUser(user);
           setLoginOpen(false);
           try {
             const remotePlan = await fetchServerPlan();
@@ -108,16 +124,36 @@ export function App() {
             const safeRemote = remotePlan ? validateImportedPlan(remotePlan) : null;
             if (safeRemote) {
               skipNextSync.current = true;
-              saveWeddingPlan(safeRemote);
+              saveWeddingPlan(safeRemote, user.id);
               setPlan(safeRemote);
             } else {
-              const local = loadWeddingPlan();
-              if (local.onboarded) {
-                await saveServerPlan(local);
+              const cachedUserPlan = loadWeddingPlan(user.id);
+              const guestPlan = loadGuestWeddingPlan();
+              const candidate = cachedUserPlan.onboarded
+                ? cachedUserPlan
+                : guestPlan?.onboarded
+                  ? guestPlan
+                  : null;
+              if (candidate) {
+                skipNextSync.current = true;
+                saveWeddingPlan(candidate, user.id);
+                setPlan(candidate);
+                await saveServerPlan(candidate);
+                if (guestPlan?.onboarded) {
+                  clearGuestWeddingPlan();
+                }
+              } else {
+                skipNextSync.current = true;
+                setPlan(createEmptyWeddingState());
               }
             }
           } catch {
-            // Keep local cache if initial fetch fails
+            // Keep user-scoped local cache if initial fetch fails
+            const fallback = loadWeddingPlan(user.id);
+            if (fallback.onboarded) {
+              skipNextSync.current = true;
+              setPlan(fallback);
+            }
           }
           if (!cancelled) {
             setServerReady(true);
@@ -140,7 +176,7 @@ export function App() {
 
   useEffect(() => {
     if (plan.onboarded) {
-      saveWeddingPlan(plan);
+      saveWeddingPlan(plan, authUser?.id);
     }
     if (!authUser || !serverReady || !plan.onboarded) return;
     if (skipNextSync.current) {
@@ -203,13 +239,19 @@ export function App() {
       const safeRemote = remotePlan ? validateImportedPlan(remotePlan) : null;
       if (safeRemote) {
         skipNextSync.current = true;
-        saveWeddingPlan(safeRemote);
+        saveWeddingPlan(safeRemote, user.id);
         setPlan(safeRemote);
       } else {
-        const local = loadWeddingPlan();
-        if (local.onboarded) {
-          await saveServerPlan(local);
-          setPlan(local);
+        const guestPlan = loadGuestWeddingPlan();
+        if (guestPlan?.onboarded) {
+          skipNextSync.current = true;
+          saveWeddingPlan(guestPlan, user.id);
+          await saveServerPlan(guestPlan);
+          clearGuestWeddingPlan();
+          setPlan(guestPlan);
+        } else {
+          skipNextSync.current = true;
+          setPlan(createEmptyWeddingState());
         }
       }
     } catch {
@@ -218,12 +260,14 @@ export function App() {
       setIsSyncing(false);
     }
     setServerReady(true);
-    showToast(`Signed in as ${user.username}`);
+    showToast(`Signed in as ${user.name}`);
   }
 
   async function handleLogout() {
+    const previousUserId = authUser?.id;
     await logoutSession();
-    clearWeddingPlan();
+    clearWeddingPlan(previousUserId);
+    clearGuestWeddingPlan();
     setAuthUser(null);
     setServerReady(false);
     setPlan(createEmptyWeddingState());
@@ -250,7 +294,7 @@ export function App() {
   }
 
   function handleCompleteOnboarding(nextPlan: WeddingPlanState) {
-    saveWeddingPlan(nextPlan);
+    saveWeddingPlan(nextPlan, authUser?.id);
     setPlan(nextPlan);
     updateRoute({ tab: 'home' }, 'replace');
     if (authUser && serverReady) {
@@ -298,7 +342,7 @@ export function App() {
   }
 
   function handleResetPlan() {
-    clearWeddingPlan();
+    clearWeddingPlan(authUser?.id);
     const empty = createEmptyWeddingState();
     setPlan(empty);
     updateRoute({ tab: 'home' }, 'replace');
@@ -501,7 +545,7 @@ export function App() {
           onClose={() => setSettingsOpen(false)}
           onSaveProfile={handleSaveProfile}
           onImportPlan={(imported) => {
-            saveWeddingPlan(imported);
+            saveWeddingPlan(imported, authUser?.id);
             setPlan(imported);
             updateRoute({ tab: 'home' }, 'replace');
             if (authUser && serverReady) {

@@ -2,5 +2,7 @@ import type { FuturaStore } from './handler';
 
 export function createStore(options?: {
   dataFile?: string;
-  mode?: 'kv' | 'file' | 'memory';
+  mode?: 'postgres' | 'kv' | 'file' | 'memory';
+  pool?: unknown;
+  useUpstashRateLimit?: boolean;
 }): FuturaStore;

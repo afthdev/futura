@@ -135,16 +135,23 @@ export function HomeView({
                   sessionLoading && !authUser
                     ? 'Checking account session'
                     : authUser
-                      ? `Profile and account ${authUser.username}`
+                      ? `Profile and account ${authUser.name}`
                       : `Profile (${profile.partner1Name} and ${profile.partner2Name}) — Log in`
                 }
-                title={authUser ? `Signed in as ${authUser.username}` : 'Log in to sync'}
+                title={authUser ? `Signed in as ${authUser.name}` : 'Log in to sync'}
               >
                 <span className="hero-profile-avatar">
                   {profile.avatarDataUrl ? (
                     <img
                       src={profile.avatarDataUrl}
                       alt={`${profile.partner1Name} & ${profile.partner2Name}`}
+                      className="hero-avatar-img"
+                    />
+                  ) : authUser?.image && authUser.image.startsWith('https://') ? (
+                    <img
+                      src={authUser.image}
+                      alt={authUser.name}
+                      referrerPolicy="no-referrer"
                       className="hero-avatar-img"
                     />
                   ) : (
@@ -159,7 +166,7 @@ export function HomeView({
                   {sessionLoading && !authUser
                     ? 'Syncing...'
                     : authUser
-                      ? authUser.username
+                      ? authUser.name
                       : 'Log in'}
                 </span>
               </button>

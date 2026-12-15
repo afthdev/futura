@@ -1,17 +1,9 @@
-import { users } from '../users.js';
-import {
-  generateRandomToken,
-  hashToken,
-  normalizeUsername,
-  parseCookies,
-  SESSION_TTL_MS,
-  timingSafeEqualStrings,
-  verifyPassword,
-} from './auth.js';
+import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
+import { generateRandomToken, parseCookies, timingSafeEqualStrings } from './auth.js';
+import { createBetterAuth, isGoogleAuthEnabled } from './betterAuth.js';
 import {
   applyHeaders,
   buildCsrfCookie,
-  buildSessionCookie,
   getClientIp,
   HttpError,
   readJson,
@@ -22,10 +14,29 @@ import { validateWeddingPlanPayload } from './validatePlan.js';
 
 export function createHandler({
   store = createStore(),
+  auth,
   httpsMode,
+  google,
   requirePersistentOnVercel = Boolean(process.env.VERCEL),
 } = {}) {
   store.ensureStore();
+
+  const resolvedHttpsDefault =
+    typeof httpsMode === 'boolean'
+      ? httpsMode
+      : Boolean(process.env.VERCEL || process.env.FUTURA_HTTPS === '1');
+
+  const authInstance =
+    auth ??
+    createBetterAuth({
+      mode: store.mode === 'postgres' ? 'postgres' : 'memory',
+      httpsMode: resolvedHttpsDefault,
+      google,
+      useUpstashSecondary: store.rateLimitMode === 'kv',
+    });
+
+  const authNodeHandler = toNodeHandler(authInstance);
+  const googleEnabled = isGoogleAuthEnabled(google);
 
   function isHttpsRequest(req) {
     if (typeof httpsMode === 'boolean') return httpsMode;
@@ -44,34 +55,16 @@ export function createHandler({
     }
   }
 
-  function getSessionCookieName(useHttps) {
-    // TODO(security): __Secure- prefix and Secure flag require HTTPS; enabled automatically on Vercel / TLS.
-    return useHttps ? '__Secure-futura_session' : 'futura_session';
+  function getCsrfCookieName(useHttps) {
+    return useHttps ? '__Secure-futura_csrf' : 'futura_csrf';
   }
 
-  async function getAuthenticatedSession(req, cookieName) {
-    const cookies = parseCookies(req.headers.cookie);
-    const rawToken = cookies[cookieName];
-    if (!rawToken || typeof rawToken !== 'string') return null;
-    const session = await store.findSessionByHash(hashToken(rawToken));
-    if (!session || !users[session.username]) return null;
-    return session;
-  }
-
-  async function issueSession(username, user) {
-    const rawToken = generateRandomToken(32);
-    const idHash = hashToken(rawToken);
-    const csrfToken = generateRandomToken(24);
-    const now = Date.now();
-    await store.createSession({
-      idHash,
-      userId: user.id,
-      username,
-      csrfToken,
-      expiresAt: now + SESSION_TTL_MS,
-      createdAt: new Date(now).toISOString(),
+  async function getAuthenticatedSession(req) {
+    const session = await authInstance.api.getSession({
+      headers: fromNodeHeaders(req.headers),
     });
-    return { rawToken, csrfToken };
+    if (!session?.user?.id) return null;
+    return session;
   }
 
   return async function handler(req, res) {
@@ -88,19 +81,23 @@ export function createHandler({
     const clientIp = getClientIp(req);
     const useHttps = isHttpsRequest(req);
     const crossOrigin = isCrossOriginRequest(req);
-    const sessionCookieName = getSessionCookieName(useHttps);
+    const csrfCookieName = getCsrfCookieName(useHttps);
 
     try {
       if (method === 'GET' && pathname === '/') {
         return send(res, 200, {
           name: 'futura-backend',
           storage: store.mode,
+          rateLimitStorage: store.rateLimitMode,
+          auth: {
+            provider: 'better-auth',
+            emailAndPassword: true,
+            googleEnabled,
+          },
           endpoints: [
             'GET /api/health',
-            'GET /api/auth/csrf',
-            'GET /api/auth/session',
-            'POST /api/auth/login',
-            'POST /api/auth/logout',
+            'GET /api/csrf',
+            'ALL /api/auth/*',
             'GET /api/plan',
             'PUT /api/plan',
           ],
@@ -108,7 +105,14 @@ export function createHandler({
       }
 
       if (method === 'GET' && pathname === '/api/health') {
-        return send(res, 200, { ok: true, storage: store.mode });
+        return send(res, 200, {
+          ok: true,
+          storage: store.mode,
+          rateLimitStorage: store.rateLimitMode,
+          auth: {
+            googleEnabled,
+          },
+        });
       }
 
       const apiRate = await store.checkRateLimit(`api:${clientIp}`, {
@@ -124,40 +128,32 @@ export function createHandler({
         );
       }
 
-      if (method === 'GET' && pathname === '/api/auth/csrf') {
-        const session = await getAuthenticatedSession(req, sessionCookieName);
-        if (session) {
-          return send(res, 200, { csrfToken: session.csrfToken });
+      if (pathname === '/api/auth' || pathname.startsWith('/api/auth/')) {
+        if (requirePersistentOnVercel && store.mode !== 'postgres') {
+          return send(res, 503, {
+            error:
+              'PostgreSQL database is not configured on the backend. Connect Neon Postgres (DATABASE_URL) and run migrations.',
+          });
         }
-        const preAuthCsrf = generateRandomToken(24);
+        await authNodeHandler(req, res);
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/csrf') {
+        const csrfToken = generateRandomToken(24);
         return send(
           res,
           200,
-          { csrfToken: preAuthCsrf },
+          { csrfToken },
           {
-            'Set-Cookie': buildCsrfCookie(preAuthCsrf, {
+            'Set-Cookie': buildCsrfCookie(csrfToken, {
+              name: csrfCookieName,
               maxAgeSec: 3600,
               httpsMode: useHttps,
               crossOrigin,
             }),
           }
         );
-      }
-
-      if (method === 'GET' && pathname === '/api/auth/session') {
-        const session = await getAuthenticatedSession(req, sessionCookieName);
-        if (!session) {
-          return send(res, 401, {
-            authenticated: false,
-            storage: store.mode,
-          });
-        }
-        return send(res, 200, {
-          authenticated: true,
-          user: { id: session.userId, username: session.username },
-          csrfToken: session.csrfToken,
-          storage: store.mode,
-        });
       }
 
       if (method === 'POST' || method === 'PUT') {
@@ -167,108 +163,36 @@ export function createHandler({
         }
       }
 
-      if (method === 'POST' && pathname === '/api/auth/login') {
-        if (requirePersistentOnVercel && store.mode === 'memory') {
-          return send(res, 503, {
-            error:
-              'Persistent storage is not configured on the backend. Add Upstash Redis (KV_REST_API_URL and KV_REST_API_TOKEN).',
+      if (pathname === '/api/plan' && (method === 'GET' || method === 'PUT')) {
+        const session = await getAuthenticatedSession(req);
+        if (!session) {
+          return send(res, 401, { error: 'Authentication required.' });
+        }
+
+        if (method === 'GET') {
+          const saved = await store.getPlan(session.user.id);
+          if (!saved) {
+            return send(res, 200, { plan: null, updatedAt: null, storage: store.mode });
+          }
+          return send(res, 200, {
+            plan: saved.plan,
+            updatedAt: saved.updatedAt,
+            storage: store.mode,
           });
         }
 
-        const loginRate = await store.checkRateLimit(`login:${clientIp}`, {
-          windowMs: 15 * 60_000,
-          max: 12,
-        });
-        if (!loginRate.allowed) {
-          return send(
-            res,
-            429,
-            { error: 'Too many login attempts. Please wait and try again.' },
-            { 'Retry-After': String(loginRate.retryAfterSec) }
-          );
-        }
-
+        // PUT /api/plan requires double-submit CSRF validation in addition to HttpOnly session cookie
         const cookies = parseCookies(req.headers.cookie);
-        const csrfCookie = cookies.futura_csrf || '';
+        const csrfCookie = cookies[csrfCookieName] || '';
         const csrfHeader = String(req.headers['x-csrf-token'] || '');
         if (!timingSafeEqualStrings(csrfCookie, csrfHeader)) {
           return send(res, 403, { error: 'Invalid or missing CSRF token.' });
         }
 
-        const body = await readJson(req);
-        const username = normalizeUsername(body.username);
-        const password = typeof body.password === 'string' ? body.password : '';
-        const user = username ? users[username] : null;
-
-        if (!user || !verifyPassword(user, password)) {
-          return send(res, 401, { error: 'Invalid username or password.' });
-        }
-
-        const { rawToken, csrfToken } = await issueSession(username, user);
-        return send(
-          res,
-          200,
-          {
-            authenticated: true,
-            user: { id: user.id, username },
-            csrfToken,
-            storage: store.mode,
-          },
-          {
-            'Set-Cookie': buildSessionCookie(sessionCookieName, rawToken, {
-              maxAgeSec: SESSION_TTL_MS / 1000,
-              httpsMode: useHttps,
-              crossOrigin,
-            }),
-          }
-        );
-      }
-
-      const session = await getAuthenticatedSession(req, sessionCookieName);
-      if (!session) {
-        return send(res, 401, { error: 'Authentication required.' });
-      }
-
-      if (method === 'POST' || method === 'PUT' || method === 'DELETE') {
-        const csrfHeader = String(req.headers['x-csrf-token'] || '');
-        if (!timingSafeEqualStrings(session.csrfToken, csrfHeader)) {
-          return send(res, 403, { error: 'Invalid or missing CSRF token.' });
-        }
-      }
-
-      if (method === 'POST' && pathname === '/api/auth/logout') {
-        await store.deleteUserSessions(session.username);
-        return send(
-          res,
-          200,
-          { ok: true },
-          {
-            'Set-Cookie': buildSessionCookie(sessionCookieName, '', {
-              maxAgeSec: 0,
-              httpsMode: useHttps,
-              crossOrigin,
-            }),
-          }
-        );
-      }
-
-      if (method === 'GET' && pathname === '/api/plan') {
-        const saved = await store.getPlan(session.username);
-        if (!saved) {
-          return send(res, 200, { plan: null, updatedAt: null, storage: store.mode });
-        }
-        return send(res, 200, {
-          plan: saved.plan,
-          updatedAt: saved.updatedAt,
-          storage: store.mode,
-        });
-      }
-
-      if (method === 'PUT' && pathname === '/api/plan') {
-        if (requirePersistentOnVercel && store.mode === 'memory') {
+        if (requirePersistentOnVercel && store.mode !== 'postgres') {
           return send(res, 503, {
             error:
-              'Persistent storage is not configured on the backend. Add Upstash Redis (KV_REST_API_URL and KV_REST_API_TOKEN).',
+              'PostgreSQL database is not configured on the backend. Connect Neon Postgres (DATABASE_URL) and run migrations.',
           });
         }
 
@@ -279,7 +203,7 @@ export function createHandler({
         }
 
         const updatedAt = new Date().toISOString();
-        await store.savePlan(session.username, validated, updatedAt);
+        await store.savePlan(session.user.id, validated, updatedAt);
         return send(res, 200, { plan: validated, updatedAt, storage: store.mode });
       }
 
@@ -287,7 +211,10 @@ export function createHandler({
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
       if (status === 500) {
-        console.error('Unhandled backend error:', error instanceof Error ? error.message : 'unknown');
+        console.error(
+          'Unhandled backend error:',
+          error instanceof Error ? error.message : 'unknown'
+        );
       }
       return send(res, status, {
         error: status === 500 ? 'Internal server error' : error.message,

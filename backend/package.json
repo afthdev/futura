@@ -3,10 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Zero-dependency Vercel-ready backend for Futura wedding planner: scrypt auth, HttpOnly sessions, CSRF protection, and Upstash KV / local JSON persistence.",
+  "description": "Vercel-ready multi-user backend for Futura wedding planner: Better Auth (email/password + Google OAuth), Neon Postgres persistence, CSRF protection, and Upstash Redis rate limiting.",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "dev": "node --env-file-if-exists=.env --watch server.js",
-    "hash": "node hash-password.js"
+    "migrate": "node --env-file-if-exists=.env migrate.js",
+    "migrate:kv": "node --env-file-if-exists=.env migrate-kv-plan.js"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.30",
+    "pg": "^8.23.1"
   }
 }

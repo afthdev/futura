@@ -15,7 +15,54 @@ function extractCookie(setCookieHeaders: string[], name: string): string {
   return '';
 }
 
-describe('Futura Vercel-ready backend (backend/)', () => {
+function extractCookiesHeader(setCookieHeaders: string[]): string {
+  return setCookieHeaders
+    .map((h) => (h.split(';')[0] ?? '').trim())
+    .filter(Boolean)
+    .join('; ');
+}
+
+function makeSamplePlan(partner1Name: string, guestName: string) {
+  return {
+    version: 1,
+    onboarded: true,
+    profile: {
+      partner1Name,
+      partner2Name: 'Partner',
+      weddingDate: '2031-04-24',
+      weddingTime: '10:00',
+      location: 'Jakarta',
+      venueName: '',
+      currency: 'IDR',
+      totalBudget: 150_000_000,
+      sceneTheme: 'sunset-beach',
+      appearance: {
+        partner1Hair: 'ebony',
+        partner1Outfit: 'slate-suit',
+        partner2Hair: 'chestnut',
+        partner2Outfit: 'pearl-gown',
+      },
+    },
+    checklist: [],
+    vendors: [],
+    expenses: [],
+    events: [],
+    guests: [
+      {
+        id: 'g1',
+        name: guestName,
+        inviteName: `${guestName} & Partner`,
+        tag: 'Bride Friend',
+        saveTheDateSent: true,
+        inviteSent: true,
+        rsvp: 'attending',
+        templateType: 'friends',
+      },
+    ],
+  };
+}
+
+describe('Futura multi-user Vercel-ready backend (Better Auth + Postgres/memory store)', () => {
   const servers: http.Server[] = [];
 
   afterEach(async () => {
@@ -29,11 +76,15 @@ describe('Futura Vercel-ready backend (backend/)', () => {
     );
   });
 
-  async function startTestServer(options?: { requirePersistentOnVercel?: boolean }) {
-    const store = createStore({ dataFile: ':memory:', mode: 'memory' });
+  async function startTestServer(options?: {
+    requirePersistentOnVercel?: boolean;
+    google?: { clientId: string; clientSecret: string };
+  }) {
+    const store = createStore({ dataFile: ':memory:', mode: 'memory', useUpstashRateLimit: false });
     const handler = createHandler({
       store,
       httpsMode: false,
+      google: options?.google,
       requirePersistentOnVercel: options?.requirePersistentOnVercel ?? false,
     });
     const server = http.createServer(handler);
@@ -44,7 +95,7 @@ describe('Futura Vercel-ready backend (backend/)', () => {
     return { baseUrl: `http://127.0.0.1:${addr.port}`, store };
   }
 
-  it('enforces auth, CSRF, security headers, plan persistence, and logout revocation', async () => {
+  it('supports registration, login, multi-user plan isolation, CSRF on PUT /api/plan, and logout revocation', async () => {
     const { baseUrl } = await startTestServer();
 
     const health = await fetch(`${baseUrl}/api/health`);
@@ -52,162 +103,215 @@ describe('Futura Vercel-ready backend (backend/)', () => {
     expect(health.headers.get('x-content-type-options')).toBe('nosniff');
     expect(health.headers.get('x-frame-options')).toBe('DENY');
     expect(health.headers.get('cache-control')).toBe('no-store');
-    expect(await health.json()).toEqual({ ok: true, storage: 'memory' });
+    expect(await health.json()).toEqual({
+      ok: true,
+      storage: 'memory',
+      rateLimitStorage: 'memory',
+      auth: { googleEnabled: false },
+    });
+
+    const authOk = await fetch(`${baseUrl}/api/auth/ok`);
+    expect(authOk.status).toBe(200);
 
     // Unauthenticated plan blocked
     const unauthPlan = await fetch(`${baseUrl}/api/plan`);
     expect(unauthPlan.status).toBe(401);
 
-    // Missing CSRF blocked
-    const noCsrf = await fetch(`${baseUrl}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'alfaliene', password: 'wrong' }),
-    });
-    expect(noCsrf.status).toBe(403);
-
-    // Fetch pre-auth CSRF token
-    const csrfRes = await fetch(`${baseUrl}/api/auth/csrf`);
-    expect(csrfRes.status).toBe(200);
-    const { csrfToken: preCsrf } = (await csrfRes.json()) as { csrfToken: string };
-    const csrfCookie = extractCookie(csrfRes.headers.getSetCookie(), 'futura_csrf');
-    expect(csrfCookie).toContain('futura_csrf=');
-
-    // Wrong password rejected
-    const badLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    // Weak password rejected on registration
+    const weakSignup = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': preCsrf,
-        Cookie: csrfCookie,
+        Origin: baseUrl,
       },
-      body: JSON.stringify({ username: 'alfaliene', password: 'wrong-password' }),
+      body: JSON.stringify({
+        name: 'Iqie',
+        email: 'iqie@example.com',
+        password: 'short',
+      }),
     });
-    expect(badLogin.status).toBe(401);
+    expect(weakSignup.status).toBe(400);
 
-    // Valid login issues HttpOnly session cookie
-    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    // Register User A
+    const signupA = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': preCsrf,
-        Cookie: csrfCookie,
+        Origin: baseUrl,
       },
-      body: JSON.stringify({ username: 'alfaliene', password: ['123', '456'].join('') }),
+      body: JSON.stringify({
+        name: 'Iqie & Ica',
+        email: 'iqie@example.com',
+        password: 'StrongWeddingPassphrase!2031',
+      }),
     });
-    expect(loginRes.status).toBe(200);
-    const loginBody = (await loginRes.json()) as {
-      authenticated: boolean;
-      user: { username: string };
-      csrfToken: string;
-    };
-    expect(loginBody.authenticated).toBe(true);
-    expect(loginBody.user.username).toBe('alfaliene');
+    expect(signupA.status).toBe(200);
+    const bodyA = (await signupA.json()) as { user: { id: string; name: string; email: string } };
+    expect(bodyA.user.name).toBe('Iqie & Ica');
+    expect(bodyA.user.email).toBe('iqie@example.com');
 
-    const setCookies = loginRes.headers.getSetCookie();
-    expect(setCookies.some((c) => c.includes('HttpOnly') && c.includes('SameSite=Lax'))).toBe(true);
-    const sessionCookie = extractCookie(setCookies, 'futura_session');
-    expect(sessionCookie).toContain('futura_session=');
+    const setCookiesA = signupA.headers.getSetCookie();
+    expect(setCookiesA.some((c) => c.includes('HttpOnly') && c.toLowerCase().includes('samesite=lax'))).toBe(
+      true
+    );
+    const sessionCookiesA = extractCookiesHeader(setCookiesA);
+    expect(sessionCookiesA).toContain('futura_auth.session_token=');
 
-    const samplePlan = {
-      version: 1,
-      onboarded: true,
-      profile: {
-        partner1Name: 'Alfaliene',
-        partner2Name: 'Partner',
-        weddingDate: '2031-04-24',
-        weddingTime: '10:00',
-        location: 'Jakarta',
-        venueName: '',
-        currency: 'IDR',
-        totalBudget: 150_000_000,
-        sceneTheme: 'sunset-beach',
-        appearance: {
-          partner1Hair: 'ebony',
-          partner1Outfit: 'slate-suit',
-          partner2Hair: 'chestnut',
-          partner2Outfit: 'pearl-gown',
-        },
-      },
-      checklist: [],
-      vendors: [],
-      expenses: [],
-      events: [],
-      guests: [
-        {
-          id: 'g1',
-          name: 'Bima',
-          inviteName: 'Bima & Partner',
-          tag: 'Bride Friend',
-          saveTheDateSent: true,
-          inviteSent: true,
-          rsvp: 'attending',
-          templateType: 'friends',
-        },
-      ],
-    };
+    // Verify GET /api/auth/get-session returns User A
+    const sessionResA = await fetch(`${baseUrl}/api/auth/get-session`, {
+      headers: { Cookie: sessionCookiesA },
+    });
+    expect(sessionResA.status).toBe(200);
+    const sessionDataA = (await sessionResA.json()) as { user: { id: string } };
+    expect(sessionDataA.user.id).toBe(bodyA.user.id);
 
-    // PUT without CSRF rejected
+    // PUT /api/plan without CSRF rejected
     const putNoCsrf = await fetch(`${baseUrl}/api/plan`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Cookie: sessionCookie },
-      body: JSON.stringify({ plan: samplePlan }),
+      headers: { 'Content-Type': 'application/json', Cookie: sessionCookiesA },
+      body: JSON.stringify({ plan: makeSamplePlan('Iqie', 'Bima') }),
     });
     expect(putNoCsrf.status).toBe(403);
 
-    // PUT with CSRF saves plan
-    const putOk = await fetch(`${baseUrl}/api/plan`, {
+    // Obtain double-submit CSRF token and save User A's plan
+    const csrfRes = await fetch(`${baseUrl}/api/csrf`);
+    expect(csrfRes.status).toBe(200);
+    const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
+    const csrfCookie = extractCookie(csrfRes.headers.getSetCookie(), 'futura_csrf');
+    expect(csrfCookie).toContain('futura_csrf=');
+
+    const putOkA = await fetch(`${baseUrl}/api/plan`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': loginBody.csrfToken,
-        Cookie: sessionCookie,
+        'X-CSRF-Token': csrfToken,
+        Cookie: `${sessionCookiesA}; ${csrfCookie}`,
       },
-      body: JSON.stringify({ plan: samplePlan }),
+      body: JSON.stringify({ plan: makeSamplePlan('Iqie', 'Bima') }),
     });
-    expect(putOk.status).toBe(200);
+    expect(putOkA.status).toBe(200);
 
-    // GET returns persisted plan
-    const getPlan = await fetch(`${baseUrl}/api/plan`, {
-      headers: { Cookie: sessionCookie },
-    });
-    expect(getPlan.status).toBe(200);
-    const loaded = (await getPlan.json()) as { plan: { guests: Array<{ name: string }> } };
-    expect(loaded.plan.guests[0].name).toBe('Bima');
-
-    // Logout revokes session
-    const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
+    // Register User B and verify complete plan isolation
+    const signupB = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': loginBody.csrfToken,
-        Cookie: sessionCookie,
+        Origin: baseUrl,
+      },
+      body: JSON.stringify({
+        name: 'Rina & Adi',
+        email: 'rina@example.com',
+        password: 'AnotherStrongPassphrase!2032',
+      }),
+    });
+    expect(signupB.status).toBe(200);
+    const sessionCookiesB = extractCookiesHeader(signupB.headers.getSetCookie());
+
+    const getPlanB = await fetch(`${baseUrl}/api/plan`, {
+      headers: { Cookie: sessionCookiesB },
+    });
+    expect(getPlanB.status).toBe(200);
+    const loadedB = (await getPlanB.json()) as { plan: unknown };
+    expect(loadedB.plan).toBeNull();
+
+    // User A still sees User A's plan
+    const getPlanA = await fetch(`${baseUrl}/api/plan`, {
+      headers: { Cookie: sessionCookiesA },
+    });
+    expect(getPlanA.status).toBe(200);
+    const loadedA = (await getPlanA.json()) as { plan: { guests: Array<{ name: string }> } };
+    expect(loadedA.plan.guests[0].name).toBe('Bima');
+
+    // Wrong password rejected on sign-in
+    const badLogin = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: baseUrl,
+      },
+      body: JSON.stringify({
+        email: 'iqie@example.com',
+        password: 'WrongPassword123!',
+      }),
+    });
+    expect(badLogin.status).toBe(401);
+
+    // Revoke sessions & sign out invalidates User A's session
+    const revokeRes = await fetch(`${baseUrl}/api/auth/revoke-sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: baseUrl,
+        Cookie: sessionCookiesA,
       },
       body: JSON.stringify({}),
     });
-    expect(logoutRes.status).toBe(200);
+    expect(revokeRes.status).toBe(200);
+
+    const signOutRes = await fetch(`${baseUrl}/api/auth/sign-out`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: baseUrl,
+        Cookie: sessionCookiesA,
+      },
+      body: JSON.stringify({}),
+    });
+    expect(signOutRes.status).toBe(200);
 
     const afterLogout = await fetch(`${baseUrl}/api/plan`, {
-      headers: { Cookie: sessionCookie },
+      headers: { Cookie: sessionCookiesA },
     });
     expect(afterLogout.status).toBe(401);
   });
 
-  it('refuses writes with 503 on Vercel when KV is not configured', async () => {
-    const { baseUrl } = await startTestServer({ requirePersistentOnVercel: true });
-    const csrfRes = await fetch(`${baseUrl}/api/auth/csrf`);
-    const { csrfToken } = (await csrfRes.json()) as { csrfToken: string };
-    const csrfCookie = extractCookie(csrfRes.headers.getSetCookie(), 'futura_csrf');
+  it('initiates Google OAuth flow when Google credentials are configured', async () => {
+    const { baseUrl } = await startTestServer({
+      google: {
+        clientId: 'test-google-client-id.apps.googleusercontent.com',
+        clientSecret: 'test-google-client-secret',
+      },
+    });
 
-    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    const health = await fetch(`${baseUrl}/api/health`);
+    expect(await health.json()).toMatchObject({
+      ok: true,
+      auth: { googleEnabled: true },
+    });
+
+    const socialRes = await fetch(`${baseUrl}/api/auth/sign-in/social`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': csrfToken,
-        Cookie: csrfCookie,
+        Origin: baseUrl,
       },
-      body: JSON.stringify({ username: 'alfaliene', password: ['123', '456'].join('') }),
+      body: JSON.stringify({
+        provider: 'google',
+        callbackURL: '/',
+      }),
     });
-    expect(loginRes.status).toBe(503);
+    expect(socialRes.status).toBe(200);
+    const payload = (await socialRes.json()) as { url: string; redirect: boolean };
+    expect(payload.redirect).toBe(true);
+    expect(payload.url).toMatch(/^https:\/\/accounts\.google\.com\/o\/oauth2\//);
+    expect(payload.url).toContain('test-google-client-id.apps.googleusercontent.com');
+  });
+
+  it('refuses auth and writes with 503 on Vercel when Postgres is not configured', async () => {
+    const { baseUrl } = await startTestServer({ requirePersistentOnVercel: true });
+
+    const signupRes = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: baseUrl,
+      },
+      body: JSON.stringify({
+        name: 'Iqie',
+        email: 'iqie@example.com',
+        password: 'StrongWeddingPassphrase!2031',
+      }),
+    });
+    expect(signupRes.status).toBe(503);
   });
 });

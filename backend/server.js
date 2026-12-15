@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { isGoogleAuthEnabled } from './lib/betterAuth.js';
 import { createHandler } from './lib/handler.js';
 import { createStore } from './lib/store.js';
 
@@ -12,11 +13,13 @@ const server = createServer(handler);
 server.listen(port, host, () => {
   console.log(`Futura backend listening on http://${host}:${port}`);
   console.log(
-    `Storage: ${store.mode}${store.mode === 'file' ? ` (${store.dataFile})` : ''}`
+    `Storage: ${store.mode} | Rate limit: ${store.rateLimitMode} | Google OAuth: ${
+      isGoogleAuthEnabled() ? 'enabled' : 'not configured'
+    }`
   );
-  if (store.mode === 'memory') {
+  if (store.mode !== 'postgres') {
     console.warn(
-      'No KV storage configured — data will not persist on Vercel. Set KV_REST_API_URL and KV_REST_API_TOKEN.'
+      'DATABASE_URL is not set — running in local fallback mode. Configure Neon Postgres (DATABASE_URL) for multi-user persistence.'
     );
   }
 });

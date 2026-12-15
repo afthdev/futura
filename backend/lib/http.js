@@ -78,21 +78,12 @@ export function send(res, status, payload, extraHeaders = {}) {
   res.end(body);
 }
 
-export function buildSessionCookie(name, value, { maxAgeSec, httpsMode, crossOrigin }) {
+export function buildCsrfCookie(
+  value,
+  { name = 'futura_csrf', maxAgeSec, httpsMode, crossOrigin }
+) {
   const sameSite = httpsMode && crossOrigin ? 'SameSite=None' : 'SameSite=Lax';
-  const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', sameSite];
-  if (typeof maxAgeSec === 'number') {
-    parts.push(`Max-Age=${maxAgeSec}`);
-  }
-  if (httpsMode) {
-    parts.push('Secure');
-  }
-  return parts.join('; ');
-}
-
-export function buildCsrfCookie(value, { maxAgeSec, httpsMode, crossOrigin }) {
-  const sameSite = httpsMode && crossOrigin ? 'SameSite=None' : 'SameSite=Lax';
-  const parts = [`futura_csrf=${encodeURIComponent(value)}`, 'Path=/', sameSite];
+  const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/', sameSite];
   if (typeof maxAgeSec === 'number') {
     parts.push(`Max-Age=${maxAgeSec}`);
   }

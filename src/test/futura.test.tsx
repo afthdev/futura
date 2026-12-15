@@ -330,7 +330,7 @@ describe('Futura wedding planner PWA', () => {
     }
   });
 
-  it('uses simplified icon-only header actions, embeds username into profile, and shows reload loading badges', async () => {
+  it('uses simplified icon-only header actions, embeds account name into profile, and shows reload loading badges', async () => {
     window.localStorage.setItem(
       'futura.wedding.plan.v1',
       JSON.stringify({
@@ -367,8 +367,97 @@ describe('Futura wedding planner PWA', () => {
 
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = typeof input === 'string' ? input : input.toString();
-      if (url.endsWith('/api/auth/session')) {
+      if (url.endsWith('/api/auth/get-session')) {
         return sessionPromise;
+      }
+      if (url.endsWith('/api/csrf')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ csrfToken: 'tok-1' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      if (url.endsWith('/api/plan')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ plan: null }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ ok: true, auth: { googleEnabled: true } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+    });
+
+    render(<App />);
+
+    // Reload loading badge appears while session is checking (no jarring "Log in" flash)
+    expect(screen.getByText(/Syncing your plan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Syncing\.\.\./i)).toBeInTheDocument();
+
+    // Menu and Settings buttons are icon-only (no visible text labels)
+    const menuBtn = screen.getByRole('button', { name: /Open planner menu/i });
+    const settingsBtn = screen.getByRole('button', { name: /Wedding settings/i });
+    expect(menuBtn.textContent?.trim()).toBe('');
+    expect(settingsBtn.textContent?.trim()).toBe('');
+
+    // Resolve authenticated session -> account name is embedded inside the profile button
+    resolveSession(
+      new Response(
+        JSON.stringify({
+          session: { id: 's1' },
+          user: { id: 'u1', name: 'Alfaliene', email: 'alfaliene@example.com' },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Syncing your plan/i)).not.toBeInTheDocument();
+    });
+
+    const profileBtn = screen.getByRole('button', { name: /Profile and account Alfaliene/i });
+    expect(profileBtn).toHaveTextContent('Alfaliene');
+    expect(profileBtn).toHaveTextContent('II');
+
+    // Clicking profile opens Settings directly on the Account tab with masked email
+    fireEvent.click(profileBtn);
+    expect(screen.getByText(/Synced Account \(Alfaliene · al\*\*\*@example\.com\)/i)).toBeInTheDocument();
+  });
+
+  it('supports switching to Create account tab, validating registration, and showing Google sign-in in AuthGate', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/api/auth/get-session')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(null), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      if (url.endsWith('/api/health')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, auth: { googleEnabled: true } }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        );
+      }
+      if (url.endsWith('/api/auth/sign-up/email')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              user: { id: 'u-new', name: 'Rina', email: 'rina@example.com' },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } }
+          )
+        );
       }
       if (url.endsWith('/api/plan')) {
         return Promise.resolve(
@@ -388,39 +477,38 @@ describe('Futura wedding planner PWA', () => {
 
     render(<App />);
 
-    // Reload loading badge appears while session is checking (no jarring "Log in" flash)
-    expect(screen.getByText(/Syncing your plan/i)).toBeInTheDocument();
-    expect(screen.getByText(/Syncing\.\.\./i)).toBeInTheDocument();
-
-    // Menu and Settings buttons are icon-only (no visible text labels)
-    const menuBtn = screen.getByRole('button', { name: /Open planner menu/i });
-    const settingsBtn = screen.getByRole('button', { name: /Wedding settings/i });
-    expect(menuBtn.textContent?.trim()).toBe('');
-    expect(settingsBtn.textContent?.trim()).toBe('');
-
-    // Resolve authenticated session -> username is embedded inside the profile button
-    resolveSession(
-      new Response(
-        JSON.stringify({
-          authenticated: true,
-          user: { id: 'u1', username: 'alfaliene' },
-          csrfToken: 'tok-1',
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } }
-      )
-    );
-
     await waitFor(() => {
-      expect(screen.queryByText(/Syncing your plan/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Log in/i })).toBeInTheDocument();
     });
 
-    const profileBtn = screen.getByRole('button', { name: /Profile and account alfaliene/i });
-    expect(profileBtn).toHaveTextContent('alfaliene');
-    expect(profileBtn).toHaveTextContent('II');
+    fireEvent.click(screen.getByRole('button', { name: /Log in/i }));
 
-    // Clicking profile opens Settings directly on the Account tab
-    fireEvent.click(profileBtn);
-    expect(screen.getByText(/Synced Account \(alfaliene\)/i)).toBeInTheDocument();
+    // Google OAuth button is available
+    expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeEnabled();
+
+    // Switch to Create account tab
+    fireEvent.click(screen.getByRole('tab', { name: /Create account/i }));
+
+    fireEvent.change(screen.getByLabelText(/Your name/i), { target: { value: 'Rina' } });
+    fireEvent.change(screen.getByLabelText(/^Email$/i), { target: { value: 'rina@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText(/Confirm password/i), { target: { value: 'short' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Create account$/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 8 characters/i);
+
+    // Fix password and confirm mismatch check -> then succeed
+    fireEvent.change(screen.getByLabelText(/^Password$/i), {
+      target: { value: 'StrongWeddingPass2031!' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm password/i), {
+      target: { value: 'StrongWeddingPass2031!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Create account$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Signed in as Rina/i)).toBeInTheDocument();
+    });
   });
 
   it('persists current tab and sub-tab across page reloads via URL hash and paginates Vendor Directory', async () => {

@@ -1,24 +1,7 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-
-export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-
-export function normalizeUsername(raw) {
-  return typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-}
-
-export function verifyPassword(user, password) {
-  if (!user || typeof password !== 'string') return false;
-  const candidate = scryptSync(password, user.salt, 64, { N: 16384, r: 8, p: 1 });
-  const expected = Buffer.from(user.hash, 'hex');
-  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
-}
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 
 export function generateRandomToken(byteLength = 32) {
   return randomBytes(byteLength).toString('hex');
-}
-
-export function hashToken(token) {
-  return createHash('sha256').update(token).digest('hex');
 }
 
 export function timingSafeEqualStrings(a, b) {

@@ -6,10 +6,15 @@ import {
 import type { WeddingPlanState } from '../types/wedding';
 import { validateImportedPlan } from '../utils/validation';
 
-const STORAGE_KEY = 'futura.wedding.plan.v1';
+const GUEST_STORAGE_KEY = 'futura.wedding.plan.v1';
 
-// TODO(security): Futura is a 100% client-side offline-first PWA with no backend or auth tokens;
-// localStorage stores only user-authored wedding planning data (never credentials or session tokens).
+// TODO(security): localStorage stores only user-authored wedding planning data
+// (never credentials or session tokens; authentication relies exclusively on HttpOnly cookies).
+
+function storageKeyForUser(userId?: string | null): string {
+  const cleanId = typeof userId === 'string' ? userId.trim() : '';
+  return cleanId ? `${GUEST_STORAGE_KEY}.user.${cleanId}` : GUEST_STORAGE_KEY;
+}
 
 export function createEmptyWeddingState(): WeddingPlanState {
   return {
@@ -30,9 +35,9 @@ export function createEmptyWeddingState(): WeddingPlanState {
   };
 }
 
-export function loadWeddingPlan(): WeddingPlanState {
+export function loadWeddingPlan(userId?: string | null): WeddingPlanState {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKeyForUser(userId));
     if (!raw) return createEmptyWeddingState();
     const parsed: unknown = JSON.parse(raw);
     const validated = validateImportedPlan(parsed);
@@ -42,17 +47,36 @@ export function loadWeddingPlan(): WeddingPlanState {
   }
 }
 
-export function saveWeddingPlan(state: WeddingPlanState): void {
+export function loadGuestWeddingPlan(): WeddingPlanState | null {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const raw = window.localStorage.getItem(GUEST_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return validateImportedPlan(parsed);
+  } catch {
+    return null;
+  }
+}
+
+export function saveWeddingPlan(state: WeddingPlanState, userId?: string | null): void {
+  try {
+    window.localStorage.setItem(storageKeyForUser(userId), JSON.stringify(state));
   } catch {
     // Ignore storage quota errors gracefully in private browsing modes.
   }
 }
 
-export function clearWeddingPlan(): void {
+export function clearWeddingPlan(userId?: string | null): void {
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(storageKeyForUser(userId));
+  } catch {
+    // Ignore storage access errors gracefully.
+  }
+}
+
+export function clearGuestWeddingPlan(): void {
+  try {
+    window.localStorage.removeItem(GUEST_STORAGE_KEY);
   } catch {
     // Ignore storage access errors gracefully.
   }

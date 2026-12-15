@@ -9,6 +9,7 @@ import {
   SKIN_TONES,
 } from '../data/presets';
 import type { CurrencyCode, WeddingPlanState, WeddingProfile } from '../types/wedding';
+import { maskEmail } from '../utils/formatters';
 import {
   isValidIsoDate,
   isValidTime24,
@@ -532,12 +533,14 @@ export function SettingsModal({
         <>
           <div className="field" style={{ borderBottom: '1px solid #f0e4de', paddingBottom: 14 }}>
             <span className="field-label">
-              {authUser ? `Synced Account (${authUser.username})` : 'Account & Cloud Sync'}
+              {authUser
+                ? `Synced Account (${authUser.name} · ${maskEmail(authUser.email)})`
+                : 'Account & Cloud Sync'}
             </span>
             <p className="field-hint" style={{ margin: 0 }}>
               {authUser
-                ? 'Changes sync automatically to your Futura backend.'
-                : 'Sign in to sync your wedding plan across devices.'}
+                ? 'Changes sync automatically to your Futura account.'
+                : 'Sign in or create an account to sync your wedding plan across devices.'}
             </p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
               {authUser ? (
