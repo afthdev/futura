@@ -524,9 +524,15 @@ describe('Futura wedding planner PWA', () => {
       'Photo & video deliverables contract',
       'Wedding organizer rundown sign-off',
     ];
+    // Progress bar tiles match exact number of checkboxes (4 items -> 4 segments)
+    const bundleProgress = screen.getByRole('progressbar', {
+      name: /Signed Vendor Contracts & Receipts completion/i,
+    });
+    expect(bundleProgress.querySelectorAll('.pixel-progress-seg').length).toBe(4);
     for (const label of docChecks) {
       fireEvent.click(screen.getByRole('button', { name: `Check "${label}"` }));
     }
+    expect(bundleProgress.querySelectorAll('.pixel-progress-seg.filled').length).toBe(4);
     expect(screen.getByText(/Complete ✓/i)).toBeInTheDocument();
 
     // Switch back to Tasks tab and filter by Documents category & PIC -> parent task is marked done!

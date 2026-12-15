@@ -413,12 +413,12 @@ button {
 
 @media (min-width: 860px) {
   .app-shell {
-    padding: 24px 24px 138px;
+    padding: 14px 20px 118px;
   }
 
   .app-container {
     max-width: 860px;
-    gap: 24px;
+    gap: 16px;
   }
 }
 
@@ -489,18 +489,18 @@ button {
 }
 
 .hero-inner {
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 8px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 4px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   position: relative;
   z-index: 2;
 }
 
 @media (min-width: 860px) {
   .hero-inner {
-    padding: 24px 30px 10px;
-    gap: 14px;
+    padding: 16px 24px 6px;
+    gap: 8px;
   }
 }
 
@@ -660,10 +660,10 @@ button {
 .hero-heading {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.85rem, 6.2vw, 2.5rem);
+  font-size: clamp(1.45rem, 4.6vw, 1.9rem);
   font-weight: 400;
   letter-spacing: -0.015em;
-  line-height: 1.08;
+  line-height: 1.06;
   color: #fffaf7;
 }
 
@@ -671,18 +671,18 @@ button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .hero-couple-col {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .hero-kicker {
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: rgba(255, 232, 224, 0.8);
 }
@@ -690,9 +690,9 @@ button {
 .hero-couple-names {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(1.32rem, 4.5vw, 1.85rem);
+  font-size: clamp(1.18rem, 3.8vw, 1.54rem);
   font-weight: 400;
-  line-height: 1.18;
+  line-height: 1.16;
   color: #ffffff;
   overflow-wrap: break-word;
 }
@@ -701,10 +701,10 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  margin-top: 2px;
+  gap: 4px 8px;
+  margin-top: 1px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: rgba(255, 236, 230, 0.88);
 }
 
@@ -712,22 +712,22 @@ button {
   padding-left: 14px;
   border-left: 1px solid rgba(255, 236, 230, 0.28);
   text-align: center;
-  min-width: 84px;
+  min-width: 78px;
   flex-shrink: 0;
 }
 
 .countdown-number {
   font-family: var(--font-serif);
-  font-size: clamp(1.7rem, 5.2vw, 2.3rem);
+  font-size: clamp(1.45rem, 4.4vw, 1.95rem);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: #ffffff;
 }
 
 .countdown-label {
-  margin-top: 5px;
+  margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   letter-spacing: 0.03em;
   color: rgba(255, 234, 227, 0.86);
 }
@@ -735,7 +735,7 @@ button {
 /* Animated pixel scene container */
 .pixel-scene-wrap {
   width: 100%;
-  margin-top: 4px;
+  margin-top: 2px;
   line-height: 0;
   position: relative;
   user-select: none;
@@ -750,9 +750,10 @@ button {
   width: 100%;
   height: auto;
   display: block;
-  aspect-ratio: 220 / 76;
-  min-height: 146px;
-  max-height: 264px;
+  aspect-ratio: 220 / 64;
+  min-height: 116px;
+  max-height: 186px;
+  image-rendering: pixelated;
 }
 
 .pixel-scene-compact .pixel-scene-stage {
@@ -760,8 +761,8 @@ button {
 }
 
 .pixel-scene-compact .pixel-scene-svg {
-  min-height: 112px;
-  max-height: 158px;
+  min-height: 92px;
+  max-height: 132px;
 }
 
 /* Interactive romantic studio emote bar */
@@ -770,8 +771,8 @@ button {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 12px 11px;
+  gap: 5px;
+  padding: 6px 10px 8px;
   background: rgba(20, 10, 18, 0.28);
   border-top: 1px solid rgba(255, 244, 238, 0.16);
   line-height: 1;
@@ -780,17 +781,17 @@ button {
 .pixel-emote-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 28px;
-  padding: 4px 10px;
+  gap: 4px;
+  min-height: 24px;
+  padding: 3px 9px;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 244, 238, 0.3);
+  border: 1.5px solid rgba(255, 244, 238, 0.28);
   background: rgba(24, 10, 18, 0.34);
   color: #fff8f4;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
 }
 
@@ -851,24 +852,24 @@ button {
    ========================================================= */
 .page-content {
   width: 100%;
-  padding: 0 16px;
+  padding: 0 14px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 @media (min-width: 860px) {
   .page-content {
     padding: 0;
-    gap: 24px;
+    gap: 16px;
   }
 }
 
-/* Mobile-first stacked rows; synced balanced laptop/desktop layout */
+/* Mobile-first stacked rows; synced balanced compact laptop/desktop layout */
 .home-top-row {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   width: 100%;
 }
 
@@ -886,25 +887,25 @@ button {
   .home-top-row {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 22px;
+    gap: 16px;
     align-items: stretch;
   }
 
   .home-stat-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
 
   .home-directory-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 10px;
   }
 }
 
 .section-block {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
   min-width: 0;
 }
 
@@ -912,14 +913,14 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .section-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.28rem;
+  font-size: 1.14rem;
   font-weight: 400;
   color: var(--ink-primary);
   letter-spacing: -0.01em;
@@ -962,10 +963,10 @@ button {
   width: 100%;
   border: none;
   background: transparent;
-  padding: 14px 15px;
+  padding: 10px 13px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   text-align: left;
   min-width: 0;
   transition: background-color 0.14s ease;
@@ -980,9 +981,9 @@ button {
 }
 
 .row-icon-box {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1043,7 +1044,7 @@ button {
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
   align-items: stretch;
 }
 
@@ -1051,7 +1052,7 @@ button {
   width: 100%;
   min-width: 0;
   text-align: left;
-  padding: 14px;
+  padding: 11px 13px;
   background: var(--bg-surface);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-card);
@@ -1059,7 +1060,7 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
@@ -1613,13 +1614,16 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 .pixel-checkbox {
   width: 24px;
   height: 24px;
+  padding: 0;
+  margin: 0;
   border-radius: 6px;
   border: 2px solid var(--border-pixel);
   background: #ffffff;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   flex-shrink: 0;
-  margin-top: 1px;
   color: #ffffff;
   transition: all 0.14s ease;
 }
@@ -1945,6 +1949,7 @@ input[type='time'].field-input::-webkit-date-and-time-value {
   width: 48px;
   height: 42px;
   display: block;
+  image-rendering: pixelated;
   filter: drop-shadow(0 2px 3px rgba(24, 8, 16, 0.42));
   transition: transform 0.14s ease;
 }
@@ -2580,6 +2585,7 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 
 .pixel-thumb-svg {
   display: block;
+  image-rendering: pixelated;
 }
 
 .pixel-option-label {
@@ -2704,16 +2710,16 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 .directory-tile {
   width: 100%;
   min-width: 0;
-  min-height: 62px;
+  min-height: 50px;
   text-align: left;
-  padding: 11px 12px;
-  border-radius: 14px;
+  padding: 9px 11px;
+  border-radius: 12px;
   border: 1.5px solid var(--border-subtle);
   background: var(--bg-surface);
   box-shadow: var(--shadow-card);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
@@ -3475,9 +3481,12 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 }
 
 .doc-checkbox {
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0;
+  margin: 0;
+  align-self: center;
 }
 
 .doc-sub-title {

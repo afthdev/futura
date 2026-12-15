@@ -574,7 +574,8 @@ export function ChecklistView({
                 const subDone = subs.filter((s) => s.done).length;
                 const subTotal = subs.length;
                 const pct = subTotal > 0 ? Math.round((subDone / subTotal) * 100) : bundle.done ? 100 : 0;
-                const segs = Math.round((pct / 100) * 10);
+                const tileCount = Math.max(1, subTotal);
+                const filledTiles = subTotal > 0 ? subDone : bundle.done ? 1 : 0;
 
                 return (
                   <section key={bundle.id} className="pixel-card doc-bundle-card">
@@ -609,10 +610,10 @@ export function ChecklistView({
                       aria-valuemax={100}
                       aria-label={`${bundle.title} completion`}
                     >
-                      {Array.from({ length: 10 }).map((_, idx) => (
+                      {Array.from({ length: tileCount }).map((_, idx) => (
                         <span
                           key={idx}
-                          className={`pixel-progress-seg ${idx < segs ? 'filled' : ''}`}
+                          className={`pixel-progress-seg ${idx < filledTiles ? 'filled' : ''}`}
                         />
                       ))}
                     </div>

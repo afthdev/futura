@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import type { AppTab, CoupleAppearance, SceneTheme } from '../types/wedding';
 import { PixelCompanionGroup } from './PixelCompanions';
-import { SmoothWeddingCharacter } from './PixelCoupleSprites';
+import { Pixel8BitCharacter } from './PixelCoupleSprites';
 import {
   PixelBudgetIcon,
   PixelCalendarIcon,
@@ -42,15 +42,15 @@ function PixelCoupleWalker({
   const s1 = SKIN_COLORS[appearance.partner1Skin ?? 'warm'] ?? SKIN_COLORS.warm;
   const s2 = SKIN_COLORS[appearance.partner2Skin ?? 'warm'] ?? SKIN_COLORS.warm;
 
-  const bob = walking && stepFrame === 1 ? -1.1 : 0;
+  const bob = walking && stepFrame === 1 ? -1 : 0;
   const companion = appearance.companion ?? 'none';
   const hasCompanion = companion !== 'none';
-  const coupleOffsetX = hasCompanion ? 15 : 0;
+  const coupleOffsetX = hasCompanion ? 12 : 0;
 
   return (
     <svg
-      viewBox={hasCompanion ? '0 0 49 30' : '0 0 34 30'}
-      shapeRendering="geometricPrecision"
+      viewBox={hasCompanion ? '0 0 38 25' : '0 0 26 25'}
+      shapeRendering="crispEdges"
       className={`nav-couple-svg ${hasCompanion ? 'has-companion' : ''} ${facing === 'left' ? 'facing-left' : ''}`}
       role="img"
       aria-label={
@@ -61,45 +61,44 @@ function PixelCoupleWalker({
     >
       {/* Companion trailing happily behind the walking couple */}
       {hasCompanion && (
-        <g transform="translate(0, 2) scale(1.1)">
-          <PixelCompanionGroup
-            companion={companion}
-            x={0}
-            y={companion === 'eagle' ? 6 : 12}
-            stepFrame={stepFrame}
-            walking={walking}
-          />
-        </g>
+        <PixelCompanionGroup
+          companion={companion}
+          x={0}
+          y={companion === 'eagle' ? 6 : 12}
+          stepFrame={stepFrame}
+          walking={walking}
+        />
       )}
 
       <g transform={`translate(${coupleOffsetX}, 0)`}>
         {/* Shared soft ground shadow */}
-        <ellipse cx="17" cy="28.3" rx="13.5" ry="1.3" fill="#1E0B15" opacity="0.35" />
+        <rect x="2" y="23" width="22" height="1" fill="#1E0B15" opacity="0.38" />
 
-        {/* Tiny dust puffs while walking */}
+        {/* Tiny 8-bit dust puffs while walking */}
         {walking && (
           <g fill="#F8DFD6" opacity={stepFrame === 0 ? '0.68' : '0.45'}>
-            <circle cx={stepFrame === 0 ? 1.5 : 2.5} cy="26.5" r="0.9" />
-            <circle cx={stepFrame === 0 ? 3.2 : 1.8} cy="27.4" r="0.7" />
+            <rect x={stepFrame === 0 ? 0 : 1} y="21" width="1" height="1" />
+            <rect x={stepFrame === 0 ? 1 : 0} y="22" width="1" height="1" />
           </g>
         )}
 
-        {/* Subtle floating heart when arrived */}
+        {/* Subtle 8-bit floating heart when arrived */}
         {!walking && (
-          <g transform="translate(14.5, 0.4)">
+          <g transform="translate(10, 0)">
             <g className="nav-couple-heart">
-              <path
-                d="M2.5,4.2 C2.5,4.2 0.3,2.8 0.3,1.4 C0.3,0.7 0.9,0.2 1.6,0.2 C2.1,0.2 2.4,0.5 2.5,0.8 C2.6,0.5 2.9,0.2 3.4,0.2 C4.1,0.2 4.7,0.7 4.7,1.4 C4.7,2.8 2.5,4.2 2.5,4.2 Z"
-                fill="#FFD1DC"
-              />
+              <rect x="1" y="0" width="1" height="1" fill="#FFD1DC" />
+              <rect x="3" y="0" width="1" height="1" fill="#FFD1DC" />
+              <rect x="0" y="1" width="5" height="1" fill="#FFD1DC" />
+              <rect x="1" y="2" width="3" height="1" fill="#FFD1DC" />
+              <rect x="2" y="3" width="1" height="1" fill="#FFD1DC" />
             </g>
           </g>
         )}
 
-        <g transform={`translate(0, ${3.2 + bob})`}>
-          {/* Smooth Partner 1 */}
-          <g transform="translate(1.2, 0)">
-            <SmoothWeddingCharacter
+        <g transform={`translate(0, ${3 + bob})`}>
+          {/* 8-bit Partner 1 */}
+          <g transform="translate(1, 0)">
+            <Pixel8BitCharacter
               hair={appearance.partner1Hair}
               hairStyle={appearance.partner1HairStyle ?? 'textured'}
               skin={appearance.partner1Skin ?? 'warm'}
@@ -112,9 +111,9 @@ function PixelCoupleWalker({
             />
           </g>
 
-          {/* Smooth Partner 2 */}
-          <g transform="translate(16.8, 0)">
-            <SmoothWeddingCharacter
+          {/* 8-bit Partner 2 */}
+          <g transform="translate(13, 0)">
+            <Pixel8BitCharacter
               hair={appearance.partner2Hair}
               hairStyle={appearance.partner2HairStyle ?? 'long-flow'}
               skin={appearance.partner2Skin ?? 'warm'}
@@ -127,10 +126,10 @@ function PixelCoupleWalker({
             />
           </g>
 
-          {/* Clasped hands + tiny gold ring glint */}
-          <circle cx="16.2" cy={walking ? 12.6 : 14.2} r="1.0" fill={s1.base} />
-          <circle cx="17.8" cy={walking ? 12.6 : 14.2} r="1.0" fill={s2.base} />
-          <circle cx="17.0" cy={walking ? 12.1 : 13.7} r="0.55" fill="#FFE27A" />
+          {/* Clasped 8-bit hands + tiny gold ring */}
+          <rect x="12" y={walking ? 10 : 11} width="1" height="1" fill={s1.base} />
+          <rect x="13" y={walking ? 10 : 11} width="1" height="1" fill={s2.base} />
+          <rect x="12" y={walking ? 9 : 10} width="1" height="1" fill="#FFE27A" />
         </g>
       </g>
     </svg>
