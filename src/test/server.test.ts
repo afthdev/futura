@@ -113,6 +113,11 @@ describe('Futura multi-user Vercel-ready backend (Better Auth + Postgres/memory 
     const authOk = await fetch(`${baseUrl}/api/auth/ok`);
     expect(authOk.status).toBe(200);
 
+    // Also verify Vercel rewrite subpath restoration (/api/auth?__authPath=ok)
+    const authOkRewritten = await fetch(`${baseUrl}/api/auth?__authPath=ok`);
+    expect(authOkRewritten.status).toBe(200);
+    expect(await authOkRewritten.json()).toEqual({ ok: true });
+
     // Unauthenticated plan blocked
     const unauthPlan = await fetch(`${baseUrl}/api/plan`);
     expect(unauthPlan.status).toBe(401);

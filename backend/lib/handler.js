@@ -135,6 +135,19 @@ export function createHandler({
               'PostgreSQL database is not configured on the backend. Connect Neon Postgres (DATABASE_URL) and run migrations.',
           });
         }
+
+        // Restore original /api/auth/<subpath> when invoked via Vercel rewrite (/api/auth?__authPath=...)
+        const parsedUrl = new URL(req.url ?? '/', 'http://127.0.0.1');
+        if (parsedUrl.pathname === '/api/auth' && parsedUrl.searchParams.has('__authPath')) {
+          const subpath = parsedUrl.searchParams
+            .getAll('__authPath')
+            .join('/')
+            .replace(/^\/+/, '');
+          parsedUrl.searchParams.delete('__authPath');
+          const qs = parsedUrl.searchParams.toString();
+          req.url = `/api/auth/${subpath}${qs ? `?${qs}` : ''}`;
+        }
+
         await authNodeHandler(req, res);
         return;
       }
