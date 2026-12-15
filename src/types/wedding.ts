@@ -126,6 +126,18 @@ export type VendorCategory =
   | 'planner'
   | 'other';
 
+export interface VendorDirectoryEntry {
+  id: string;
+  name: string;
+  category: VendorCategory;
+  region: string;
+  services?: string;
+  contact?: string;
+  instagram?: string;
+  website?: string;
+  address?: string;
+}
+
 export interface VendorItem {
   id: string;
   name: string;
@@ -285,6 +297,7 @@ export interface WeddingPlanState {
   chatConfig?: ChatTemplateConfig;
   honeymoon?: HoneymoonPlan;
   moodboard?: MoodboardItem[];
+  vendorDirectory?: VendorDirectoryEntry[];
 }
 
 export type AppTab =

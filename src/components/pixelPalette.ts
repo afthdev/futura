@@ -1,15 +1,15 @@
 import type { HairTone, OutfitStyle, SkinTone } from '../types/wedding';
 
-export const HAIR_COLORS: Record<HairTone, { base: string; shade: string }> = {
-  ebony: { base: '#241C24', shade: '#161117' },
-  espresso: { base: '#4C3026', shade: '#331E18' },
-  chestnut: { base: '#965F3E', shade: '#6E4228' },
-  auburn: { base: '#8F3A2B', shade: '#64241A' },
-  honey: { base: '#D4A55B', shade: '#AC7E3B' },
-  platinum: { base: '#EFEAE0', shade: '#C7C0B3' },
-  silver: { base: '#C5C0C9', shade: '#95909B' },
-  'rose-gold': { base: '#D9939B', shade: '#AD6A73' },
-  midnight: { base: '#1F2942', shade: '#131A2D' },
+export const HAIR_COLORS: Record<HairTone, { base: string; shade: string; highlight: string }> = {
+  ebony: { base: '#2B222E', shade: '#18111B', highlight: '#4E4154' },
+  espresso: { base: '#5A382B', shade: '#382018', highlight: '#845744' },
+  chestnut: { base: '#A66942', shade: '#734426', highlight: '#D19366' },
+  auburn: { base: '#A6422E', shade: '#6E261A', highlight: '#D66C4F' },
+  honey: { base: '#DEB05E', shade: '#AD8036', highlight: '#F8D88E' },
+  platinum: { base: '#EFEAE0', shade: '#C4BCB0', highlight: '#FFFDF9' },
+  silver: { base: '#C7C1CC', shade: '#928C9A', highlight: '#EAE6EF' },
+  'rose-gold': { base: '#DF959F', shade: '#AE6671', highlight: '#F9C4CB' },
+  midnight: { base: '#243254', shade: '#141D35', highlight: '#455A8A' },
 };
 
 export const SKIN_COLORS: Record<SkinTone, { base: string; shade: string; blush: string }> = {

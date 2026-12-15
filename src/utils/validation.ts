@@ -467,6 +467,36 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
         .filter((item) => item.title.length > 0 || Boolean(item.imageDataUrl))
     : [];
 
+  const vendorDirectory = Array.isArray(obj.vendorDirectory)
+    ? obj.vendorDirectory
+        .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+        .slice(0, 300)
+        .map((item, idx) => ({
+          id: sanitizeText(String(item.id ?? `dir-${idx}`), 40) || `dir-${idx}`,
+          name: sanitizeText(String(item.name ?? ''), 70),
+          category: ([
+            'photography',
+            'venue',
+            'catering',
+            'attire',
+            'florist',
+            'music',
+            'makeup',
+            'planner',
+            'other',
+          ].includes(String(item.category))
+            ? String(item.category)
+            : 'other') as WeddingPlanState['vendors'][number]['category'],
+          region: sanitizeText(String(item.region ?? 'General'), 48) || 'General',
+          services: item.services ? sanitizeText(String(item.services), 240) : undefined,
+          contact: item.contact ? sanitizeText(String(item.contact), 80) : undefined,
+          instagram: item.instagram ? sanitizeText(String(item.instagram), 80) : undefined,
+          website: sanitizeHttpUrl(item.website) || undefined,
+          address: item.address ? sanitizeText(String(item.address), 160) : undefined,
+        }))
+        .filter((item) => item.name.length > 0)
+    : [];
+
   return {
     version: 1,
     onboarded: obj.onboarded,
@@ -509,5 +539,6 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
     chatConfig,
     honeymoon,
     moodboard,
+    vendorDirectory,
   };
 }

@@ -89,8 +89,8 @@ const MENU_ENTRIES: MenuEntry[] = [
   },
   {
     id: 'directory',
-    label: 'Vendor List (600+)',
-    caption: 'Reference directory across Indonesia',
+    label: 'My Vendor Directory',
+    caption: 'Build & manage your own vendor list',
     group: 'Vendors & Guests',
     dest: { tab: 'vendors', subTab: 'directory' },
   },

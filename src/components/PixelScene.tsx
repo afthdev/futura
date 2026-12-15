@@ -274,15 +274,17 @@ function RomanticCouple({
   const o2 = OUTFIT_COLORS[appearance.partner2Outfit] ?? OUTFIT_COLORS['pearl-gown'];
   const s2 = SKIN_COLORS[appearance.partner2Skin ?? 'warm'] ?? SKIN_COLORS.warm;
 
+  const outline = '#26141F';
   const beat = Math.floor(tick / 3) % 2;
+  const isBlink = moment !== 'blush' && tick % 28 === 0;
   const danceSwayX = moment === 'dance' ? (tick % 8 < 4 ? -2 : 2) : 0;
   const danceBobY = moment === 'dance' && tick % 4 < 2 ? -1 : 0;
-  const breatheY = moment === 'gaze' && tick % 10 < 5 ? 0 : 0;
+  const breatheY = moment === 'gaze' && tick % 12 < 6 ? 0 : 0;
 
   const isClose = moment === 'blush' || moment === 'dance';
-  const boyX = (isClose ? 69 : 67) + danceSwayX;
-  const girlX = (isClose ? 79 : 81) + danceSwayX;
-  const baseY = 33;
+  const boyX = (isClose ? 66 : 64) + danceSwayX;
+  const girlX = (isClose ? 80 : 82) + danceSwayX;
+  const baseY = 29;
 
   const boyShiftY = moment === 'pet' ? 1 : danceBobY + breatheY;
   const girlShiftY = moment === 'pet' ? 1 : danceBobY + breatheY;
@@ -290,184 +292,279 @@ function RomanticCouple({
 
   return (
     <g>
-      {/* Shared warm ground shadow */}
-      <rect x={boyX - 1} y={baseY + 18} width={girlX - boyX + 12} height="1" fill="#2A1622" opacity="0.3" />
+      {/* Shared warm Stardew-style oval ground shadow */}
+      <rect x={boyX + 1} y={baseY + 23} width={girlX - boyX + 13} height="2" fill="#2A1622" opacity="0.28" />
+      <rect x={boyX + 3} y={baseY + 24} width={girlX - boyX + 9} height="1" fill="#2A1622" opacity="0.2" />
 
-      {/* === PARTNER 1 (LEFT) === */}
+      {/* === PARTNER 1 — STARDEW VALLEY STYLE GROOM (14x24) === */}
       <g transform={`translate(${boyX}, ${baseY + boyShiftY})`}>
-        {/* Hair */}
-        <rect x="2" y="0" width="6" height="2" fill={h1.base} />
-        <rect x="1" y="1" width="8" height="2" fill={h1.base} />
-        <rect x="1" y="2" width="1" height="2" fill={h1.shade} />
-        <rect x="8" y="2" width="1" height="2" fill={h1.shade} />
-        {/* Face */}
-        <rect x="2" y="2" width="6" height="5" fill={s1.base} />
-        <rect x="2" y="6" width="6" height="1" fill={s1.shade} />
-        {/* Expressive eyes & rosy cheeks */}
-        {moment === 'blush' ? (
+        {/* Hair dark silhouette outline */}
+        <rect x="3" y="0" width="8" height="1" fill={outline} />
+        <rect x="2" y="1" width="10" height="1" fill={outline} />
+        <rect x="1" y="2" width="12" height="5" fill={outline} />
+        <rect x="2" y="7" width="10" height="3" fill={outline} />
+
+        {/* Layered 3-tone Stardew spiky-soft hair */}
+        <rect x="3" y="1" width="8" height="4" fill={h1.base} />
+        <rect x="2" y="2" width="10" height="3" fill={h1.base} />
+        {/* Glossy Stardew hair crown highlight */}
+        <rect x="4" y="2" width="3" height="1" fill={h1.highlight} />
+        <rect x="8" y="2" width="2" height="1" fill={h1.highlight} />
+        {/* Hair fringe & side shading */}
+        <rect x="2" y="4" width="2" height="2" fill={h1.shade} />
+        <rect x="10" y="4" width="2" height="2" fill={h1.shade} />
+        <rect x="5" y="4" width="2" height="1" fill={h1.shade} />
+
+        {/* Stardew pixel ears */}
+        <rect x="1" y="6" width="1" height="2" fill={outline} />
+        <rect x="2" y="6" width="1" height="2" fill={s1.shade} />
+        <rect x="12" y="6" width="1" height="2" fill={outline} />
+        <rect x="11" y="6" width="1" height="2" fill={s1.shade} />
+
+        {/* Face with Stardew hairline & chin shade */}
+        <rect x="3" y="5" width="8" height="5" fill={s1.base} />
+        <rect x="3" y="5" width="8" height="1" fill={s1.shade} opacity="0.65" />
+        <rect x="4" y="9" width="6" height="1" fill={s1.shade} />
+        <rect x="4" y="10" width="6" height="1" fill={outline} />
+
+        {/* Expressive 2px-tall Stardew eyes with white sclera & cheeks */}
+        {moment === 'blush' || isBlink ? (
           <>
-            {/* Happy closed-eye smile */}
-            <rect x="4" y="4" width="2" height="1" fill="#231922" />
-            <rect x="7" y="4" width="1" height="1" fill="#231922" />
-            <rect x="3" y="5" width="2" height="1" fill="#F07B8B" />
-            <rect x="6" y="5" width="2" height="1" fill="#F07B8B" />
+            <rect x="4" y="7" width="2" height="1" fill={outline} />
+            <rect x="8" y="7" width="2" height="1" fill={outline} />
+            <rect x="3" y="8" width="2" height="1" fill="#F27C8E" />
+            <rect x="9" y="8" width="2" height="1" fill="#F27C8E" />
           </>
         ) : (
           <>
-            <rect x="4" y="4" width="1" height="1" fill="#231922" />
-            <rect x="7" y="4" width="1" height="1" fill="#231922" />
-            <rect x="3" y="5" width="1" height="1" fill={extraBlush ? '#EF808E' : s1.blush} />
-            <rect x="7" y="5" width="1" height="1" fill={extraBlush ? '#EF808E' : s1.blush} />
+            {/* Left eye (white sclera outer + 1x2 dark iris inner) */}
+            <rect x="4" y="6" width="1" height="2" fill="#FFFDF9" />
+            <rect x="5" y="6" width="1" height="2" fill={outline} />
+            {/* Right eye */}
+            <rect x="9" y="6" width="1" height="2" fill="#FFFDF9" />
+            <rect x="8" y="6" width="1" height="2" fill={outline} />
+            {/* Rosy Stardew cheeks */}
+            <rect x="3" y="8" width="1" height="1" fill={extraBlush ? '#F27C8E' : s1.blush} />
+            <rect x="10" y="8" width="1" height="1" fill={extraBlush ? '#F27C8E' : s1.blush} />
           </>
         )}
-        {/* Suit / Beskap */}
-        <rect x="2" y="7" width="6" height="6" fill={o1.primary} />
-        <rect x="4" y="7" width="2" height="3" fill={o1.accent} />
-        <rect x="4" y="8" width="2" height="1" fill={o1.secondary} />
-        <rect x="6" y="9" width="1" height="1" fill="#E68B8E" />
 
-        {/* Outer left arm */}
+        {/* Suit / Beskap torso with Stardew dark outline & layered lapels */}
+        <rect x="2" y="11" width="10" height="7" fill={outline} />
+        <rect x="3" y="11" width="8" height="6" fill={o1.primary} />
+        {/* Crisp shirt V + tie / beskap accent */}
+        <rect x="5" y="11" width="4" height="3" fill={o1.accent} />
+        <rect x="6" y="11" width="2" height="4" fill={o1.secondary} />
+        <rect x="6" y="11" width="2" height="1" fill={o1.accent} />
+        {/* Jacket lapel highlight & pocket square */}
+        <rect x="3" y="12" width="1" height="4" fill={o1.secondary} />
+        <rect x="10" y="12" width="1" height="4" fill={o1.secondary} />
+        <rect x="8" y="13" width="1" height="1" fill="#F28E9A" />
+
+        {/* Outer left arm (outlined) */}
         {moment === 'lantern' ? (
           <>
-            {/* Raising glowing pixel sparkler */}
-            <rect x="0" y="4" width="2" height="4" fill={o1.primary} />
-            <rect x="0" y="3" width="2" height="1" fill={s1.base} />
-            <rect x="0" y="0" width="1" height="3" fill="#B59B82" />
-            <rect x="-1" y="-2" width="3" height="3" fill={beat === 0 ? '#FFF3B8' : '#FFD46B'} />
+            <rect x="0" y="6" width="3" height="6" fill={outline} />
+            <rect x="1" y="7" width="1" height="4" fill={o1.primary} />
+            <rect x="1" y="6" width="1" height="1" fill={s1.base} />
+            <rect x="1" y="3" width="1" height="3" fill="#B59B82" />
+            <rect x="0" y="0" width="3" height="3" fill={beat === 0 ? '#FFF3B8' : '#FFD46B'} />
           </>
         ) : (
           <>
-            <rect x="1" y="8" width="1" height="4" fill={o1.secondary} />
-            <rect x="1" y="12" width="1" height="1" fill={s1.base} />
+            <rect x="1" y="11" width="2" height="6" fill={outline} />
+            <rect x="1" y="12" width="2" height="3" fill={o1.secondary} />
+            <rect x="1" y="15" width="2" height="1" fill={s1.base} />
           </>
         )}
 
-        {/* Inner right arm (holding hands / offering rose / dancing) */}
+        {/* Inner right arm (reaching to hold hands or offer rose) */}
         {moment === 'vow' ? (
           <>
-            <rect x="8" y="8" width="3" height="2" fill={o1.primary} />
-            <rect x="11" y="8" width="1" height="2" fill={s1.base} />
-            {/* Tiny pixel red rose */}
-            <rect x="11" y="6" width="2" height="2" fill="#E04E66" />
-            <rect x="11" y="8" width="1" height="2" fill="#5D8C58" />
+            <rect x="11" y="12" width="4" height="3" fill={outline} />
+            <rect x="11" y="13" width="3" height="1" fill={o1.primary} />
+            <rect x="14" y="13" width="1" height="1" fill={s1.base} />
+            {/* Pixel red rose */}
+            <rect x="14" y="10" width="2" height="2" fill="#E04E66" />
+            <rect x="14" y="12" width="1" height="2" fill="#5D8C58" />
           </>
         ) : (
-          <rect x="8" y={moment === 'dance' ? 8 : 9} width="3" height="2" fill={o1.primary} />
+          <>
+            <rect x="11" y={moment === 'dance' ? 11 : 12} width="3" height="3" fill={outline} />
+            <rect x="11" y={moment === 'dance' ? 12 : 13} width="3" height="1" fill={o1.primary} />
+          </>
         )}
 
-        {/* Legs */}
+        {/* Outlined trousers & shoes */}
         {moment === 'dance' && beat === 1 ? (
           <>
-            <rect x="1" y="13" width="2" height="4" fill={o1.secondary} />
-            <rect x="7" y="13" width="2" height="4" fill={o1.secondary} />
-            <rect x="3" y="13" width="4" height="2" fill={o1.primary} />
-            <rect x="0" y="17" width="3" height="1" fill={o1.shoes} />
-            <rect x="7" y="17" width="3" height="1" fill={o1.shoes} />
+            <rect x="1" y="18" width="4" height="5" fill={outline} />
+            <rect x="9" y="18" width="4" height="5" fill={outline} />
+            <rect x="2" y="18" width="2" height="3" fill={o1.secondary} />
+            <rect x="10" y="18" width="2" height="3" fill={o1.secondary} />
+            <rect x="5" y="18" width="4" height="2" fill={o1.primary} />
+            <rect x="1" y="21" width="3" height="2" fill={o1.shoes} />
+            <rect x="10" y="21" width="3" height="2" fill={o1.shoes} />
           </>
         ) : (
           <>
-            <rect x="2" y="13" width="2" height="4" fill={o1.secondary} />
-            <rect x="6" y="13" width="2" height="4" fill={o1.secondary} />
-            <rect x="4" y="13" width="2" height="2" fill={o1.primary} />
-            <rect x="1" y="17" width="3" height="1" fill={o1.shoes} />
-            <rect x="6" y="17" width="3" height="1" fill={o1.shoes} />
+            <rect x="2" y="18" width="10" height="5" fill={outline} />
+            <rect x="3" y="18" width="3" height="3" fill={o1.secondary} />
+            <rect x="8" y="18" width="3" height="3" fill={o1.secondary} />
+            <rect x="6" y="18" width="2" height="1" fill={o1.primary} />
+            <rect x="3" y="21" width="3" height="2" fill={o1.shoes} />
+            <rect x="8" y="21" width="3" height="2" fill={o1.shoes} />
           </>
         )}
       </g>
 
-      {/* === PARTNER 2 (RIGHT) === */}
+      {/* === PARTNER 2 — STARDEW VALLEY STYLE BRIDE (14x24) === */}
       <g transform={`translate(${girlX}, ${baseY + girlShiftY})`}>
-        {/* Flowing veil */}
-        <rect x="0" y="2" width="2" height="11" fill={o2.accent} opacity="0.86" />
-        <rect x="8" y="2" width="2" height="11" fill={o2.accent} opacity="0.86" />
-        {/* Hair & tiny pearl tiara */}
-        <rect x="2" y="0" width="6" height="2" fill={h2.base} />
-        <rect x="1" y="1" width="8" height="2" fill={h2.base} />
-        <rect x="1" y="3" width="1" height="5" fill={h2.shade} />
-        <rect x="8" y="3" width="1" height="5" fill={h2.shade} />
-        <rect x="3" y="0" width="4" height="1" fill="#FFFDF9" />
-        <rect x="4" y="-1" width="2" height="1" fill="#FBE5B8" />
-        {/* Face */}
-        <rect x="2" y="2" width="6" height="5" fill={s2.base} />
-        <rect x="2" y="6" width="6" height="1" fill={s2.shade} />
-        {/* Expressive eyes & blush */}
-        {moment === 'blush' ? (
+        {/* Flowing translucent wedding veil behind hair */}
+        <rect x="0" y="4" width="2" height="13" fill={o2.accent} opacity="0.82" />
+        <rect x="12" y="4" width="2" height="13" fill={o2.accent} opacity="0.82" />
+
+        {/* Hair silhouette outline */}
+        <rect x="3" y="0" width="8" height="1" fill={outline} />
+        <rect x="2" y="1" width="10" height="2" fill={outline} />
+        <rect x="1" y="3" width="12" height="9" fill={outline} />
+
+        {/* Layered 3-tone Stardew bride hair + cascading side locks */}
+        <rect x="3" y="1" width="8" height="4" fill={h2.base} />
+        <rect x="2" y="2" width="10" height="4" fill={h2.base} />
+        <rect x="2" y="6" width="2" height="5" fill={h2.base} />
+        <rect x="10" y="6" width="2" height="5" fill={h2.base} />
+        {/* Glossy Stardew hair crown highlight */}
+        <rect x="4" y="2" width="6" height="1" fill={h2.highlight} />
+        <rect x="3" y="3" width="2" height="1" fill={h2.highlight} />
+        <rect x="9" y="3" width="2" height="1" fill={h2.highlight} />
+        {/* Side lock depth shading */}
+        <rect x="2" y="8" width="1" height="3" fill={h2.shade} />
+        <rect x="11" y="8" width="1" height="3" fill={h2.shade} />
+
+        {/* Delicate pixel pearl & gold tiara */}
+        <rect x="4" y="0" width="6" height="1" fill="#FFFDF9" />
+        <rect x="6" y="-1" width="2" height="1" fill="#FBE5B8" />
+
+        {/* Face with Stardew soft hairline & chin shade */}
+        <rect x="3" y="5" width="8" height="5" fill={s2.base} />
+        <rect x="4" y="5" width="6" height="1" fill={s2.shade} opacity="0.55" />
+        <rect x="4" y="9" width="6" height="1" fill={s2.shade} />
+        <rect x="4" y="10" width="6" height="1" fill={outline} />
+
+        {/* Expressive 2px-tall Stardew eyes with white sclera & blush */}
+        {moment === 'blush' || isBlink ? (
           <>
-            <rect x="2" y="4" width="2" height="1" fill="#231922" />
-            <rect x="5" y="4" width="2" height="1" fill="#231922" />
-            <rect x="2" y="5" width="2" height="1" fill="#F07B8B" />
-            <rect x="6" y="5" width="2" height="1" fill="#F07B8B" />
+            <rect x="4" y="7" width="2" height="1" fill={outline} />
+            <rect x="8" y="7" width="2" height="1" fill={outline} />
+            <rect x="3" y="8" width="2" height="1" fill="#F27C8E" />
+            <rect x="9" y="8" width="2" height="1" fill="#F27C8E" />
           </>
         ) : (
           <>
-            <rect x="2" y="4" width="1" height="1" fill="#231922" />
-            <rect x="5" y="4" width="1" height="1" fill="#231922" />
-            <rect x="2" y="5" width="1" height="1" fill={extraBlush ? '#EF808E' : s2.blush} />
-            <rect x="6" y="5" width="1" height="1" fill={extraBlush ? '#EF808E' : s2.blush} />
+            <rect x="4" y="6" width="1" height="2" fill="#FFFDF9" />
+            <rect x="5" y="6" width="1" height="2" fill={outline} />
+            <rect x="9" y="6" width="1" height="2" fill="#FFFDF9" />
+            <rect x="8" y="6" width="1" height="2" fill={outline} />
+            <rect x="3" y="8" width="1" height="1" fill={extraBlush ? '#F27C8E' : s2.blush} />
+            <rect x="10" y="8" width="1" height="1" fill={extraBlush ? '#F27C8E' : s2.blush} />
           </>
         )}
-        {/* Neck & Gown bodice */}
-        <rect x="4" y="7" width="2" height="1" fill={s2.shade} />
-        <rect x="2" y="8" width="6" height="3" fill={o2.primary} />
-        {/* Inner left arm reaching to hold hands */}
-        <rect x="-1" y={moment === 'dance' ? 8 : 9} width="3" height="2" fill={s2.base} />
 
-        {/* Outer right arm */}
+        {/* Outlined gown bodice / kebaya */}
+        <rect x="3" y="11" width="8" height="4" fill={outline} />
+        <rect x="5" y="11" width="4" height="1" fill={s2.shade} />
+        <rect x="4" y="12" width="6" height="3" fill={o2.primary} />
+        <rect x="5" y="12" width="4" height="1" fill={o2.accent} />
+        <rect x="4" y="14" width="6" height="1" fill={o2.secondary} />
+
+        {/* Inner left arm reaching to hold hands */}
+        <rect x="0" y={moment === 'dance' ? 11 : 12} width="3" height="3" fill={outline} />
+        <rect x="0" y={moment === 'dance' ? 12 : 13} width="3" height="1" fill={s2.base} />
+
+        {/* Outer right arm + bouquet / sparkler / pet */}
         {moment === 'lantern' ? (
           <>
-            <rect x="8" y="4" width="2" height="4" fill={s2.base} />
-            <rect x="9" y="0" width="1" height="4" fill="#B59B82" />
-            <rect x="8" y="-2" width="3" height="3" fill={beat === 1 ? '#FFF3B8' : '#FFD46B'} />
+            <rect x="11" y="6" width="3" height="6" fill={outline} />
+            <rect x="12" y="7" width="1" height="4" fill={s2.base} />
+            <rect x="12" y="3" width="1" height="4" fill="#B59B82" />
+            <rect x="11" y="0" width="3" height="3" fill={beat === 1 ? '#FFF3B8' : '#FFD46B'} />
           </>
         ) : moment === 'pet' ? (
           <>
-            {/* Reaching gently toward companion */}
-            <rect x="8" y="9" width="3" height="2" fill={s2.base} />
+            <rect x="11" y="12" width="4" height="3" fill={outline} />
+            <rect x="11" y="13" width="3" height="1" fill={s2.base} />
           </>
         ) : (
           <>
-            <rect x="8" y="8" width="1" height="3" fill={s2.base} />
-            <rect x="7" y="10" width="2" height="2" fill="#D96E7E" />
-            <rect x="8" y="9" width="1" height="1" fill="#FBE1B5" />
-            <rect x="7" y="11" width="2" height="1" fill="#6F8C65" />
+            <rect x="11" y="11" width="2" height="5" fill={outline} />
+            <rect x="11" y="12" width="1" height="3" fill={s2.base} />
+            {/* Stardew pixel flower bouquet */}
+            <rect x="10" y="13" width="3" height="2" fill="#E36D82" />
+            <rect x="11" y="12" width="1" height="1" fill="#FDE4B6" />
+            <rect x="10" y="15" width="3" height="1" fill="#638C5C" />
           </>
         )}
 
-        {/* Flowing pixel gown skirt (sways gently during dance) */}
-        <rect x="2" y="11" width="6" height="2" fill={o2.primary} />
+        {/* Flared Stardew A-line gown skirt with outline & pleated shading */}
+        <rect x="2" y="15" width="10" height="3" fill={outline} />
         <rect
           x={moment === 'dance' && beat === 1 ? 0 : 1}
-          y="13"
-          width="8"
-          height="3"
+          y="17"
+          width="12"
+          height="6"
+          fill={outline}
+        />
+        <rect x="3" y="15" width="8" height="2" fill={o2.primary} />
+        <rect
+          x={moment === 'dance' && beat === 1 ? 1 : 2}
+          y="17"
+          width="10"
+          height="5"
           fill={o2.primary}
         />
-        <rect x="0" y="16" width="10" height="2" fill={o2.primary} />
-        <rect x="2" y="13" width="1" height="5" fill={o2.secondary} />
-        <rect x="7" y="13" width="1" height="5" fill={o2.secondary} />
-        <rect x="0" y="17" width="10" height="1" fill={o2.secondary} />
+        {/* Vertical skirt pleat shadows + hem trim */}
+        <rect x="4" y="17" width="1" height="5" fill={o2.secondary} />
+        <rect x="9" y="17" width="1" height="5" fill={o2.secondary} />
+        <rect
+          x={moment === 'dance' && beat === 1 ? 1 : 2}
+          y="21"
+          width="10"
+          height="1"
+          fill={o2.secondary}
+        />
+        {/* Dainty shoes peeking at bottom */}
+        <rect x="4" y="22" width="2" height="1" fill={o2.shoes} />
+        <rect x="8" y="22" width="2" height="1" fill={o2.shoes} />
       </g>
 
-      {/* === CLASPED HANDS + RING SPARKLE === */}
+      {/* === CLASPED HANDS + GOLDEN RING SPARKLE === */}
       {moment !== 'vow' && (
         <g>
           <rect
-            x={boyX + 10}
-            y={baseY + boyShiftY + (moment === 'dance' ? 8 : 9)}
+            x={boyX + 13}
+            y={baseY + boyShiftY + (moment === 'dance' ? 11 : 12)}
+            width="3"
+            height="3"
+            fill={outline}
+          />
+          <rect
+            x={boyX + 13}
+            y={baseY + boyShiftY + (moment === 'dance' ? 12 : 13)}
             width="2"
-            height="2"
+            height="1"
             fill={s1.base}
           />
           <rect
-            x={boyX + 11}
-            y={baseY + girlShiftY + (moment === 'dance' ? 8 : 9)}
-            width="1"
-            height="2"
+            x={boyX + 14}
+            y={baseY + girlShiftY + (moment === 'dance' ? 12 : 13)}
+            width="2"
+            height="1"
             fill={s2.base}
           />
           <rect
-            x={boyX + 10}
-            y={baseY + boyShiftY + (moment === 'dance' ? 7 : 8)}
+            x={boyX + 14}
+            y={baseY + boyShiftY + (moment === 'dance' ? 11 : 12)}
             width="1"
             height="1"
             fill="#FFE07A"
@@ -827,14 +924,14 @@ export function PixelScene({
           {/* Bride Companion beside the couple (reacts happily to Pet & Dance!) */}
           <PixelCompanionGroup
             companion={companion}
-            x={94}
+            x={99}
             y={companion === 'eagle' ? 30 : 40}
             stepFrame={stepFrame}
             walking={moment === 'pet' || moment === 'dance' || moment === 'lantern'}
             facingLeft
           />
           {moment === 'pet' && (
-            <PixelHeart x={97} y={31 - (tick % 4)} color="#FF96B0" />
+            <PixelHeart x={102} y={31 - (tick % 4)} color="#FF96B0" />
           )}
         </svg>
       </div>

@@ -478,10 +478,14 @@ export function App() {
         {activeTab === 'vendors' && (
           <VendorsView
             vendors={plan.vendors}
+            directory={plan.vendorDirectory ?? []}
             currency={plan.profile.currency}
             requestedSubTab={requestedSubTab}
             onSubTabChange={(subTab) => handleSubTabChange('vendors', subTab)}
             onChange={(vendors) => setPlan((prev) => ({ ...prev, vendors }))}
+            onChangeDirectory={(vendorDirectory) =>
+              setPlan((prev) => ({ ...prev, vendorDirectory }))
+            }
             onNotify={showToast}
             onOpenMenu={() => setMenuOpen(true)}
           />

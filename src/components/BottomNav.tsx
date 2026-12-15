@@ -45,15 +45,16 @@ function PixelCoupleWalker({
   const o2 = OUTFIT_COLORS[appearance.partner2Outfit] ?? OUTFIT_COLORS['pearl-gown'];
   const s2 = SKIN_COLORS[appearance.partner2Skin ?? 'warm'] ?? SKIN_COLORS.warm;
 
+  const outline = '#26141F';
   const bob = walking && stepFrame === 1 ? -1 : 0;
-  const handY = walking && stepFrame === 1 ? 10 : 11;
+  const handY = walking && stepFrame === 1 ? 11 : 12;
   const companion = appearance.companion ?? 'none';
   const hasCompanion = companion !== 'none';
   const coupleOffsetX = hasCompanion ? 12 : 0;
 
   return (
     <svg
-      viewBox={hasCompanion ? '0 0 36 22' : '0 0 24 22'}
+      viewBox={hasCompanion ? '0 0 38 24' : '0 0 26 24'}
       shapeRendering="crispEdges"
       className={`nav-couple-svg ${hasCompanion ? 'has-companion' : ''} ${facing === 'left' ? 'facing-left' : ''}`}
       role="img"
@@ -68,7 +69,7 @@ function PixelCoupleWalker({
         <PixelCompanionGroup
           companion={companion}
           x={0}
-          y={companion === 'eagle' ? 4 : 9}
+          y={companion === 'eagle' ? 5 : 10}
           stepFrame={stepFrame}
           walking={walking}
         />
@@ -76,19 +77,19 @@ function PixelCoupleWalker({
 
       <g transform={`translate(${coupleOffsetX}, 0)`}>
         {/* Shared soft ground shadow */}
-        <rect x="2" y="20" width="20" height="1" fill="#1E0B15" opacity="0.42" />
+        <rect x="2" y="22" width="22" height="1" fill="#1E0B15" opacity="0.42" />
 
         {/* Tiny pixel dust puffs trailing behind while walking */}
         {walking && (
           <g fill="#F8DFD6" opacity={stepFrame === 0 ? '0.68' : '0.45'}>
-            <rect x={stepFrame === 0 ? 0 : 1} y="18" width="1" height="1" />
-            <rect x={stepFrame === 0 ? 1 : 0} y="19" width="1" height="1" />
+            <rect x={stepFrame === 0 ? 0 : 1} y="20" width="1" height="1" />
+            <rect x={stepFrame === 0 ? 1 : 0} y="21" width="1" height="1" />
           </g>
         )}
 
         {/* Subtle floating pixel heart when arrived & standing together */}
         {!walking && (
-          <g transform="translate(9, 0)">
+          <g transform="translate(10, 0)">
             <g className="nav-couple-heart">
               <rect x="1" y="0" width="1" height="1" fill="#FFD1DC" />
               <rect x="3" y="0" width="1" height="1" fill="#FFD1DC" />
@@ -100,101 +101,105 @@ function PixelCoupleWalker({
         )}
 
         <g transform={`translate(0, ${bob})`}>
-          {/* === PARTNER 1 (LEFT) === */}
-          <g transform="translate(2, 3)">
-            {/* Hair */}
-            <rect x="2" y="0" width="5" height="2" fill={h1.base} />
-            <rect x="1" y="1" width="7" height="2" fill={h1.base} />
-            <rect x="1" y="2" width="1" height="2" fill={h1.shade} />
-            {/* Face */}
-            <rect x="2" y="2" width="5" height="4" fill={s1.base} />
-            <rect x="2" y="5" width="5" height="1" fill={s1.shade} />
-            {/* Eyes & blush (looking forward) */}
-            <rect x="4" y="3" width="1" height="1" fill="#231922" />
-            <rect x="6" y="3" width="1" height="1" fill="#231922" />
-            <rect x="3" y="4" width="1" height="1" fill={s1.blush} />
-            {/* Suit / Beskap */}
-            <rect x="2" y="6" width="5" height="6" fill={o1.primary} />
-            <rect x="4" y="6" width="2" height="3" fill={o1.accent} />
-            <rect x="4" y="7" width="2" height="1" fill={o1.secondary} />
-            {/* Outer left arm (swings while walking) */}
-            <rect x="1" y={walking && stepFrame === 1 ? 6 : 7} width="1" height="4" fill={o1.secondary} />
-            <rect x="1" y={walking && stepFrame === 1 ? 10 : 11} width="1" height="1" fill={s1.base} />
-            {/* Inner right arm reaching out to hold hands */}
-            <rect x="7" y="7" width="2" height="2" fill={o1.primary} />
+          {/* === STARDEW PARTNER 1 (LEFT) === */}
+          <g transform="translate(1, 3)">
+            {/* Outlined Stardew hair & head */}
+            <rect x="2" y="0" width="7" height="1" fill={outline} />
+            <rect x="1" y="1" width="9" height="7" fill={outline} />
+            <rect x="2" y="1" width="7" height="3" fill={h1.base} />
+            <rect x="3" y="1" width="3" height="1" fill={h1.highlight} />
+            <rect x="2" y="3" width="1" height="2" fill={h1.shade} />
+            <rect x="8" y="3" width="1" height="2" fill={h1.shade} />
+            {/* Face & 2px Stardew eyes */}
+            <rect x="2" y="4" width="7" height="4" fill={s1.base} />
+            <rect x="3" y="7" width="5" height="1" fill={s1.shade} />
+            <rect x="4" y="4" width="1" height="2" fill="#FFFDF9" />
+            <rect x="5" y="4" width="1" height="2" fill={outline} />
+            <rect x="7" y="4" width="1" height="2" fill={outline} />
+            <rect x="3" y="6" width="1" height="1" fill={s1.blush} />
+            {/* Outlined Suit / Beskap */}
+            <rect x="1" y="8" width="9" height="6" fill={outline} />
+            <rect x="2" y="9" width="7" height="5" fill={o1.primary} />
+            <rect x="4" y="9" width="3" height="3" fill={o1.accent} />
+            <rect x="5" y="9" width="1" height="3" fill={o1.secondary} />
+            {/* Outer arm */}
+            <rect x="1" y={walking && stepFrame === 1 ? 9 : 10} width="1" height="3" fill={o1.secondary} />
+            <rect x="1" y={walking && stepFrame === 1 ? 12 : 13} width="1" height="1" fill={s1.base} />
+            {/* Inner arm reaching out */}
+            <rect x="9" y="9" width="2" height="2" fill={o1.primary} />
             {/* Legs */}
             {walking && stepFrame === 1 ? (
               <>
-                <rect x="1" y="12" width="2" height="4" fill={o1.secondary} />
-                <rect x="6" y="12" width="2" height="4" fill={o1.secondary} />
-                <rect x="3" y="12" width="3" height="2" fill={o1.primary} />
-                <rect x="0" y="16" width="3" height="1" fill={o1.shoes} />
-                <rect x="6" y="16" width="3" height="1" fill={o1.shoes} />
+                <rect x="1" y="14" width="3" height="5" fill={outline} />
+                <rect x="7" y="14" width="3" height="5" fill={outline} />
+                <rect x="2" y="14" width="2" height="3" fill={o1.secondary} />
+                <rect x="7" y="14" width="2" height="3" fill={o1.secondary} />
+                <rect x="1" y="17" width="3" height="2" fill={o1.shoes} />
+                <rect x="7" y="17" width="3" height="2" fill={o1.shoes} />
               </>
             ) : (
               <>
-                <rect x="2" y="12" width="2" height="4" fill={o1.secondary} />
-                <rect x="5" y="12" width="2" height="4" fill={o1.secondary} />
-                <rect x="1" y="16" width="3" height="1" fill={o1.shoes} />
-                <rect x="5" y="16" width="3" height="1" fill={o1.shoes} />
+                <rect x="2" y="14" width="7" height="5" fill={outline} />
+                <rect x="3" y="14" width="2" height="3" fill={o1.secondary} />
+                <rect x="6" y="14" width="2" height="3" fill={o1.secondary} />
+                <rect x="2" y="17" width="3" height="2" fill={o1.shoes} />
+                <rect x="6" y="17" width="3" height="2" fill={o1.shoes} />
               </>
             )}
           </g>
 
-          {/* === PARTNER 2 (RIGHT) === */}
-          <g transform="translate(13, 3)">
+          {/* === STARDEW PARTNER 2 (RIGHT) === */}
+          <g transform="translate(14, 3)">
             {/* Veil behind hair */}
-            <rect x="0" y="2" width="1" height="9" fill={o2.accent} opacity="0.88" />
-            <rect x="7" y="2" width="2" height="9" fill={o2.accent} opacity="0.88" />
-            {/* Hair & tiny pearl tiara */}
-            <rect x="1" y="0" width="6" height="2" fill={h2.base} />
-            <rect x="1" y="1" width="7" height="2" fill={h2.base} />
-            <rect x="1" y="3" width="1" height="4" fill={h2.shade} />
-            <rect x="7" y="3" width="1" height="4" fill={h2.shade} />
-            <rect x="2" y="0" width="4" height="1" fill="#FFFDF9" />
-            <rect x="3" y="-1" width="2" height="1" fill="#FBE5B8" />
-            {/* Face */}
-            <rect x="2" y="2" width="5" height="4" fill={s2.base} />
-            <rect x="2" y="5" width="5" height="1" fill={s2.shade} />
-            {/* Eyes & blush */}
-            <rect x="3" y="3" width="1" height="1" fill="#231922" />
-            <rect x="5" y="3" width="1" height="1" fill="#231922" />
-            <rect x="2" y="4" width="1" height="1" fill={s2.blush} />
-            <rect x="6" y="4" width="1" height="1" fill={s2.blush} />
-            {/* Gown / Kebaya bodice */}
-            <rect x="2" y="6" width="5" height="4" fill={o2.primary} />
-            {/* Inner left arm reaching out to hold hands */}
-            <rect x="0" y="7" width="2" height="2" fill={s2.base} />
-            {/* Outer right arm + mini bouquet */}
-            <rect x="7" y="7" width="1" height="3" fill={s2.base} />
-            <rect x="7" y="9" width="2" height="2" fill="#D96E7E" />
-            <rect x="8" y="8" width="1" height="1" fill="#FBE1B5" />
-            <rect x="7" y="10" width="2" height="1" fill="#6F8C65" />
-            {/* Flowing pixel skirt (sways smoothly while walking) */}
-            <rect x="1" y="10" width="7" height="3" fill={o2.primary} />
+            <rect x="0" y="3" width="1" height="10" fill={o2.accent} opacity="0.85" />
+            <rect x="10" y="3" width="1" height="10" fill={o2.accent} opacity="0.85" />
+            {/* Outlined Stardew hair & tiara */}
+            <rect x="2" y="0" width="7" height="1" fill={outline} />
+            <rect x="1" y="1" width="9" height="8" fill={outline} />
+            <rect x="2" y="1" width="7" height="3" fill={h2.base} />
+            <rect x="3" y="1" width="5" height="1" fill={h2.highlight} />
+            <rect x="2" y="4" width="1" height="4" fill={h2.shade} />
+            <rect x="8" y="4" width="1" height="4" fill={h2.shade} />
+            <rect x="3" y="0" width="5" height="1" fill="#FFFDF9" />
+            <rect x="5" y="-1" width="1" height="1" fill="#FBE5B8" />
+            {/* Face & 2px Stardew eyes */}
+            <rect x="3" y="4" width="5" height="4" fill={s2.base} />
+            <rect x="3" y="7" width="5" height="1" fill={s2.shade} />
+            <rect x="3" y="4" width="1" height="2" fill="#FFFDF9" />
+            <rect x="4" y="4" width="1" height="2" fill={outline} />
+            <rect x="6" y="4" width="1" height="2" fill={outline} />
+            <rect x="7" y="4" width="1" height="2" fill="#FFFDF9" />
+            <rect x="3" y="6" width="1" height="1" fill={s2.blush} />
+            <rect x="7" y="6" width="1" height="1" fill={s2.blush} />
+            {/* Outlined Gown / Kebaya */}
+            <rect x="2" y="8" width="7" height="4" fill={outline} />
+            <rect x="3" y="9" width="5" height="3" fill={o2.primary} />
+            <rect x="0" y="9" width="2" height="2" fill={s2.base} />
+            {/* Mini bouquet */}
+            <rect x="9" y="9" width="1" height="2" fill={s2.base} />
+            <rect x="8" y="10" width="2" height="2" fill="#E36D82" />
+            <rect x="8" y="12" width="2" height="1" fill="#638C5C" />
+            {/* Outlined flared pixel skirt */}
+            <rect x="1" y="12" width="9" height="7" fill={outline} />
             <rect
-              x={walking && stepFrame === 1 ? 0 : 1}
-              y="13"
-              width="8"
-              height="3"
+              x={walking && stepFrame === 1 ? 1 : 2}
+              y="12"
+              width="7"
+              height="6"
               fill={o2.primary}
             />
-            <rect x="2" y="12" width="1" height="4" fill={o2.secondary} />
-            <rect x="6" y="12" width="1" height="4" fill={o2.secondary} />
-            <rect x="0" y="16" width="9" height="1" fill={o2.secondary} />
-            {/* Tiny walking shoes peeking beneath gown */}
-            {walking && stepFrame === 1 && (
-              <>
-                <rect x="1" y="16" width="2" height="1" fill={o2.shoes} />
-                <rect x="6" y="16" width="2" height="1" fill={o2.shoes} />
-              </>
-            )}
+            <rect x="3" y="13" width="1" height="5" fill={o2.secondary} />
+            <rect x="7" y="13" width="1" height="5" fill={o2.secondary} />
+            <rect x="2" y="17" width="7" height="1" fill={o2.secondary} />
+            <rect x="3" y="18" width="2" height="1" fill={o2.shoes} />
+            <rect x="6" y="18" width="2" height="1" fill={o2.shoes} />
           </g>
 
-          {/* === CLASPED HANDS + TINY GOLDEN RING SPARKLE IN CENTER === */}
+          {/* === CLASPED HANDS + GOLDEN RING SPARKLE === */}
+          <rect x="11" y={handY} width="3" height="2" fill={outline} />
           <rect x="11" y={handY} width="2" height="2" fill={s1.base} />
-          <rect x="12" y={handY} width="1" height="2" fill={s2.base} />
-          <rect x="11" y={handY - 1} width="1" height="1" fill="#FFE07A" />
+          <rect x="13" y={handY} width="1" height="2" fill={s2.base} />
+          <rect x="12" y={handY - 1} width="1" height="1" fill="#FFE07A" />
         </g>
       </g>
     </svg>
@@ -353,10 +358,6 @@ export function BottomNav({
             );
           })}
         </nav>
-
-        <footer className="app-watermark-footer" aria-label="Creator credit">
-          <span>Crafted by afthdev.ai</span>
-        </footer>
       </div>
     </div>
   );

@@ -489,8 +489,11 @@ describe('Futura wedding planner PWA', () => {
     const profileBtn = await screen.findByRole('button', { name: /Profile \(Anya and Bayu\)/i });
     expect(profileBtn).toHaveTextContent('AB');
 
-    // 3. Sticky watermark under navbar
+    // 2. Watermark is inside Settings modal footer, NOT floating under navbar
+    expect(screen.queryByText('Crafted by afthdev.ai')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Wedding settings/i }));
     expect(screen.getByText('Crafted by afthdev.ai')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
 
     // 5. Checklist Documents bundle auto-completes parent task when all sub-docs checked
     fireEvent.click(screen.getByRole('button', { name: 'Checklist' }));
@@ -673,7 +676,7 @@ describe('Futura wedding planner PWA', () => {
     });
   });
 
-  it('persists current tab and sub-tab across page reloads via URL hash and paginates Vendor Directory', async () => {
+  it('persists current tab and sub-tab across page reloads via URL hash and lets users add/remove custom Vendor Directory items', async () => {
     window.localStorage.setItem(
       'futura.wedding.plan.v1',
       JSON.stringify({
@@ -700,6 +703,7 @@ describe('Futura wedding planner PWA', () => {
         vendors: [],
         expenses: [],
         events: [],
+        vendorDirectory: [],
       })
     );
 
@@ -710,31 +714,45 @@ describe('Futura wedding planner PWA', () => {
 
     const { unmount } = render(<App />);
 
-    // Navigate to Vendors -> Directory (600+)
+    // Navigate to Vendors -> Directory (0)
     fireEvent.click(screen.getByRole('button', { name: 'Vendors' }));
-    fireEvent.click(screen.getByRole('tab', { name: /Directory \(600\+\)/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Directory \(0\)/i }));
     expect(window.location.hash).toBe('#/vendors/directory');
+    expect(screen.getByText(/Build your own vendor directory/i)).toBeInTheDocument();
 
-    // Wait for lazy-loaded directory and verify pagination beyond first 40 vendors
-    await waitFor(() => {
-      expect(screen.getByText(/Showing 1–40 of \d+ reference vendors/i)).toBeInTheDocument();
+    // Add a custom vendor directory item
+    fireEvent.click(screen.getByRole('button', { name: /Add first directory vendor/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Senja Floral Studio/i), {
+      target: { value: 'Senja Floral Studio' },
     });
+    fireEvent.change(screen.getByPlaceholderText(/Jakarta, Bandung, Bali/i), {
+      target: { value: 'Bandung' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/\+62 812/i), {
+      target: { value: '+62 812-3456-7890' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Street or venue area/i), {
+      target: { value: 'Jl. Braga No. 12, Bandung' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Add to directory/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
-    expect(screen.getByText(/Showing 41–80 of \d+ reference vendors/i)).toBeInTheDocument();
+    expect(screen.getByText('Senja Floral Studio')).toBeInTheDocument();
+    expect(screen.getByText('+62 812-3456-7890')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Page 3' }));
-    expect(screen.getByText(/Showing 81–120 of \d+ reference vendors/i)).toBeInTheDocument();
-
-    // Simulate full page reload (unmount + remount with preserved URL hash)
+    // Simulate full page reload (unmount + remount with preserved URL hash & custom directory)
     unmount();
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Vendors' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Directory \(600\+\)/i })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: /Directory \(1\)/i })).toHaveAttribute(
       'aria-selected',
       'true'
     );
+    expect(screen.getByText('Senja Floral Studio')).toBeInTheDocument();
+
+    // Remove the custom directory entry
+    fireEvent.click(screen.getByRole('button', { name: /Remove Senja Floral Studio from directory/i }));
+    expect(screen.queryByText('Senja Floral Studio')).not.toBeInTheDocument();
   });
 
   it('expands Vendor Directory items with Show more, supports new Pixel Art options, and walks the navbar couple holding hands', async () => {
@@ -764,6 +782,17 @@ describe('Futura wedding planner PWA', () => {
         vendors: [],
         expenses: [],
         events: [],
+        vendorDirectory: [
+          {
+            id: 'dir-custom-1',
+            name: 'FIVE Seasons WO',
+            category: 'planner',
+            region: 'Jabodetabek',
+            contact: '+6281808163700',
+            address: 'Vanya Park BSD 12940',
+            services: 'Full wedding organizer package for Akad & Resepsi.',
+          },
+        ],
       })
     );
 
@@ -783,11 +812,8 @@ describe('Futura wedding planner PWA', () => {
     expect(walker?.dataset.facing).toBe('right');
     expect(walker?.dataset.walking).toBe('true');
 
-    // 2. Vendor directory items always show full phone numbers & have Show more / Show less toggle
-    fireEvent.click(screen.getByRole('tab', { name: /Directory \(600\+\)/i }));
-    await waitFor(() => {
-      expect(screen.getAllByRole('button', { name: /^Show more$/i }).length).toBeGreaterThan(0);
-    });
+    // 2. Custom directory items show full phone numbers & have Show more / Show less toggle
+    fireEvent.click(screen.getByRole('tab', { name: /Directory \(1\)/i }));
     expect(screen.getByText('+6281808163700')).toBeInTheDocument();
 
     const firstShowMore = screen.getAllByRole('button', { name: /^Show more$/i })[0];

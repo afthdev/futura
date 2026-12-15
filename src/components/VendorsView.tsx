@@ -8,6 +8,7 @@ import {
 import type {
   CurrencyCode,
   VendorCategory,
+  VendorDirectoryEntry,
   VendorItem,
   VendorStatus,
 } from '../types/wedding';
@@ -28,25 +29,14 @@ import { SubpageHeader } from './SubpageHeader';
 
 export type VendorsSubTab = 'list' | 'compare' | 'directory';
 
-interface VendorReferenceEntry {
-  id: string;
-  region: string;
-  typeLabel: string;
-  category: VendorCategory;
-  name: string;
-  services: string;
-  website: string;
-  contact: string;
-  address: string;
-  social: string;
-}
-
 interface VendorsViewProps {
   vendors: VendorItem[];
+  directory: VendorDirectoryEntry[];
   currency: CurrencyCode;
   requestedSubTab?: string;
   onSubTabChange?: (subTab: VendorsSubTab) => void;
   onChange: (next: VendorItem[]) => void;
+  onChangeDirectory: (next: VendorDirectoryEntry[]) => void;
   onNotify: (message: string) => void;
   onOpenMenu: () => void;
 }
@@ -72,10 +62,12 @@ function buildPaginationItems(current: number, total: number): Array<number | 'e
 
 export function VendorsView({
   vendors,
+  directory,
   currency,
   requestedSubTab,
   onSubTabChange,
   onChange,
+  onChangeDirectory,
   onNotify,
   onOpenMenu,
 }: VendorsViewProps) {
@@ -97,16 +89,26 @@ export function VendorsView({
   const [categoryFilter, setCategoryFilter] = useState<'all' | VendorCategory>('all');
   const [compareCat, setCompareCat] = useState<VendorCategory>('venue');
 
-  // Lazy-loaded 600+ reference directory
-  const [refVendors, setRefVendors] = useState<VendorReferenceEntry[]>([]);
-  const [refLoading, setRefLoading] = useState(false);
-  const [refRegion, setRefRegion] = useState('All');
-  const [refType, setRefType] = useState('All');
-  const [refSearch, setRefSearch] = useState('');
-  const [refPage, setRefPage] = useState(1);
+  // User's own custom directory filters & modal state
+  const [dirRegion, setDirRegion] = useState('All');
+  const [dirCategory, setDirCategory] = useState<'all' | VendorCategory>('all');
+  const [dirSearch, setDirSearch] = useState('');
+  const [dirPage, setDirPage] = useState(1);
   const [expandedRefIds, setExpandedRefIds] = useState<Record<string, boolean>>({});
   const [expandedVendorIds, setExpandedVendorIds] = useState<Record<string, boolean>>({});
   const refListTopRef = useRef<HTMLDivElement | null>(null);
+
+  const [dirModalOpen, setDirModalOpen] = useState(false);
+  const [editingDirId, setEditingDirId] = useState<string | null>(null);
+  const [dirName, setDirName] = useState('');
+  const [dirCatInput, setDirCatInput] = useState<VendorCategory>('venue');
+  const [dirRegionInput, setDirRegionInput] = useState('');
+  const [dirContact, setDirContact] = useState('');
+  const [dirInstagram, setDirInstagram] = useState('');
+  const [dirWebsite, setDirWebsite] = useState('');
+  const [dirAddress, setDirAddress] = useState('');
+  const [dirServices, setDirServices] = useState('');
+  const [dirFormError, setDirFormError] = useState<string | null>(null);
 
   function toggleRefExpanded(id: string) {
     setExpandedRefIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -116,24 +118,67 @@ export function VendorsView({
     setExpandedVendorIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
-  useEffect(() => {
-    if (subTab !== 'directory' || refVendors.length > 0) return;
-    let cancelled = false;
-    setRefLoading(true);
-    import('../data/vendorReference.json')
-      .then((mod) => {
-        if (!cancelled) {
-          setRefVendors((mod.default ?? []) as VendorReferenceEntry[]);
-          setRefLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setRefLoading(false);
-      });
-    return () => {
-      cancelled = true;
+  function openAddDirectoryModal() {
+    setEditingDirId(null);
+    setDirName('');
+    setDirCatInput(dirCategory !== 'all' ? dirCategory : 'venue');
+    setDirRegionInput(dirRegion !== 'All' ? dirRegion : '');
+    setDirContact('');
+    setDirInstagram('');
+    setDirWebsite('');
+    setDirAddress('');
+    setDirServices('');
+    setDirFormError(null);
+    setDirModalOpen(true);
+  }
+
+  function openEditDirectoryModal(entry: VendorDirectoryEntry) {
+    setEditingDirId(entry.id);
+    setDirName(entry.name);
+    setDirCatInput(entry.category);
+    setDirRegionInput(entry.region);
+    setDirContact(entry.contact ?? '');
+    setDirInstagram(entry.instagram ?? '');
+    setDirWebsite(entry.website ?? '');
+    setDirAddress(entry.address ?? '');
+    setDirServices(entry.services ?? '');
+    setDirFormError(null);
+    setDirModalOpen(true);
+  }
+
+  function handleSaveDirectoryEntry() {
+    const cleanName = sanitizeText(dirName, 70);
+    if (!cleanName) {
+      setDirFormError('Please enter a vendor name.');
+      return;
+    }
+    const cleanRegion = sanitizeText(dirRegionInput, 48) || 'General';
+    const nextEntry: VendorDirectoryEntry = {
+      id: editingDirId ?? createId('dir'),
+      name: cleanName,
+      category: dirCatInput,
+      region: cleanRegion,
+      services: sanitizeText(dirServices, 240) || undefined,
+      contact: sanitizeText(dirContact, 80) || undefined,
+      instagram: sanitizeText(dirInstagram, 80) || undefined,
+      website: sanitizeHttpUrl(dirWebsite) || undefined,
+      address: sanitizeText(dirAddress, 160) || undefined,
     };
-  }, [subTab, refVendors.length]);
+
+    if (editingDirId) {
+      onChangeDirectory(directory.map((d) => (d.id === editingDirId ? nextEntry : d)));
+      onNotify('Directory entry updated');
+    } else {
+      onChangeDirectory([nextEntry, ...directory]);
+      onNotify('Added to your vendor directory');
+    }
+    setDirModalOpen(false);
+  }
+
+  function handleDeleteDirectoryEntry(id: string) {
+    onChangeDirectory(directory.filter((d) => d.id !== id));
+    onNotify('Removed from directory');
+  }
 
   // Add/Edit modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -160,50 +205,47 @@ export function VendorsView({
     .filter((v) => (categoryFilter === 'all' ? true : v.category === categoryFilter));
   const compareVendors = vendors.filter((v) => v.category === compareCat);
 
-  const refRegions = useMemo(
-    () => ['All', ...Array.from(new Set(refVendors.map((r) => r.region)))],
-    [refVendors]
-  );
-  const refTypes = useMemo(
-    () => ['All', ...Array.from(new Set(refVendors.map((r) => r.typeLabel)))],
-    [refVendors]
+  const dirRegions = useMemo(
+    () => ['All', ...Array.from(new Set(directory.map((r) => r.region)))],
+    [directory]
   );
 
-  const filteredRef = useMemo(() => {
-    const q = refSearch.trim().toLowerCase();
-    return refVendors
-      .filter((r) => (refRegion === 'All' ? true : r.region === refRegion))
-      .filter((r) => (refType === 'All' ? true : r.typeLabel === refType))
+  const filteredDir = useMemo(() => {
+    const q = dirSearch.trim().toLowerCase();
+    return directory
+      .filter((r) => (dirRegion === 'All' ? true : r.region === dirRegion))
+      .filter((r) => (dirCategory === 'all' ? true : r.category === dirCategory))
       .filter(
         (r) =>
           !q ||
           r.name.toLowerCase().includes(q) ||
-          r.services.toLowerCase().includes(q) ||
-          r.address.toLowerCase().includes(q)
+          (r.services ?? '').toLowerCase().includes(q) ||
+          (r.address ?? '').toLowerCase().includes(q) ||
+          r.region.toLowerCase().includes(q)
       );
-  }, [refVendors, refRegion, refType, refSearch]);
+  }, [directory, dirRegion, dirCategory, dirSearch]);
 
   useEffect(() => {
-    setRefPage(1);
-  }, [refRegion, refType, refSearch]);
+    setDirPage(1);
+  }, [dirRegion, dirCategory, dirSearch]);
 
-  const totalRefPages = Math.max(1, Math.ceil(filteredRef.length / REF_PAGE_SIZE));
-  const safeRefPage = Math.min(refPage, totalRefPages);
-  const refStartIdx = (safeRefPage - 1) * REF_PAGE_SIZE;
-  const refEndIdx = Math.min(refStartIdx + REF_PAGE_SIZE, filteredRef.length);
-  const pagedRef = useMemo(
-    () => filteredRef.slice(refStartIdx, refEndIdx),
-    [filteredRef, refStartIdx, refEndIdx]
+  const totalDirPages = Math.max(1, Math.ceil(filteredDir.length / REF_PAGE_SIZE));
+  const safeDirPage = Math.min(dirPage, totalDirPages);
+  const dirStartIdx = (safeDirPage - 1) * REF_PAGE_SIZE;
+  const dirEndIdx = Math.min(dirStartIdx + REF_PAGE_SIZE, filteredDir.length);
+  const pagedDir = useMemo(
+    () => filteredDir.slice(dirStartIdx, dirEndIdx),
+    [filteredDir, dirStartIdx, dirEndIdx]
   );
   const paginationItems = useMemo(
-    () => buildPaginationItems(safeRefPage, totalRefPages),
-    [safeRefPage, totalRefPages]
+    () => buildPaginationItems(safeDirPage, totalDirPages),
+    [safeDirPage, totalDirPages]
   );
 
-  function goToRefPage(nextPage: number) {
-    const clamped = Math.max(1, Math.min(totalRefPages, nextPage));
-    if (clamped === safeRefPage) return;
-    setRefPage(clamped);
+  function goToDirPage(nextPage: number) {
+    const clamped = Math.max(1, Math.min(totalDirPages, nextPage));
+    if (clamped === safeDirPage) return;
+    setDirPage(clamped);
     if (refListTopRef.current && typeof refListTopRef.current.scrollIntoView === 'function') {
       refListTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -312,7 +354,7 @@ export function VendorsView({
     );
   }
 
-  function handleShortlistReference(ref: VendorReferenceEntry) {
+  function handleShortlistReference(ref: VendorDirectoryEntry) {
     const already = vendors.some((v) => v.name.toLowerCase() === ref.name.toLowerCase());
     if (already) {
       onNotify(`${ref.name} is already in My Vendors`);
@@ -325,10 +367,10 @@ export function VendorsView({
       status: 'shortlisted',
       quoteAmount: 0,
       paidAmount: 0,
-      contact: sanitizeText(ref.contact, 80) || undefined,
+      contact: sanitizeText(ref.contact ?? '', 80) || undefined,
       website: sanitizeHttpUrl(ref.website) || undefined,
-      instagram: sanitizeText(ref.social, 80) || undefined,
-      notes: sanitizeText(`${ref.region} · ${ref.services}`, 220) || undefined,
+      instagram: sanitizeText(ref.instagram ?? '', 80) || undefined,
+      notes: sanitizeText([ref.region, ref.services].filter(Boolean).join(' · '), 220) || undefined,
       updatedAt: new Date().toISOString(),
     };
     onChange([newVendor, ...vendors]);
@@ -354,14 +396,21 @@ export function VendorsView({
         title="Vendors"
         onOpenMenu={onOpenMenu}
         action={
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => openAddModal(subTab === 'compare' ? compareCat : 'photography')}
-          >
-            <PixelPlusIcon size={14} />
-            Add vendor
-          </button>
+          subTab === 'directory' ? (
+            <button type="button" className="btn-primary" onClick={openAddDirectoryModal}>
+              <PixelPlusIcon size={14} />
+              Add directory
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => openAddModal(subTab === 'compare' ? compareCat : 'photography')}
+            >
+              <PixelPlusIcon size={14} />
+              Add vendor
+            </button>
+          )
         }
       />
 
@@ -392,7 +441,7 @@ export function VendorsView({
             className={`segmented-tab ${subTab === 'directory' ? 'active' : ''}`}
             onClick={() => selectSubTab('directory')}
           >
-            Directory (600+)
+            Directory ({directory.length})
           </button>
         </div>
 
@@ -700,13 +749,13 @@ export function VendorsView({
             <div ref={refListTopRef} className="pixel-card budget-hero-card">
               <div className="field-grid two-col">
                 <label className="field">
-                  <span className="field-label">Region (Wilayah)</span>
+                  <span className="field-label">Region / City</span>
                   <select
                     className="field-select"
-                    value={refRegion}
-                    onChange={(e) => setRefRegion(e.target.value)}
+                    value={dirRegion}
+                    onChange={(e) => setDirRegion(e.target.value)}
                   >
-                    {refRegions.map((r) => (
+                    {dirRegions.map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
@@ -714,57 +763,58 @@ export function VendorsView({
                   </select>
                 </label>
                 <label className="field">
-                  <span className="field-label">Vendor Type</span>
+                  <span className="field-label">Category</span>
                   <select
                     className="field-select"
-                    value={refType}
-                    onChange={(e) => setRefType(e.target.value)}
+                    value={dirCategory}
+                    onChange={(e) => setDirCategory(e.target.value as 'all' | VendorCategory)}
                   >
-                    {refTypes.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
+                    <option value="all">All categories</option>
+                    {(Object.keys(VENDOR_CATEGORY_LABELS) as VendorCategory[]).map((k) => (
+                      <option key={k} value={k}>
+                        {VENDOR_CATEGORY_LABELS[k]}
                       </option>
                     ))}
                   </select>
                 </label>
               </div>
               <label className="field">
-                <span className="field-label">Search Reference Vendors</span>
+                <span className="field-label">Search Your Directory</span>
                 <input
                   className="field-input"
                   type="search"
-                  placeholder="Search name, package, or city..."
-                  value={refSearch}
-                  onChange={(e) => setRefSearch(e.target.value)}
+                  placeholder="Search saved vendor name, city, or service..."
+                  value={dirSearch}
+                  onChange={(e) => setDirSearch(e.target.value)}
                 />
               </label>
               <div className="directory-summary-bar">
                 <div className="field-hint">
-                  {refLoading
-                    ? 'Loading vendor directory...'
-                    : filteredRef.length > 0
-                      ? `Showing ${refStartIdx + 1}–${refEndIdx} of ${filteredRef.length} reference vendors`
-                      : 'No reference vendors match your filters'}
+                  {filteredDir.length > 0
+                    ? `Showing ${dirStartIdx + 1}–${dirEndIdx} of ${filteredDir.length} saved directory vendors`
+                    : directory.length === 0
+                      ? 'Your personal vendor directory is empty'
+                      : 'No saved directory vendors match your filters'}
                 </div>
-                {!refLoading && totalRefPages > 1 && (
+                {totalDirPages > 1 && (
                   <div className="pagination-compact">
                     <button
                       type="button"
                       className="icon-btn pagination-mini-btn"
-                      onClick={() => goToRefPage(safeRefPage - 1)}
-                      disabled={safeRefPage <= 1}
+                      onClick={() => goToDirPage(safeDirPage - 1)}
+                      disabled={safeDirPage <= 1}
                       aria-label="Previous directory page"
                     >
                       <PixelChevronLeft size={12} />
                     </button>
                     <span className="pagination-page-indicator">
-                      {safeRefPage} / {totalRefPages}
+                      {safeDirPage} / {totalDirPages}
                     </span>
                     <button
                       type="button"
                       className="icon-btn pagination-mini-btn"
-                      onClick={() => goToRefPage(safeRefPage + 1)}
-                      disabled={safeRefPage >= totalRefPages}
+                      onClick={() => goToDirPage(safeDirPage + 1)}
+                      disabled={safeDirPage >= totalDirPages}
                       aria-label="Next directory page"
                     >
                       <PixelChevronRight size={12} />
@@ -774,41 +824,35 @@ export function VendorsView({
               </div>
             </div>
 
-            {refLoading ? (
-              <div className="field-grid">
-                <div className="pixel-card empty-state" role="status" aria-live="polite">
-                  <span className="loading-badge">
-                    <span className="loading-badge-dots" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                    <span>Loading 600+ reference vendors...</span>
-                  </span>
-                </div>
-                {[0, 1, 2].map((skeleton) => (
-                  <div key={skeleton} className="item-card skeleton-card" aria-hidden="true">
-                    <div className="item-main">
-                      <div className="skeleton-line skeleton-title" />
-                      <div className="skeleton-line skeleton-meta" />
-                      <div className="skeleton-line skeleton-copy" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : filteredRef.length === 0 ? (
+            {directory.length === 0 ? (
               <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">No matching vendors</h2>
+                <h2 className="empty-state-title">Build your own vendor directory</h2>
                 <p className="empty-state-copy">
-                  Try widening your region, vendor type, or search query.
+                  Save vendor contacts, Instagram handles, cities, and package notes you discover
+                  while researching—then shortlist your favorites with one tap.
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={openAddDirectoryModal}
+                >
+                  <PixelPlusIcon size={14} />
+                  Add first directory vendor
+                </button>
+              </div>
+            ) : filteredDir.length === 0 ? (
+              <div className="pixel-card empty-state">
+                <h2 className="empty-state-title">No matching directory entries</h2>
+                <p className="empty-state-copy">
+                  Try clearing your region, category, or search filter.
                 </p>
                 <button
                   type="button"
                   className="btn-secondary"
                   onClick={() => {
-                    setRefRegion('All');
-                    setRefType('All');
-                    setRefSearch('');
+                    setDirRegion('All');
+                    setDirCategory('all');
+                    setDirSearch('');
                   }}
                 >
                   Clear filters
@@ -817,102 +861,115 @@ export function VendorsView({
             ) : (
               <>
                 <div className="field-grid">
-                  {pagedRef.map((ref) => {
-                    const isExpanded = Boolean(expandedRefIds[ref.id]);
-                    const rawServices = ref.services?.trim() ?? '';
-                    const hasLongServices = rawServices.length > 180;
-                    const isSourceExcerpt =
-                      rawServices.length >= 418 && !/[.!?)]$/.test(rawServices);
-                    const hasAddress = Boolean(ref.address && ref.address.trim());
-                    const safeRefWebsite = sanitizeHttpUrl(ref.website);
+                  {pagedDir.map((entry) => {
+                    const isExpanded = Boolean(expandedRefIds[entry.id]);
+                    const rawServices = entry.services?.trim() ?? '';
+                    const hasLongServices = rawServices.length > 160;
+                    const hasAddress = Boolean(entry.address && entry.address.trim());
+                    const safeWebsite = sanitizeHttpUrl(entry.website);
                     const canExpand = hasLongServices || hasAddress;
 
                     return (
                       <article
-                        key={ref.id}
+                        key={entry.id}
                         className={`item-card vendor-directory-card ${isExpanded ? 'is-expanded' : ''}`}
                       >
                         <div className="item-main">
                           <div className="item-title-row">
-                            <span className="item-title">{ref.name}</span>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              style={{ minHeight: 34, padding: '5px 10px' }}
-                              onClick={() => handleShortlistReference(ref)}
+                            <span
+                              className="item-title"
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => openEditDirectoryModal(entry)}
                             >
-                              + Shortlist
-                            </button>
+                              {entry.name}
+                            </span>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ minHeight: 34, padding: '5px 10px' }}
+                                onClick={() => handleShortlistReference(entry)}
+                              >
+                                + Shortlist
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-btn danger"
+                                onClick={() => handleDeleteDirectoryEntry(entry.id)}
+                                aria-label={`Remove ${entry.name} from directory`}
+                              >
+                                <PixelTrashIcon size={14} />
+                              </button>
+                            </div>
                           </div>
                           <div className="item-meta">
-                            <span className="badge badge-plum">{ref.typeLabel}</span>
-                            <span className="badge badge-neutral">{ref.region}</span>
-                            {ref.social && <span className="field-hint">{ref.social}</span>}
-                            {ref.contact && <span className="field-hint">{ref.contact}</span>}
+                            <span className={`badge cat-badge cat-${entry.category}`}>
+                              {VENDOR_CATEGORY_LABELS[entry.category]}
+                            </span>
+                            <span className="badge badge-neutral">{entry.region}</span>
+                            {entry.instagram && <span className="field-hint">{entry.instagram}</span>}
+                            {entry.contact && <span className="field-hint">{entry.contact}</span>}
                           </div>
                           {rawServices && (
                             <div className="field-hint vendor-services-copy">
                               {isExpanded || !hasLongServices
-                                ? isExpanded && isSourceExcerpt
-                                  ? `${rawServices}…`
-                                  : rawServices
-                                : `${rawServices.slice(0, 180)}...`}
+                                ? rawServices
+                                : `${rawServices.slice(0, 160)}...`}
                             </div>
                           )}
-                          {isExpanded && (hasAddress || isSourceExcerpt) && (
+                          {isExpanded && hasAddress && (
                             <div className="vendor-expanded-details">
-                              {hasAddress && (
-                                <div className="vendor-address-line">
-                                  <PixelPinIcon size={13} />
-                                  <span>{ref.address.replace(/\s*\n\s*/g, ', ')}</span>
-                                </div>
-                              )}
-                              {isSourceExcerpt && (
-                                <div className="field-hint">
-                                  Directory excerpt — check vendor social or website for the full brochure.
-                                </div>
-                              )}
+                              <div className="vendor-address-line">
+                                <PixelPinIcon size={13} />
+                                <span>{entry.address!.replace(/\s*\n\s*/g, ', ')}</span>
+                              </div>
                             </div>
                           )}
-                          {(canExpand || safeRefWebsite) && (
-                            <div className="vendor-actions-row">
-                              {canExpand && (
-                                <button
-                                  type="button"
-                                  className="section-link"
-                                  style={{ padding: '4px 6px' }}
-                                  aria-expanded={isExpanded}
-                                  onClick={() => toggleRefExpanded(ref.id)}
-                                >
-                                  {isExpanded ? 'Show less' : 'Show more'}
-                                </button>
-                              )}
-                              {safeRefWebsite && (
-                                <a
-                                  href={safeRefWebsite}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="section-link"
-                                  style={{ padding: '4px 6px' }}
-                                >
-                                  Website
-                                </a>
-                              )}
-                            </div>
-                          )}
+                          <div className="vendor-actions-row">
+                            <button
+                              type="button"
+                              className="section-link"
+                              style={{ padding: '4px 6px' }}
+                              onClick={() => openEditDirectoryModal(entry)}
+                            >
+                              Edit
+                            </button>
+                            {canExpand && (
+                              <button
+                                type="button"
+                                className="section-link"
+                                style={{ padding: '4px 6px' }}
+                                aria-expanded={isExpanded}
+                                onClick={() => toggleRefExpanded(entry.id)}
+                              >
+                                {isExpanded ? 'Show less' : 'Show more'}
+                              </button>
+                            )}
+                            {safeWebsite && (
+                              <a
+                                href={safeWebsite}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="section-link"
+                                style={{ padding: '4px 6px' }}
+                              >
+                                Website
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </article>
                     );
                   })}
                 </div>
 
-                {totalRefPages > 1 && (
+                {totalDirPages > 1 && (
                   <nav className="pagination-bar" aria-label="Vendor directory pages">
                     <button
                       type="button"
                       className="btn-secondary pagination-nav-btn"
-                      onClick={() => goToRefPage(safeRefPage - 1)}
-                      disabled={safeRefPage <= 1}
+                      onClick={() => goToDirPage(safeDirPage - 1)}
+                      disabled={safeDirPage <= 1}
                     >
                       <PixelChevronLeft size={12} />
                       Prev
@@ -928,10 +985,10 @@ export function VendorsView({
                           <button
                             key={item}
                             type="button"
-                            className={`filter-pill pagination-page-btn ${item === safeRefPage ? 'active' : ''}`}
-                            aria-current={item === safeRefPage ? 'page' : undefined}
+                            className={`filter-pill pagination-page-btn ${item === safeDirPage ? 'active' : ''}`}
+                            aria-current={item === safeDirPage ? 'page' : undefined}
                             aria-label={`Page ${item}`}
-                            onClick={() => goToRefPage(item)}
+                            onClick={() => goToDirPage(item)}
                           >
                             {item}
                           </button>
@@ -942,8 +999,8 @@ export function VendorsView({
                     <button
                       type="button"
                       className="btn-secondary pagination-nav-btn"
-                      onClick={() => goToRefPage(safeRefPage + 1)}
-                      disabled={safeRefPage >= totalRefPages}
+                      onClick={() => goToDirPage(safeDirPage + 1)}
+                      disabled={safeDirPage >= totalDirPages}
                     >
                       Next
                       <PixelChevronRight size={12} />
@@ -1156,6 +1213,133 @@ export function VendorsView({
         {formError && (
           <p className="field-error" role="alert">
             {formError}
+          </p>
+        )}
+      </Modal>
+
+      <Modal
+        open={dirModalOpen}
+        title={editingDirId ? 'Edit directory vendor' : 'Add to vendor directory'}
+        subtitle="Save vendors you want to remember or shortlist later."
+        onClose={() => setDirModalOpen(false)}
+        footer={
+          <>
+            <button type="button" className="btn-secondary" onClick={() => setDirModalOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" className="btn-primary" onClick={handleSaveDirectoryEntry}>
+              {editingDirId ? 'Save entry' : 'Add to directory'}
+            </button>
+          </>
+        }
+      >
+        <label className="field">
+          <span className="field-label">Vendor Name *</span>
+          <input
+            className="field-input"
+            type="text"
+            maxLength={70}
+            placeholder="e.g. Senja Floral Studio"
+            value={dirName}
+            onChange={(e) => {
+              setDirName(e.target.value);
+              setDirFormError(null);
+            }}
+          />
+        </label>
+
+        <div className="field-grid two-col">
+          <label className="field">
+            <span className="field-label">Category</span>
+            <select
+              className="field-select"
+              value={dirCatInput}
+              onChange={(e) => setDirCatInput(e.target.value as VendorCategory)}
+            >
+              {Object.entries(VENDOR_CATEGORY_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">Region / City</span>
+            <input
+              className="field-input"
+              type="text"
+              maxLength={48}
+              placeholder="e.g. Jakarta, Bandung, Bali"
+              value={dirRegionInput}
+              onChange={(e) => setDirRegionInput(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="field-grid two-col">
+          <label className="field">
+            <span className="field-label">Phone / WhatsApp</span>
+            <input
+              className="field-input"
+              type="text"
+              maxLength={80}
+              placeholder="+62 812..."
+              value={dirContact}
+              onChange={(e) => setDirContact(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Instagram / Social</span>
+            <input
+              className="field-input"
+              type="text"
+              maxLength={80}
+              placeholder="@vendorhandle"
+              value={dirInstagram}
+              onChange={(e) => setDirInstagram(e.target.value)}
+            />
+          </label>
+        </div>
+
+        <label className="field">
+          <span className="field-label">Website (Optional)</span>
+          <input
+            className="field-input"
+            type="url"
+            maxLength={240}
+            placeholder="https://..."
+            value={dirWebsite}
+            onChange={(e) => setDirWebsite(e.target.value)}
+          />
+        </label>
+
+        <label className="field">
+          <span className="field-label">Address (Optional)</span>
+          <input
+            className="field-input"
+            type="text"
+            maxLength={160}
+            placeholder="Street or venue area..."
+            value={dirAddress}
+            onChange={(e) => setDirAddress(e.target.value)}
+          />
+        </label>
+
+        <label className="field">
+          <span className="field-label">Services / Package Notes</span>
+          <textarea
+            className="field-textarea"
+            rows={2}
+            maxLength={240}
+            placeholder="Packages, starting prices, or standout notes..."
+            value={dirServices}
+            onChange={(e) => setDirServices(e.target.value)}
+          />
+        </label>
+
+        {dirFormError && (
+          <p className="field-error" role="alert">
+            {dirFormError}
           </p>
         )}
       </Modal>

@@ -167,20 +167,25 @@ export function SettingsModal({
       subtitle="Manage your wedding details, pixel art scene, and backups."
       onClose={onClose}
       footer={
-        tab === 'data' ? (
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            Done
-          </button>
-        ) : (
-          <>
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button type="button" className="btn-primary" onClick={handleSave}>
-              Save changes
-            </button>
-          </>
-        )
+        <div className="settings-footer-bar">
+          <span className="settings-watermark">Crafted by afthdev.ai</span>
+          <div className="settings-footer-actions">
+            {tab === 'data' ? (
+              <button type="button" className="btn-secondary" onClick={onClose}>
+                Done
+              </button>
+            ) : (
+              <>
+                <button type="button" className="btn-secondary" onClick={onClose}>
+                  Cancel
+                </button>
+                <button type="button" className="btn-primary" onClick={handleSave}>
+                  Save changes
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       }
     >
       <div className="segmented-tabs" role="tablist" aria-label="Settings sections">

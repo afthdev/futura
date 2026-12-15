@@ -54,6 +54,7 @@ export function createEmptyWeddingState(): WeddingPlanState {
     chatConfig: getDefaultChatConfig(),
     honeymoon: getDefaultHoneymoonPlan(),
     moodboard: [],
+    vendorDirectory: [],
   };
 }
 

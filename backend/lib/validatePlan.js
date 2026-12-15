@@ -375,6 +375,24 @@ export function validateWeddingPlanPayload(candidate) {
         .filter((item) => item.title.length > 0 || Boolean(item.imageDataUrl))
     : [];
 
+  const vendorDirectory = Array.isArray(candidate.vendorDirectory)
+    ? candidate.vendorDirectory
+        .filter((x) => x && typeof x === 'object')
+        .slice(0, 300)
+        .map((item, idx) => ({
+          id: sanitizeText(item.id ?? `dir-${idx}`, 40) || `dir-${idx}`,
+          name: sanitizeText(item.name ?? '', 70),
+          category: VALID_VENDOR_CATS.has(String(item.category)) ? String(item.category) : 'other',
+          region: sanitizeText(item.region ?? 'General', 48) || 'General',
+          services: item.services ? sanitizeText(item.services, 240) : undefined,
+          contact: item.contact ? sanitizeText(item.contact, 80) : undefined,
+          instagram: item.instagram ? sanitizeText(item.instagram, 80) : undefined,
+          website: sanitizeHttpUrl(item.website) || undefined,
+          address: item.address ? sanitizeText(item.address, 160) : undefined,
+        }))
+        .filter((item) => item.name.length > 0)
+    : [];
+
   return {
     version: 1,
     onboarded: candidate.onboarded,
@@ -427,5 +445,6 @@ export function validateWeddingPlanPayload(candidate) {
     chatConfig,
     honeymoon,
     moodboard,
+    vendorDirectory,
   };
 }

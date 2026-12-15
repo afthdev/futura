@@ -492,7 +492,7 @@ export function HomeView({
                   <span className="row-icon-box">
                     <PixelBookIcon size={16} />
                   </span>
-                  <span className="directory-tile-label">600+ Vendors</span>
+                  <span className="directory-tile-label">Vendor Directory</span>
                 </button>
                 <button
                   type="button"
