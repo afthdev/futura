@@ -48,6 +48,19 @@ export function createUpstashSecondaryStorage(prefix = 'futura:ba:') {
       const value = await kvCommand(['GET', `${prefix}${key}`]);
       return typeof value === 'string' ? value : null;
     },
+    async getAndDelete(key) {
+      const fullKey = `${prefix}${key}`;
+      const value = await kvCommand(['GETDEL', fullKey]);
+      return typeof value === 'string' ? value : null;
+    },
+    async increment(key, ttl) {
+      const fullKey = `${prefix}${key}`;
+      const count = Number(await kvCommand(['INCR', fullKey]));
+      if (count === 1 && typeof ttl === 'number' && ttl > 0) {
+        await kvCommand(['EXPIRE', fullKey, Math.max(1, Math.ceil(ttl))]);
+      }
+      return count;
+    },
     async set(key, value, ttl) {
       const fullKey = `${prefix}${key}`;
       if (typeof ttl === 'number' && ttl > 0) {
