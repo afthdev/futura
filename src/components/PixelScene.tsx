@@ -639,18 +639,13 @@ export function PixelScene({
 
   function handleSceneTap() {
     if (!animated) return;
-    const cycle: RomanticEmote[] = [
-      'blush',
-      'hug',
-      'dance',
-      'propose',
-      'lantern',
-      'fireworks',
-      'toast',
-      'pet',
-    ];
-    const nextIdx = activeEmote ? (cycle.indexOf(activeEmote) + 1) % cycle.length : 0;
-    triggerEmote(cycle[nextIdx]);
+    const pool: RomanticEmote[] =
+      companion !== 'none'
+        ? ['blush', 'hug', 'dance', 'propose', 'lantern', 'fireworks', 'toast', 'pet']
+        : ['blush', 'hug', 'dance', 'propose', 'lantern', 'fireworks', 'toast'];
+    const candidates = activeEmote ? pool.filter((e) => e !== activeEmote) : pool;
+    const picked = candidates[Math.floor(Math.random() * candidates.length)] ?? pool[0];
+    triggerEmote(picked);
   }
 
   let moment: RomanticMoment = 'gaze';
@@ -715,8 +710,21 @@ export function PixelScene({
 
       <div
         className="pixel-scene-stage"
+        role={animated && !compact ? 'button' : undefined}
+        tabIndex={animated && !compact ? 0 : undefined}
         onClick={handleSceneTap}
-        title={animated ? L('Tap for a romantic reaction', 'Ketuk untuk reaksi romantis') : undefined}
+        onKeyDown={(e) => {
+          if (animated && !compact && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            handleSceneTap();
+          }
+        }}
+        aria-label={
+          animated && !compact
+            ? L('Tap couple scene for a random romantic expression', 'Ketuk adegan pasangan untuk ekspresi romantis acak')
+            : undefined
+        }
+        title={animated ? L('Tap for a random romantic reaction', 'Ketuk untuk reaksi romantis acak') : undefined}
       >
         <svg
           viewBox="0 0 220 64"
@@ -1038,28 +1046,6 @@ export function PixelScene({
           )}
         </svg>
       </div>
-
-      {/* Tap-to-Trigger Romantic Studio Controls (Home main view only) */}
-      {animated && !compact && (
-        <div
-          className="pixel-emote-bar"
-          role="toolbar"
-          aria-label={L('Couple reactions', 'Reaksi pasangan')}
-        >
-          {EMOTE_ACTIONS.map((action) => (
-            <button
-              key={action.id}
-              type="button"
-              className={`pixel-emote-btn ${activeEmote === action.id ? 'active' : ''}`}
-              aria-pressed={activeEmote === action.id}
-              onClick={() => triggerEmote(action.id)}
-            >
-              <span aria-hidden="true">{action.icon}</span>
-              <span>{lang === 'id' ? action.labelId : action.labelEn}</span>
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

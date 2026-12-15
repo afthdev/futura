@@ -134,44 +134,30 @@ describe('Futura wedding planner PWA', () => {
     expect(scene?.dataset.worldTier).toBe('2');
     expect(scene?.dataset.dayPeriod).toMatch(/^(morning|afternoon|dusk|night)$/);
 
-    // Trigger interactive emotes: Kiss, Hug, Dance, Ring, Lanterns, Fireworks, Cheers, Pet
-    fireEvent.click(screen.getByRole('button', { name: /Kiss/i }));
-    expect(scene?.dataset.moment).toBe('blush');
-    expect(screen.getByText(/Sweet Moment/i)).toBeInTheDocument();
+    // Expression toolbar is removed for a cleaner, larger scenery; tapping the scene randomizes expressions
+    expect(screen.queryByRole('toolbar', { name: /Couple reactions/i })).not.toBeInTheDocument();
+    const stage = screen.getByRole('button', { name: /Tap couple scene for a random romantic expression/i });
 
-    fireEvent.click(screen.getByRole('button', { name: /Hug/i }));
-    expect(scene?.dataset.moment).toBe('hug');
-    expect(screen.getByText(/Warm Embrace/i)).toBeInTheDocument();
+    const validEmotes = ['blush', 'hug', 'dance', 'propose', 'lantern', 'fireworks', 'toast', 'pet'];
+    fireEvent.click(stage);
+    const firstMoment = scene?.dataset.moment ?? '';
+    expect(validEmotes).toContain(firstMoment);
+    expect(document.querySelector('.pixel-loot-banner')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Dance/i }));
-    expect(scene?.dataset.moment).toBe('dance');
-    expect(screen.getByText(/First Dance/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Ring/i }));
-    expect(scene?.dataset.moment).toBe('propose');
-    expect(screen.getByText(/Forever Promise/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Fireworks/i }));
-    expect(scene?.dataset.moment).toBe('fireworks');
-    expect(screen.getByText(/Celebration Sky/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Cheers/i }));
-    expect(scene?.dataset.moment).toBe('toast');
-    expect(screen.getByText(/Cheers to Forever/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Lanterns/i }));
-    expect(scene?.dataset.moment).toBe('lantern');
-    expect(screen.getByText(/Make a Wish/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Pet/i }));
-    expect(scene?.dataset.moment).toBe('pet');
-    expect(screen.getByText(/Happy Siamese Cat/i)).toBeInTheDocument();
+    // Tapping again picks a different randomized expression (never repeats back-to-back)
+    fireEvent.click(stage);
+    const secondMoment = scene?.dataset.moment ?? '';
+    expect(validEmotes).toContain(secondMoment);
+    expect(secondMoment).not.toBe(firstMoment);
+    const secondBannerText = document.querySelector('.pixel-loot-banner')?.textContent;
+    expect(secondBannerText).toBeTruthy();
 
     // Emote finishes after 4.2s and resumes the ambient romantic cycle
     act(() => {
       vi.advanceTimersByTime(4400);
     });
-    expect(screen.queryByText(/Happy Siamese Cat/i)).not.toBeInTheDocument();
+    expect(document.querySelector('.pixel-loot-banner')?.textContent).not.toBe(secondBannerText);
+    expect(screen.getByText(/days to forever/i)).toBeInTheDocument();
   });
 
   it('navigates cleanly across all 5 tabs and formats/validates numbers & backups safely', () => {

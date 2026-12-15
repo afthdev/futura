@@ -761,8 +761,8 @@ button {
   height: auto;
   display: block;
   aspect-ratio: 220 / 64;
-  min-height: 112px;
-  max-height: 162px;
+  min-height: 152px;
+  max-height: 224px;
   image-rendering: pixelated;
 }
 
@@ -771,8 +771,8 @@ button {
 }
 
 .pixel-scene-compact .pixel-scene-svg {
-  min-height: 88px;
-  max-height: 124px;
+  min-height: 104px;
+  max-height: 142px;
 }
 
 /* Interactive romantic studio emote bar */
