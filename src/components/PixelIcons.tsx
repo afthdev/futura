@@ -147,7 +147,7 @@ export function PixelRingIcon({
   ...rest
 }: IconProps & { colored?: boolean }) {
   const diamond = colored ? '#FFFDF9' : 'currentColor';
-  const diamondShade = colored ? '#F4C6D7' : 'currentColor';
+  const diamondShade = colored ? '#BDE3FF' : 'currentColor';
   const sparkle = colored ? '#FFE694' : 'currentColor';
   const gold = colored ? '#E8B863' : 'currentColor';
   const goldShade = colored ? '#C48A3B' : 'currentColor';

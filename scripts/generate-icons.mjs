@@ -52,7 +52,7 @@ function encodePng(width, height, rgba) {
 }
 
 // 16x16 pixel grid for Futura romantic pixel diamond ring emblem
-// S = golden sparkle, D = bright diamond, P = rose diamond facet, G = bright gold band, H = shaded gold band
+// S = golden sparkle, D = bright diamond, P = crystal blue diamond facet, G = bright gold band, H = shaded gold band
 const RING_MASK = [
   '................',
   '................',
@@ -92,24 +92,10 @@ function renderFuturaIcon(size, maskable) {
       }
       if (alpha === 0) continue;
 
-      // Stepped pixel plum-rose sunset bands
-      const band = Math.floor((y / size) * 16);
-      let r = 59;
-      let g = 21;
-      let b = 39;
-      if (band >= 5 && band < 10) {
-        r = 100;
-        g = 39;
-        b = 66;
-      } else if (band >= 10 && band < 14) {
-        r = 158;
-        g = 72;
-        b = 91;
-      } else if (band >= 14) {
-        r = 216;
-        g = 146;
-        b = 130;
-      }
+      // Solid compact blue background (#1F4E79)
+      let r = 31;
+      let g = 78;
+      let b = 121;
 
       // Crisp pixel ring centered inside safe zone
       const gx = Math.floor(((x - inset) / gridSpan) * 16);
@@ -120,9 +106,9 @@ function renderFuturaIcon(size, maskable) {
         g = 253;
         b = 249;
       } else if (cell === 'P') {
-        r = 248;
-        g = 200;
-        b = 220;
+        r = 189;
+        g = 227;
+        b = 255;
       } else if (cell === 'S') {
         r = 255;
         g = 230;

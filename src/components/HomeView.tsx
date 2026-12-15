@@ -106,7 +106,9 @@ export function HomeView({
         <div className="hero-inner">
           <div className="hero-topbar">
             <span className="brand-eyebrow">
-              <PixelRingIcon size={14} colored />
+              <span className="brand-logo-badge" aria-hidden="true">
+                <PixelRingIcon size={14} colored />
+              </span>
               FUTURA
             </span>
             <div className="hero-actions">

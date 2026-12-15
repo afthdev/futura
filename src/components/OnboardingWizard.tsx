@@ -232,7 +232,9 @@ export function OnboardingWizard({
         <div className="onboarding-banner" data-theme={profile.sceneTheme}>
           <div className="onboarding-banner-top">
             <span className="brand-eyebrow">
-              <PixelRingIcon size={15} colored />
+              <span className="brand-logo-badge" aria-hidden="true">
+                <PixelRingIcon size={14} colored />
+              </span>
               FUTURA · {step} / {TOTAL_STEPS}
             </span>
             <div className="hero-actions">
