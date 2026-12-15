@@ -25,9 +25,12 @@ import {
   clearGuestWeddingPlan,
   clearWeddingPlan,
   createEmptyWeddingState,
+  getLastCachedUserId,
   loadGuestWeddingPlan,
+  loadInitialWeddingPlan,
   loadWeddingPlan,
   saveWeddingPlan,
+  setLastCachedUserId,
 } from './storage/weddingStorage';
 import type { AppTab, WeddingPlanState, WeddingProfile } from './types/wedding';
 import {
@@ -39,7 +42,7 @@ import {
 import { validateImportedPlan } from './utils/validation';
 
 export function App() {
-  const [plan, setPlan] = useState<WeddingPlanState>(() => loadWeddingPlan());
+  const [plan, setPlan] = useState<WeddingPlanState>(() => loadInitialWeddingPlan());
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [serverReady, setServerReady] = useState(false);
@@ -117,6 +120,7 @@ export function App() {
         if (sessionResult.status === 'authenticated') {
           const user = sessionResult.user;
           setAuthUser(user);
+          setLastCachedUserId(user.id);
           setLoginOpen(false);
           try {
             const remotePlan = await fetchServerPlan();
@@ -159,6 +163,12 @@ export function App() {
             setServerReady(true);
           }
         } else if (sessionResult.status === 'unauthenticated') {
+          const expiredUserId = getLastCachedUserId();
+          if (expiredUserId) {
+            setLastCachedUserId(null);
+            skipNextSync.current = true;
+            setPlan(loadWeddingPlan());
+          }
           setAuthUser(null);
           setServerReady(false);
         }
@@ -232,6 +242,7 @@ export function App() {
 
   async function handleAuthenticated(user: AuthUser) {
     setAuthUser(user);
+    setLastCachedUserId(user.id);
     setLoginOpen(false);
     setIsSyncing(true);
     try {
@@ -264,10 +275,11 @@ export function App() {
   }
 
   async function handleLogout() {
-    const previousUserId = authUser?.id;
+    const previousUserId = authUser?.id ?? getLastCachedUserId();
     await logoutSession();
     clearWeddingPlan(previousUserId);
     clearGuestWeddingPlan();
+    setLastCachedUserId(null);
     setAuthUser(null);
     setServerReady(false);
     setPlan(createEmptyWeddingState());

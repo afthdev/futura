@@ -548,6 +548,50 @@ describe('Futura wedding planner PWA', () => {
     expect(ics).toContain('TRIGGER:-P1D');
   });
 
+  it('stays on the current view on refresh for an authenticated user without flashing onboarding', async () => {
+    // Simulate a logged-in user whose plan is stored under their user-scoped cache key (guest key cleared)
+    window.localStorage.setItem('futura.wedding.lastUserId.v1', 'usr-123');
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1.user.usr-123',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Anya',
+          partner2Name: 'Bayu',
+          weddingDate: '2031-08-18',
+          weddingTime: '09:00',
+          location: 'Bandung',
+          venueName: '',
+          currency: 'IDR',
+          totalBudget: 100000000,
+          sceneTheme: 'sunset-beach',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'chestnut',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [],
+        vendors: [],
+        expenses: [],
+        events: [],
+      })
+    );
+    window.history.replaceState(null, '', '/#/checklist');
+
+    // Keep session check pending to verify first paint does NOT flash onboarding/setup
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () => new Promise<Response>(() => {})
+    );
+
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: 'Checklist' })).toBeInTheDocument();
+    expect(screen.queryByText(/Who is getting married/i)).not.toBeInTheDocument();
+  });
+
   it('supports switching to Create account tab, validating registration, and showing Google sign-in in AuthGate', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = typeof input === 'string' ? input : input.toString();
