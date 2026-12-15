@@ -503,10 +503,12 @@ describe('Futura wedding planner PWA', () => {
     const profileBtn = await screen.findByRole('button', { name: /Profile \(Anya and Bayu\)/i });
     expect(profileBtn).toHaveTextContent('AB');
 
-    // 2. Watermark is ONLY inside Settings -> Account section (not on Home, Wedding, or Pixel Art tabs)
+    // 2. Watermark sits on left of Done button ONLY in Settings -> Account (no Copy email, no Phone Number Privacy toggle)
     expect(screen.queryByText('Crafted by afthdev.ai')).not.toBeInTheDocument();
     fireEvent.click(profileBtn);
     expect(screen.getByText('Crafted by afthdev.ai')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Copy email/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Phone Number Privacy/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /^Wedding$/i }));
     expect(screen.queryByText('Crafted by afthdev.ai')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Pixel Art/i }));

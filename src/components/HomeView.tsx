@@ -102,11 +102,11 @@ export function HomeView({
 
   return (
     <>
-      <header className="hero-card" data-theme={profile.sceneTheme}>
+      <header className="hero-card hero-card-compact" data-theme={profile.sceneTheme}>
         <div className="hero-inner">
           <div className="hero-topbar">
             <span className="brand-eyebrow">
-              <PixelRingIcon size={15} colored />
+              <PixelRingIcon size={14} colored />
               FUTURA
             </span>
             <div className="hero-actions">
@@ -157,11 +157,11 @@ export function HomeView({
             </div>
           </div>
 
-          <h1 className="hero-heading">{L('Your wedding', 'Pernikahan kalian')}</h1>
-
           <div className="hero-meta-grid">
             <div className="hero-couple-col">
-              <span className="hero-kicker">{L('Wedding Day', 'Hari Pernikahan')}</span>
+              <h1 className="hero-heading hero-heading-minimal">
+                {L('Your wedding', 'Pernikahan kalian')}
+              </h1>
               <p className="hero-couple-names">
                 {profile.partner1Name} &amp; {profile.partner2Name}
               </p>
@@ -188,354 +188,357 @@ export function HomeView({
         />
       </header>
 
-      <div className="page-content">
-        {/* Row 1: Balanced 2-column row on laptop/desktop (Attention + Upcoming events) */}
-        <div className="home-top-row">
-          <section className="section-block home-balanced-section" aria-labelledby="needs-attention-heading">
-            <div className="section-header">
-              <h2 id="needs-attention-heading" className="section-title">
-                {L('Needs your attention', 'Perlu perhatian')}
-              </h2>
-            </div>
+      <div className="page-content home-page-content">
+        <div className="home-minimal-grid">
+          {/* LEFT COLUMN: Needs your attention + 2x2 minimalist stats */}
+          <div className="home-minimal-col">
+            <section className="section-block" aria-labelledby="needs-attention-heading">
+              <div className="section-header">
+                <h2 id="needs-attention-heading" className="section-title">
+                  {L('Needs your attention', 'Perlu perhatian')}
+                </h2>
+              </div>
 
-            <div className="pixel-card attention-list home-stretch-card">
-              {attentionItems.length > 0 ? (
-                attentionItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="attention-row"
-                    onClick={() => onNavigate({ tab: item.targetTab })}
-                  >
-                    <span
-                      className={`row-icon-box ${
-                        item.urgent
-                          ? 'is-urgent'
-                          : item.kind === 'vendor-awaiting'
-                            ? 'is-warn'
-                            : ''
-                      }`}
+              <div className="pixel-card attention-list">
+                {attentionItems.length > 0 ? (
+                  attentionItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="attention-row"
+                      onClick={() => onNavigate({ tab: item.targetTab })}
                     >
-                      {item.kind === 'vendor-awaiting' && <PixelVendorIcon size={17} />}
-                      {(item.kind === 'task-overdue' || item.kind === 'task-soon') && (
-                        <PixelChecklistIcon size={17} />
-                      )}
-                      {item.kind === 'budget-alert' && <PixelAlertIcon size={17} />}
+                      <span
+                        className={`row-icon-box ${
+                          item.urgent
+                            ? 'is-urgent'
+                            : item.kind === 'vendor-awaiting'
+                              ? 'is-warn'
+                              : ''
+                        }`}
+                      >
+                        {item.kind === 'vendor-awaiting' && <PixelVendorIcon size={15} />}
+                        {(item.kind === 'task-overdue' || item.kind === 'task-soon') && (
+                          <PixelChecklistIcon size={15} />
+                        )}
+                        {item.kind === 'budget-alert' && <PixelAlertIcon size={15} />}
+                      </span>
+                      <span className="row-body">
+                        <div className="row-title">{item.title}</div>
+                        <div className={`row-subtitle ${item.urgent ? 'is-urgent' : ''}`}>
+                          {item.subtitle}
+                        </div>
+                      </span>
+                      <span className="row-chevron">
+                        <PixelChevronRight size={13} />
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="attention-row" style={{ cursor: 'default' }}>
+                    <span className="row-icon-box is-done">
+                      <PixelCheckSolidIcon size={14} />
                     </span>
                     <span className="row-body">
-                      <div className="row-title">{item.title}</div>
-                      <div className={`row-subtitle ${item.urgent ? 'is-urgent' : ''}`}>
-                        {item.subtitle}
+                      <div className="row-title">{L('All caught up', 'Semua beres')}</div>
+                      <div className="row-subtitle">
+                        {L(
+                          'No overdue tasks or pending vendor replies right now.',
+                          'Tidak ada tugas terlewat atau balasan vendor tertunda saat ini.'
+                        )}
                       </div>
                     </span>
-                    <span className="row-chevron">
-                      <PixelChevronRight size={14} />
-                    </span>
-                  </button>
-                ))
-              ) : (
-                <div className="attention-row" style={{ cursor: 'default' }}>
-                  <span className="row-icon-box is-done">
-                    <PixelCheckSolidIcon size={15} />
-                  </span>
-                  <span className="row-body">
-                    <div className="row-title">{L('All caught up', 'Semua beres')}</div>
-                    <div className="row-subtitle">
-                      {L(
-                        'No overdue tasks or pending vendor replies right now.',
-                        'Tidak ada tugas terlewat atau balasan vendor tertunda saat ini.'
-                      )}
-                    </div>
-                  </span>
-                </div>
-              )}
-            </div>
-          </section>
+                  </div>
+                )}
+              </div>
+            </section>
 
-          <section className="section-block home-balanced-section" aria-labelledby="upcoming-events-heading">
-            <div className="section-header">
-              <h2 id="upcoming-events-heading" className="section-title">
-                {L('Upcoming events', 'Agenda terdekat')}
-              </h2>
+            <section className="stat-grid home-stat-grid-2x2" aria-label={L('Planning summary', 'Ringkasan rencana')}>
               <button
                 type="button"
-                className="section-link"
-                onClick={() => onNavigate({ tab: 'calendar' })}
+                className="stat-card"
+                onClick={() => onNavigate({ tab: 'checklist' })}
               >
-                {L('Calendar', 'Kalender')}
-                <PixelChevronRight size={13} />
+                <span className="stat-label">
+                  <PixelChecklistIcon size={14} />
+                  {L('Checklist', 'Daftar Tugas')}
+                </span>
+                <span className="stat-value">
+                  {lang === 'id'
+                    ? `${formatNumber(doneCount, profile.currency)} dari ${formatNumber(totalTasks, profile.currency)} selesai`
+                    : `${formatNumber(doneCount, profile.currency)} of ${formatNumber(totalTasks, profile.currency)} done`}
+                </span>
+                <div
+                  className="pixel-progress-track"
+                  role="progressbar"
+                  aria-valuenow={Math.round(taskRatio * 100)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={L('Checklist completion', 'Penyelesaian daftar tugas')}
+                >
+                  {Array.from({ length: 12 }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`pixel-progress-seg ${idx < filledTaskSegments ? 'filled' : ''}`}
+                    />
+                  ))}
+                </div>
               </button>
-            </div>
 
-            <div className="pixel-card attention-list home-stretch-card">
-              {upcomingEvents.length > 0 ? (
-                upcomingEvents.map((evt) => (
+              <button
+                type="button"
+                className="stat-card"
+                onClick={() => onNavigate({ tab: 'budget' })}
+              >
+                <span className="stat-label">
+                  <PixelBudgetIcon size={14} />
+                  {L('Budget', 'Anggaran')}
+                </span>
+                <span className="stat-value">
+                  {formatCurrency(budget.usedAmount, profile.currency)}
+                </span>
+                <span className="stat-footnote">
+                  {L('of', 'dari')} {formatCurrency(budget.totalBudget, profile.currency)}
+                </span>
+                <div
+                  className="pixel-progress-track"
+                  role="progressbar"
+                  aria-valuenow={budget.percentUsed}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={L('Budget used', 'Anggaran terpakai')}
+                >
+                  {Array.from({ length: 12 }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`pixel-progress-seg ${
+                        idx < filledBudgetSegments
+                          ? budget.isOverBudget
+                            ? 'filled danger'
+                            : 'filled plum'
+                          : ''
+                      }`}
+                    />
+                  ))}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="stat-card"
+                onClick={() => onNavigate({ tab: 'budget', subTab: 'saving' })}
+              >
+                <span className="stat-label">
+                  <PixelSavingsIcon size={14} />
+                  {L('Savings', 'Tabungan')}
+                </span>
+                <span className="stat-value">
+                  {lang === 'id' ? `${saving.percentSaved}% terkumpul` : `${saving.percentSaved}% saved`}
+                </span>
+                <span className="stat-footnote">
+                  {formatCurrency(saving.currentSaved, profile.currency)}
+                </span>
+                <div
+                  className="pixel-progress-track"
+                  role="progressbar"
+                  aria-valuenow={saving.percentSaved}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={L('Wedding saving progress', 'Progres tabungan pernikahan')}
+                >
+                  {Array.from({ length: 12 }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`pixel-progress-seg ${idx < filledSavingSegments ? 'filled' : ''}`}
+                    />
+                  ))}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="stat-card"
+                onClick={() => onNavigate({ tab: 'guests', subTab: 'list' })}
+              >
+                <span className="stat-label">
+                  <PixelGuestsIcon size={14} />
+                  {L('Guests', 'Tamu')}
+                </span>
+                <span className="stat-value">
+                  {lang === 'id'
+                    ? `${formatNumber(guestSummary.confirmed, profile.currency)} hadir`
+                    : `${formatNumber(guestSummary.confirmed, profile.currency)} confirmed`}
+                </span>
+                <span className="stat-footnote">
+                  {lang === 'id'
+                    ? `${formatNumber(guestSummary.inviteSent, profile.currency)} dari ${formatNumber(guestSummary.total, profile.currency)} diundang`
+                    : `${formatNumber(guestSummary.inviteSent, profile.currency)} of ${formatNumber(guestSummary.total, profile.currency)} invited`}
+                </span>
+              </button>
+            </section>
+          </div>
+
+          {/* RIGHT COLUMN: Upcoming events + Structured minimalist Planner menu */}
+          <div className="home-minimal-col">
+            <section className="section-block" aria-labelledby="upcoming-events-heading">
+              <div className="section-header">
+                <h2 id="upcoming-events-heading" className="section-title">
+                  {L('Upcoming events', 'Agenda terdekat')}
+                </h2>
+                <button
+                  type="button"
+                  className="section-link"
+                  onClick={() => onNavigate({ tab: 'calendar' })}
+                >
+                  {L('Calendar', 'Kalender')}
+                  <PixelChevronRight size={13} />
+                </button>
+              </div>
+
+              <div className="pixel-card attention-list">
+                {upcomingEvents.length > 0 ? (
+                  upcomingEvents.map((evt) => (
+                    <button
+                      key={evt.id}
+                      type="button"
+                      className="attention-row"
+                      onClick={() => onNavigate({ tab: 'calendar' })}
+                    >
+                      <span className={`row-icon-box ${evt.isWeddingDay ? 'is-urgent' : ''}`}>
+                        {evt.isWeddingDay ? (
+                          <PixelHeartIcon size={15} />
+                        ) : (
+                          <PixelCalendarIcon size={15} />
+                        )}
+                      </span>
+                      <span className="row-body">
+                        <div className="row-title">{evt.title}</div>
+                        <div className="row-subtitle">
+                          {formatShortDate(evt.date, lang)} · {formatTime12h(evt.time, lang)}
+                        </div>
+                      </span>
+                      <span className="row-chevron">
+                        <PixelChevronRight size={13} />
+                      </span>
+                    </button>
+                  ))
+                ) : (
                   <button
-                    key={evt.id}
                     type="button"
                     className="attention-row"
                     onClick={() => onNavigate({ tab: 'calendar' })}
                   >
-                    <span className={`row-icon-box ${evt.isWeddingDay ? 'is-urgent' : ''}`}>
-                      {evt.isWeddingDay ? (
-                        <PixelHeartIcon size={16} />
-                      ) : (
-                        <PixelCalendarIcon size={16} />
-                      )}
+                    <span className="row-icon-box">
+                      <PixelCalendarIcon size={15} />
                     </span>
                     <span className="row-body">
-                      <div className="row-title">{evt.title}</div>
+                      <div className="row-title">{L('Schedule an event', 'Jadwalkan acara')}</div>
                       <div className="row-subtitle">
-                        {formatShortDate(evt.date, lang)} · {formatTime12h(evt.time, lang)}
+                        {L('Add venue tours, fittings, or tastings', 'Tambah survei venue, fitting, atau tes makanan')}
                       </div>
                     </span>
                     <span className="row-chevron">
-                      <PixelChevronRight size={14} />
+                      <PixelChevronRight size={13} />
                     </span>
                   </button>
-                ))
-              ) : (
+                )}
+              </div>
+            </section>
+
+            <section className="section-block home-menu-section" aria-labelledby="directory-menu-heading">
+              <div className="section-header">
+                <h2 id="directory-menu-heading" className="section-title">
+                  {L('Planner menu', 'Menu perencana')}
+                </h2>
+                <button type="button" className="section-link" onClick={onOpenMenu}>
+                  {L('All sections', 'Semua bagian')}
+                  <PixelChevronRight size={13} />
+                </button>
+              </div>
+
+              <div className="directory-grid home-directory-compact">
                 <button
                   type="button"
-                  className="attention-row"
-                  onClick={() => onNavigate({ tab: 'calendar' })}
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'guests', subTab: 'list' })}
                 >
                   <span className="row-icon-box">
-                    <PixelCalendarIcon size={16} />
+                    <PixelGuestsIcon size={15} />
                   </span>
-                  <span className="row-body">
-                    <div className="row-title">{L('Schedule an event', 'Jadwalkan acara')}</div>
-                    <div className="row-subtitle">
-                      {L('Add venue tours, fittings, or tastings', 'Tambah survei venue, fitting, atau tes makanan')}
-                    </div>
+                  <span className="directory-tile-label">{L('Guest List', 'Daftar Tamu')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'guests', subTab: 'chat' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelChatIcon size={15} />
                   </span>
-                  <span className="row-chevron">
-                    <PixelChevronRight size={14} />
+                  <span className="directory-tile-label">{L('WA Chat Invite', 'Undangan Chat WA')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'vendors', subTab: 'compare' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelVendorIcon size={15} />
+                  </span>
+                  <span className="directory-tile-label">{L('Compare Options', 'Bandingkan Vendor')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'vendors', subTab: 'directory' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelBookIcon size={15} />
+                  </span>
+                  <span className="directory-tile-label">{L('Vendor Directory', 'Direktori Vendor')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'honeymoon' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelPlaneIcon size={15} />
+                  </span>
+                  <span className="directory-tile-label">{L('Honeymoon', 'Bulan Madu')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'moodboard' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelImageIcon size={15} />
+                  </span>
+                  <span className="directory-tile-label">{L('Moodboard', 'Papan Inspirasi')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="directory-tile"
+                  onClick={() => onNavigate({ tab: 'budget', subTab: 'sections' })}
+                >
+                  <span className="row-icon-box">
+                    <PixelBudgetIcon size={15} />
+                  </span>
+                  <span className="directory-tile-label">
+                    {L('Paperworks & Seserahan', 'Administrasi & Seserahan')}
                   </span>
                 </button>
-              )}
-            </div>
-          </section>
+                <button type="button" className="directory-tile" onClick={onOpenHowTo}>
+                  <span className="row-icon-box">
+                    <PixelBookIcon size={15} />
+                  </span>
+                  <span className="directory-tile-label">{L('How-To Guide', 'Panduan')}</span>
+                </button>
+              </div>
+            </section>
+          </div>
         </div>
-
-        {/* Row 2: Full-width 4-card stats row on laptop (2x2 on mobile) */}
-        <section className="stat-grid home-stat-grid" aria-label={L('Planning summary', 'Ringkasan rencana')}>
-          <button
-            type="button"
-            className="stat-card"
-            onClick={() => onNavigate({ tab: 'checklist' })}
-          >
-            <span className="stat-label">
-              <PixelChecklistIcon size={16} />
-              {L('Checklist', 'Daftar Tugas')}
-            </span>
-            <span className="stat-value">
-              {lang === 'id'
-                ? `${formatNumber(doneCount, profile.currency)} dari ${formatNumber(totalTasks, profile.currency)} selesai`
-                : `${formatNumber(doneCount, profile.currency)} of ${formatNumber(totalTasks, profile.currency)} done`}
-            </span>
-            <div
-              className="pixel-progress-track"
-              role="progressbar"
-              aria-valuenow={Math.round(taskRatio * 100)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={L('Checklist completion', 'Penyelesaian daftar tugas')}
-            >
-              {Array.from({ length: 12 }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`pixel-progress-seg ${idx < filledTaskSegments ? 'filled' : ''}`}
-                />
-              ))}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="stat-card"
-            onClick={() => onNavigate({ tab: 'budget' })}
-          >
-            <span className="stat-label">
-              <PixelBudgetIcon size={16} />
-              {L('Budget', 'Anggaran')}
-            </span>
-            <span className="stat-value">
-              {formatCurrency(budget.usedAmount, profile.currency)}
-            </span>
-            <span className="stat-footnote">
-              {L('of', 'dari')} {formatCurrency(budget.totalBudget, profile.currency)}
-            </span>
-            <div
-              className="pixel-progress-track"
-              role="progressbar"
-              aria-valuenow={budget.percentUsed}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={L('Budget used', 'Anggaran terpakai')}
-            >
-              {Array.from({ length: 12 }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`pixel-progress-seg ${
-                    idx < filledBudgetSegments
-                      ? budget.isOverBudget
-                        ? 'filled danger'
-                        : 'filled plum'
-                      : ''
-                  }`}
-                />
-              ))}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="stat-card"
-            onClick={() => onNavigate({ tab: 'budget', subTab: 'saving' })}
-          >
-            <span className="stat-label">
-              <PixelSavingsIcon size={16} />
-              {L('Savings', 'Tabungan')}
-            </span>
-            <span className="stat-value">
-              {lang === 'id' ? `${saving.percentSaved}% terkumpul` : `${saving.percentSaved}% saved`}
-            </span>
-            <span className="stat-footnote">
-              {formatCurrency(saving.currentSaved, profile.currency)}
-            </span>
-            <div
-              className="pixel-progress-track"
-              role="progressbar"
-              aria-valuenow={saving.percentSaved}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={L('Wedding saving progress', 'Progres tabungan pernikahan')}
-            >
-              {Array.from({ length: 12 }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`pixel-progress-seg ${idx < filledSavingSegments ? 'filled' : ''}`}
-                />
-              ))}
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="stat-card"
-            onClick={() => onNavigate({ tab: 'guests', subTab: 'list' })}
-          >
-            <span className="stat-label">
-              <PixelGuestsIcon size={16} />
-              {L('Guests', 'Tamu')}
-            </span>
-            <span className="stat-value">
-              {lang === 'id'
-                ? `${formatNumber(guestSummary.confirmed, profile.currency)} hadir`
-                : `${formatNumber(guestSummary.confirmed, profile.currency)} confirmed`}
-            </span>
-            <span className="stat-footnote">
-              {lang === 'id'
-                ? `${formatNumber(guestSummary.inviteSent, profile.currency)} dari ${formatNumber(guestSummary.total, profile.currency)} diundang`
-                : `${formatNumber(guestSummary.inviteSent, profile.currency)} of ${formatNumber(guestSummary.total, profile.currency)} invited`}
-            </span>
-          </button>
-        </section>
-
-        {/* Row 3: Full-width synced 4x2 Planner menu grid on laptop (2x4 on mobile) */}
-        <section className="section-block" aria-labelledby="directory-menu-heading">
-          <div className="section-header">
-            <h2 id="directory-menu-heading" className="section-title">
-              {L('Planner menu', 'Menu perencana')}
-            </h2>
-            <button type="button" className="section-link" onClick={onOpenMenu}>
-              {L('All sections', 'Semua bagian')}
-              <PixelChevronRight size={13} />
-            </button>
-          </div>
-
-          <div className="directory-grid home-directory-grid">
-            <button
-              type="button"
-              className="directory-tile"
-              onClick={() => onNavigate({ tab: 'guests', subTab: 'list' })}
-            >
-              <span className="row-icon-box">
-                <PixelGuestsIcon size={16} />
-              </span>
-              <span className="directory-tile-label">{L('Guest List', 'Daftar Tamu')}</span>
-            </button>
-            <button
-              type="button"
-              className="directory-tile"
-              onClick={() => onNavigate({ tab: 'guests', subTab: 'chat' })}
-            >
-              <span className="row-icon-box">
-                <PixelChatIcon size={16} />
-              </span>
-              <span className="directory-tile-label">{L('WA Chat Invite', 'Undangan Chat WA')}</span>
-            </button>
-            <button
-              type="button"
-              className="directory-tile"
-              onClick={() => onNavigate({ tab: 'vendors', subTab: 'compare' })}
-            >
-              <span className="row-icon-box">
-                <PixelVendorIcon size={16} />
-              </span>
-              <span className="directory-tile-label">{L('Compare Options', 'Bandingkan Vendor')}</span>
-            </button>
-            <button
-              type="button"
-              className="directory-tile"
-              onClick={() => onNavigate({ tab: 'vendors', subTab: 'directory' })}
-            >
-              <span className="row-icon-box">
-                <PixelBookIcon size={16} />
-              </span>
-              <span className="directory-tile-label">{L('Vendor Directory', 'Direktori Vendor')}</span>
-            </button>
-            <button
-              type="button"
-              className="directory-tile"
-              onClick={() => onNavigate({ tab: 'honeymoon' })}
-            >
-              <span className="row-icon-box">
-                <PixelPlaneIcon size={16} />
-              </span>
-              <span className="directory-tile-label">{L('Honeymoon', 'Bulan Madu')}</span>
-            </button>
-            <button
-              type="button"
-              className="directory-tile"
-              onClick={() => onNavigate({ tab: 'moodboard' })}
-            >
-              <span className="row-icon-box">
-                <PixelImageIcon size={16} />
-              </span>
-              <span className="directory-tile-label">{L('Moodboard', 'Papan Inspirasi')}</span>
-            </button>
-            <button
-              type="button"
-              className="directory-tile"
-              onClick={() => onNavigate({ tab: 'budget', subTab: 'sections' })}
-            >
-              <span className="row-icon-box">
-                <PixelBudgetIcon size={16} />
-              </span>
-              <span className="directory-tile-label">
-                {L('Paperworks & Seserahan', 'Administrasi & Seserahan')}
-              </span>
-            </button>
-            <button type="button" className="directory-tile" onClick={onOpenHowTo}>
-              <span className="row-icon-box">
-                <PixelBookIcon size={16} />
-              </span>
-              <span className="directory-tile-label">{L('How-To Guide', 'Panduan')}</span>
-            </button>
-          </div>
-        </section>
       </div>
     </>
   );

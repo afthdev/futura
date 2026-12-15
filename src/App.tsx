@@ -574,8 +574,6 @@ function AppInner({
           initialTab={settingsTab}
           plan={plan}
           authUser={authUser}
-          showPhoneNumbers={showPhoneNumbers}
-          onToggleShowPhoneNumbers={() => setShowPhoneNumbers((v) => !v)}
           onClose={() => setSettingsOpen(false)}
           onSaveProfile={handleSaveProfile}
           onImportPlan={(imported) => {

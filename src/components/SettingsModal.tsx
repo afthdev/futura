@@ -54,8 +54,6 @@ interface SettingsModalProps {
   initialTab?: SettingsTab;
   plan: WeddingPlanState;
   authUser: AuthUser | null;
-  showPhoneNumbers?: boolean;
-  onToggleShowPhoneNumbers?: () => void;
   onClose: () => void;
   onSaveProfile: (profile: WeddingProfile) => void;
   onImportPlan: (imported: WeddingPlanState) => void;
@@ -72,8 +70,6 @@ export function SettingsModal({
   initialTab = 'wedding',
   plan,
   authUser,
-  showPhoneNumbers = false,
-  onToggleShowPhoneNumbers,
   onClose,
   onSaveProfile,
   onImportPlan,
@@ -204,9 +200,12 @@ export function SettingsModal({
       onClose={onClose}
       footer={
         tab === 'data' ? (
-          <button type="button" className="btn-secondary" onClick={onClose}>
-            {L('Done', 'Selesai')}
-          </button>
+          <div className="settings-footer-bar">
+            <span className="settings-watermark">Crafted by afthdev.ai</span>
+            <button type="button" className="btn-secondary" onClick={onClose}>
+              {L('Done', 'Selesai')}
+            </button>
+          </div>
         ) : (
           <>
             <button type="button" className="btn-secondary" onClick={onClose}>
@@ -398,7 +397,7 @@ export function SettingsModal({
 
           <div className="field">
             <span className="field-label">{L('Sky & Lighting Mood', 'Suasana Langit & Cahaya')}</span>
-            <div className="filter-pills" role="group" aria-label={L('Sky lighting', 'Suasana langit')}>
+            <div className="choice-pill-group" role="group" aria-label={L('Sky lighting', 'Suasana langit')}>
               {SCENE_LIGHTING_MODES.map((mode) => {
                 const active = (draft.appearance.lighting ?? 'auto') === mode.id;
                 return (
@@ -770,7 +769,7 @@ export function SettingsModal({
 
           <div className="field" style={{ borderBottom: '1px solid var(--divider-soft)', paddingBottom: 14 }}>
             <span className="field-label">{L('Language / Bahasa', 'Bahasa / Language')}</span>
-            <div className="filter-pills" role="group" aria-label={L('Select language', 'Pilih bahasa')}>
+            <div className="choice-pill-group" role="group" aria-label={L('Select language', 'Pilih bahasa')}>
               <button
                 type="button"
                 className={`filter-pill ${lang === 'en' ? 'active' : ''}`}
@@ -801,7 +800,7 @@ export function SettingsModal({
               )}
               <strong>afth.dev@gmail.com</strong>.
             </p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 6 }}>
               <a
                 href="mailto:afth.dev@gmail.com?subject=Futura%20Bug%20Report&body=Hi%20afthdev%2C%0A%0AI%20found%20an%20issue%20in%20Futura%3A%0A-%20Screen%3A%20%0A-%20What%20happened%3A%20%0A-%20Expected%3A%20"
                 className="btn-primary"
@@ -816,47 +815,8 @@ export function SettingsModal({
                 <PixelMailIcon size={14} />
                 {L('Contact / Feedback', 'Kontak / Masukan')}
               </a>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  navigator.clipboard?.writeText('afth.dev@gmail.com').catch(() => {});
-                  onNotify(L('Copied afth.dev@gmail.com', 'Email afth.dev@gmail.com disalin'));
-                }}
-              >
-                {L('Copy email', 'Salin email')}
-              </button>
             </div>
           </div>
-
-          {onToggleShowPhoneNumbers && (
-            <div className="field" style={{ borderBottom: '1px solid var(--divider-soft)', paddingBottom: 14 }}>
-              <span className="field-label">{L('Phone Number Privacy', 'Privasi Nomor Telepon')}</span>
-              <p className="field-hint" style={{ margin: 0 }}>
-                {showPhoneNumbers
-                  ? L(
-                      'Guest & honeymoon phone numbers are currently visible. Vendor numbers are always shown.',
-                      'Nomor telepon tamu & bulan madu sedang ditampilkan. Nomor vendor selalu terlihat.'
-                    )
-                  : L(
-                      'Guest & honeymoon phone numbers are masked by default. Vendor numbers are always shown.',
-                      'Nomor telepon tamu & bulan madu disamarkan secara default. Nomor vendor selalu terlihat.'
-                    )}
-              </p>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-                <button
-                  type="button"
-                  className={showPhoneNumbers ? 'btn-primary' : 'btn-secondary'}
-                  aria-pressed={showPhoneNumbers}
-                  onClick={onToggleShowPhoneNumbers}
-                >
-                  {showPhoneNumbers
-                    ? L('Hide phone numbers', 'Sembunyikan nomor telepon')
-                    : L('Show phone numbers', 'Tampilkan nomor telepon')}
-                </button>
-              </div>
-            </div>
-          )}
 
           <div className="field">
             <span className="field-label">{L('Local Backup', 'Cadangan Lokal')}</span>
@@ -921,10 +881,6 @@ export function SettingsModal({
                 </>
               )}
             </div>
-          </div>
-
-          <div className="account-credit-row">
-            <span className="settings-watermark">Crafted by afthdev.ai</span>
           </div>
         </>
       )}
