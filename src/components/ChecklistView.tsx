@@ -3,9 +3,15 @@ import {
   CHECKLIST_CATEGORY_LABELS,
   DOCUMENT_PACK_PRESETS,
   TASK_PIC_LABELS,
-  TIMELINE_PHASE_LABELS,
   TIMELINE_PHASES,
 } from '../data/presets';
+import { useI18n } from '../i18n/I18nContext';
+import {
+  CHECKLIST_CAT_I18N,
+  TASK_PIC_I18N,
+  TIMELINE_PHASE_I18N,
+  TIMELINE_PHASE_LONG_I18N,
+} from '../i18n/translations';
 import type {
   ChecklistCategory,
   ChecklistItem,
@@ -48,6 +54,11 @@ export function ChecklistView({
   onNotify,
   onOpenMenu,
 }: ChecklistViewProps) {
+  const { lang, L } = useI18n();
+  const catLabels = CHECKLIST_CAT_I18N[lang];
+  const picLabels = TASK_PIC_I18N[lang];
+  const phaseLabels = TIMELINE_PHASE_I18N[lang];
+  const phaseLongLabels = TIMELINE_PHASE_LONG_I18N[lang];
   const [viewMode, setViewMode] = useState<ChecklistSubTab>(() =>
     requestedSubTab === 'documents' || requestedSubTab === 'timeline' ? requestedSubTab : 'list'
   );
@@ -190,7 +201,12 @@ export function ChecklistView({
     });
     onChange(next);
     if (completedWholeBundle) {
-      onNotify('All documents checked — marked finished in Checklist!');
+      onNotify(
+        L(
+          'All documents checked — marked finished in Checklist!',
+          'Semua dokumen selesai — ditandai selesai di Daftar Tugas!'
+        )
+      );
     }
   }
 
@@ -251,13 +267,15 @@ export function ChecklistView({
       })),
     };
     onChange([bundle, ...items]);
-    onNotify(`Added "${preset.title}" document bundle`);
+    onNotify(
+      L(`Added "${preset.title}" document bundle`, `Paket dokumen "${preset.title}" ditambahkan`)
+    );
   }
 
   function handleCreateCustomBundle() {
     const cleanTitle = sanitizeText(bundleTitle, 90);
     if (!cleanTitle) {
-      setBundleError('Please enter a document bundle title.');
+      setBundleError(L('Please enter a document bundle title.', 'Masukkan judul paket dokumen.'));
       return;
     }
     const parsedLines = bundleItemsRaw
@@ -265,7 +283,12 @@ export function ChecklistView({
       .map((line) => sanitizeText(line, 90))
       .filter(Boolean);
     if (parsedLines.length === 0) {
-      setBundleError('Add at least one document item (one per line).');
+      setBundleError(
+        L(
+          'Add at least one document item (one per line).',
+          'Tambahkan minimal satu dokumen (satu per baris).'
+        )
+      );
       return;
     }
     const bundle: ChecklistItem = {
@@ -290,22 +313,22 @@ export function ChecklistView({
     setBundleNotes('');
     setBundleItemsRaw('');
     setBundleError(null);
-    onNotify('Document bundle created');
+    onNotify(L('Document bundle created', 'Paket dokumen dibuat'));
   }
 
   function handleDelete(id: string) {
     onChange(items.filter((item) => item.id !== id));
-    onNotify('Task removed');
+    onNotify(L('Task removed', 'Tugas dihapus'));
   }
 
   function handleSave() {
     const cleanTitle = sanitizeText(title, 90);
     if (!cleanTitle) {
-      setFormError('Please enter a task title.');
+      setFormError(L('Please enter a task title.', 'Masukkan judul tugas.'));
       return;
     }
     if (dueDate && !isValidIsoDate(dueDate)) {
-      setFormError('Please enter a valid due date.');
+      setFormError(L('Please enter a valid due date.', 'Masukkan tanggal tenggat yang valid.'));
       return;
     }
     const cleanNotes = sanitizeText(notes, 200);
@@ -327,7 +350,7 @@ export function ChecklistView({
             : item
         )
       );
-      onNotify('Task updated');
+      onNotify(L('Task updated', 'Tugas diperbarui'));
     } else {
       onChange([
         {
@@ -343,7 +366,7 @@ export function ChecklistView({
         },
         ...items,
       ]);
-      onNotify('Task added');
+      onNotify(L('Task added', 'Tugas ditambahkan'));
     }
     setModalOpen(false);
   }
@@ -374,7 +397,7 @@ export function ChecklistView({
           <div className={`item-title ${item.done ? 'done' : ''}`}>{item.title}</div>
           <div className="item-meta">
             <span className={`badge cat-badge cat-${item.category}`}>
-              {CHECKLIST_CATEGORY_LABELS[item.category]}
+              {catLabels[item.category]}
             </span>
             {subTotal > 0 && (
               <button
@@ -384,27 +407,27 @@ export function ChecklistView({
                   e.stopPropagation();
                   selectViewMode('documents');
                 }}
-                title="Open document checklist"
+                title={L('Open document checklist', 'Buka daftar dokumen')}
               >
-                {subDone}/{subTotal} docs
+                {subDone}/{subTotal} {L('docs', 'dokumen')}
               </button>
             )}
             {item.phase && (
-              <span className="badge badge-neutral">{TIMELINE_PHASE_LABELS[item.phase]}</span>
+              <span className="badge badge-neutral">{phaseLabels[item.phase]}</span>
             )}
             {item.pic && (
               <span className={`badge cat-badge pic-${item.pic}`}>
-                PIC: {TASK_PIC_LABELS[item.pic]}
+                PIC: {picLabels[item.pic]}
               </span>
             )}
             {item.priority === 'high' && !item.done && (
-              <span className="badge badge-plum">Priority</span>
+              <span className="badge badge-plum">{L('Priority', 'Prioritas')}</span>
             )}
             {item.dueDate && (
               <span className={isOverdue ? 'badge badge-danger' : 'field-hint'}>
                 {isOverdue
-                  ? `Overdue · ${formatShortDate(item.dueDate)}`
-                  : `Due ${formatShortDate(item.dueDate)}`}
+                  ? `${L('Overdue', 'Terlewat')} · ${formatShortDate(item.dueDate, lang)}`
+                  : `${L('Due', 'Tenggat')} ${formatShortDate(item.dueDate, lang)}`}
               </span>
             )}
           </div>
@@ -426,8 +449,8 @@ export function ChecklistView({
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · TIMELINE & DOCS"
-        title="Checklist"
+        kicker={L('FUTURA · TIMELINE & DOCS', 'FUTURA · LINIMASA & DOKUMEN')}
+        title={L('Checklist', 'Daftar Tugas')}
         onOpenMenu={onOpenMenu}
         action={
           viewMode === 'documents' ? (
@@ -443,12 +466,12 @@ export function ChecklistView({
               }}
             >
               <PixelPlusIcon size={14} />
-              New doc pack
+              {L('New doc pack', 'Paket dokumen baru')}
             </button>
           ) : (
             <button type="button" className="btn-primary" onClick={() => openAddModal()}>
               <PixelPlusIcon size={14} />
-              Add task
+              {L('Add task', 'Tambah tugas')}
             </button>
           )
         }
@@ -458,7 +481,9 @@ export function ChecklistView({
         <div className="pixel-card budget-hero-card">
           <div className="section-header">
             <span className="stat-value">
-              {doneCount} of {items.length} done
+              {lang === 'id'
+                ? `${doneCount} dari ${items.length} selesai`
+                : `${doneCount} of ${items.length} done`}
             </span>
             <span className="badge badge-sage">
               {items.length > 0 ? Math.round((doneCount / items.length) * 100) : 0}%
@@ -470,7 +495,7 @@ export function ChecklistView({
             aria-valuenow={items.length > 0 ? Math.round((doneCount / items.length) * 100) : 0}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Overall checklist progress"
+            aria-label={L('Overall checklist progress', 'Progres daftar tugas')}
           >
             {Array.from({ length: 16 }).map((_, idx) => (
               <span
@@ -481,7 +506,7 @@ export function ChecklistView({
           </div>
         </div>
 
-        <div className="segmented-tabs" role="tablist" aria-label="Checklist view mode">
+        <div className="segmented-tabs" role="tablist" aria-label={L('Checklist view mode', 'Mode tampilan daftar tugas')}>
           <button
             type="button"
             role="tab"
@@ -489,7 +514,7 @@ export function ChecklistView({
             className={`segmented-tab ${viewMode === 'list' ? 'active' : ''}`}
             onClick={() => selectViewMode('list')}
           >
-            Tasks
+            {L('Tasks', 'Tugas')}
           </button>
           <button
             type="button"
@@ -498,7 +523,8 @@ export function ChecklistView({
             className={`segmented-tab ${viewMode === 'documents' ? 'active' : ''}`}
             onClick={() => selectViewMode('documents')}
           >
-            Documents{totalDocChecks > 0 ? ` (${doneDocChecks}/${totalDocChecks})` : ''}
+            {L('Documents', 'Dokumen')}
+            {totalDocChecks > 0 ? ` (${doneDocChecks}/${totalDocChecks})` : ''}
           </button>
           <button
             type="button"
@@ -507,7 +533,7 @@ export function ChecklistView({
             className={`segmented-tab ${viewMode === 'timeline' ? 'active' : ''}`}
             onClick={() => selectViewMode('timeline')}
           >
-            Timeline
+            {L('Timeline', 'Linimasa')}
           </button>
         </div>
 
@@ -519,10 +545,12 @@ export function ChecklistView({
                   <PixelDocumentIcon size={16} />
                 </span>
                 <div className="row-body">
-                  <div className="row-title">Document Checklists</div>
+                  <div className="row-title">{L('Document Checklists', 'Daftar Dokumen')}</div>
                   <div className="row-subtitle">
-                    Group legal &amp; paperwork checklists here so your main task list stays clean.
-                    Checking every item automatically marks the parent task done.
+                    {L(
+                      'Group legal & paperwork checklists here so your main task list stays clean. Checking every item automatically marks the parent task done.',
+                      'Kelompokkan berkas administrasi di sini agar daftar tugas utama tetap rapi. Centang semua berkas untuk otomatis menandai tugas selesai.'
+                    )}
                   </div>
                 </div>
               </div>
@@ -553,9 +581,11 @@ export function ChecklistView({
                     <div className="section-header">
                       <div>
                         <div className="item-meta" style={{ marginBottom: 4 }}>
-                          <span className="badge cat-badge cat-documents">Documents</span>
+                          <span className="badge cat-badge cat-documents">{L('Documents', 'Dokumen')}</span>
                           <span className={`badge ${bundle.done ? 'badge-sage' : 'badge-warn'}`}>
-                            {bundle.done ? 'Complete ✓' : `${subDone}/${subTotal} ready`}
+                            {bundle.done
+                              ? L('Complete ✓', 'Lengkap ✓')
+                              : `${subDone}/${subTotal} ${L('ready', 'siap')}`}
                           </span>
                         </div>
                         <h2 className="doc-bundle-title">{bundle.title}</h2>
@@ -625,7 +655,7 @@ export function ChecklistView({
                         className="field-input doc-add-input"
                         type="text"
                         maxLength={90}
-                        placeholder="Add document item (e.g. Surat N1)..."
+                        placeholder={L('Add document item (e.g. Surat N1)...', 'Tambah item dokumen (cth. Surat N1)...')}
                         value={docDrafts[bundle.id] ?? ''}
                         onChange={(e) =>
                           setDocDrafts((prev) => ({ ...prev, [bundle.id]: e.target.value }))
@@ -633,7 +663,7 @@ export function ChecklistView({
                       />
                       <button type="submit" className="btn-secondary doc-add-btn">
                         <PixelPlusIcon size={13} />
-                        Add
+                        {L('Add', 'Tambah')}
                       </button>
                     </form>
                   </section>
@@ -641,10 +671,14 @@ export function ChecklistView({
               })
             ) : (
               <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">No document checklists yet</h2>
+                <h2 className="empty-state-title">
+                  {L('No document checklists yet', 'Belum ada daftar dokumen')}
+                </h2>
                 <p className="empty-state-copy">
-                  Pick a starter pack above or create a custom document bundle. Every bundle appears
-                  as one tidy task in your main Checklist.
+                  {L(
+                    'Pick a starter pack above or create a custom document bundle. Every bundle appears as one tidy task in your main Checklist.',
+                    'Pilih paket bawaan di atas atau buat paket dokumen sendiri. Setiap paket tampil rapi sebagai satu tugas di Daftar Tugas.'
+                  )}
                 </p>
                 <button
                   type="button"
@@ -652,7 +686,7 @@ export function ChecklistView({
                   onClick={() => setNewBundleOpen(true)}
                 >
                   <PixelPlusIcon size={14} />
-                  Create document bundle
+                  {L('Create document bundle', 'Buat paket dokumen')}
                 </button>
               </div>
             )}
@@ -660,13 +694,13 @@ export function ChecklistView({
         ) : (
           <>
             <div className="filter-toolbar">
-              <div className="filter-strip" role="tablist" aria-label="Filter tasks by status">
+              <div className="filter-strip" role="tablist" aria-label={L('Filter tasks by status', 'Filter tugas berdasarkan status')}>
                 {(
                   [
-                    { id: 'all', label: `All (${items.length})` },
-                    { id: 'todo', label: `To do (${items.length - doneCount})` },
-                    { id: 'overdue', label: `Overdue (${overdueCount})` },
-                    { id: 'done', label: `Done (${doneCount})` },
+                    { id: 'all', label: `${L('All', 'Semua')} (${items.length})` },
+                    { id: 'todo', label: `${L('To do', 'Belum')} (${items.length - doneCount})` },
+                    { id: 'overdue', label: `${L('Overdue', 'Terlewat')} (${overdueCount})` },
+                    { id: 'done', label: `${L('Done', 'Selesai')} (${doneCount})` },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -685,30 +719,28 @@ export function ChecklistView({
               <div className="filter-select-group">
                 <select
                   className="filter-select"
-                  aria-label="Filter tasks by category"
+                  aria-label={L('Filter tasks by category', 'Filter tugas berdasarkan kategori')}
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value as 'all' | ChecklistCategory)}
                 >
-                  <option value="all">All categories</option>
+                  <option value="all">{L('All categories', 'Semua kategori')}</option>
                   {ALL_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
-                      {CHECKLIST_CATEGORY_LABELS[cat]} (
-                      {items.filter((i) => i.category === cat).length})
+                      {catLabels[cat]} ({items.filter((i) => i.category === cat).length})
                     </option>
                   ))}
                 </select>
 
                 <select
                   className="filter-select"
-                  aria-label="Filter tasks by PIC"
+                  aria-label={L('Filter tasks by PIC', 'Filter tugas berdasarkan PIC')}
                   value={picFilter}
                   onChange={(e) => setPicFilter(e.target.value as 'all' | TaskAssignee)}
                 >
-                  <option value="all">All PIC</option>
+                  <option value="all">{L('All PIC', 'Semua PIC')}</option>
                   {(Object.keys(TASK_PIC_LABELS) as TaskAssignee[]).map((p) => (
                     <option key={p} value={p}>
-                      PIC: {TASK_PIC_LABELS[p]} (
-                      {items.filter((i) => (i.pic ?? 'both') === p).length})
+                      PIC: {picLabels[p]} ({items.filter((i) => (i.pic ?? 'both') === p).length})
                     </option>
                   ))}
                 </select>
@@ -726,9 +758,11 @@ export function ChecklistView({
                       <section key={group.id} className="section-block">
                         <div className="section-header">
                           <h2 className="section-title" style={{ fontSize: '1.08rem' }}>
-                            {group.label}
+                            {phaseLongLabels[group.id]}
                           </h2>
-                          <span className="badge badge-plum">{leftTodo} left</span>
+                          <span className="badge badge-plum">
+                            {leftTodo} {L('left', 'tersisa')}
+                          </span>
                         </div>
                         <div className="field-grid">{phaseItems.map(renderTaskCard)}</div>
                       </section>
@@ -738,7 +772,7 @@ export function ChecklistView({
                     <section className="section-block">
                       <div className="section-header">
                         <h2 className="section-title" style={{ fontSize: '1.08rem' }}>
-                          General
+                          {L('General', 'Umum')}
                         </h2>
                       </div>
                       <div className="field-grid">
@@ -752,13 +786,18 @@ export function ChecklistView({
               )
             ) : (
               <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">No tasks in this view</h2>
+                <h2 className="empty-state-title">
+                  {L('No tasks in this view', 'Tidak ada tugas di tampilan ini')}
+                </h2>
                 <p className="empty-state-copy">
-                  Add a wedding milestone or switch filters to review your remaining items.
+                  {L(
+                    'Add a wedding milestone or switch filters to review your remaining items.',
+                    'Tambahkan tugas pernikahan atau ubah filter untuk melihat sisa persiapan.'
+                  )}
                 </p>
                 <button type="button" className="btn-secondary" onClick={() => openAddModal()}>
                   <PixelPlusIcon size={14} />
-                  Create task
+                  {L('Create task', 'Buat tugas')}
                 </button>
               </div>
             )}
@@ -769,27 +808,27 @@ export function ChecklistView({
       {/* Add / Edit Single Task Modal */}
       <Modal
         open={modalOpen}
-        title={editingId ? 'Edit task' : 'New checklist task'}
-        subtitle="Track milestones, bookings, and deadlines."
+        title={editingId ? L('Edit task', 'Ubah tugas') : L('New checklist task', 'Tugas baru')}
+        subtitle={L('Track milestones, bookings, and deadlines.', 'Catat target, booking, dan tenggat waktu.')}
         onClose={() => setModalOpen(false)}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
-              Cancel
+              {L('Cancel', 'Batal')}
             </button>
             <button type="button" className="btn-primary" onClick={handleSave}>
-              {editingId ? 'Save changes' : 'Add task'}
+              {editingId ? L('Save changes', 'Simpan perubahan') : L('Add task', 'Tambah tugas')}
             </button>
           </>
         }
       >
         <label className="field">
-          <span className="field-label">Task Title *</span>
+          <span className="field-label">{L('Task Title *', 'Judul Tugas *')}</span>
           <input
             className="field-input"
             type="text"
             maxLength={90}
-            placeholder="e.g. Book photographer"
+            placeholder={L('e.g. Book photographer', 'cth. Booking fotografer')}
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
@@ -800,36 +839,36 @@ export function ChecklistView({
 
         <div className="field-grid two-col">
           <label className="field">
-            <span className="field-label">Category</span>
+            <span className="field-label">{L('Category', 'Kategori')}</span>
             <select
               className="field-select"
               value={category}
               onChange={(e) => setCategory(e.target.value as ChecklistCategory)}
             >
-              {Object.entries(CHECKLIST_CATEGORY_LABELS).map(([k, label]) => (
+              {ALL_CATEGORIES.map((k) => (
                 <option key={k} value={k}>
-                  {label}
+                  {catLabels[k]}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span className="field-label">Priority</span>
+            <span className="field-label">{L('Priority', 'Prioritas')}</span>
             <select
               className="field-select"
               value={priority}
               onChange={(e) => setPriority(e.target.value as PriorityLevel)}
             >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
+              <option value="low">{L('Low', 'Rendah')}</option>
+              <option value="medium">{L('Medium', 'Sedang')}</option>
+              <option value="high">{L('High', 'Tinggi')}</option>
             </select>
           </label>
         </div>
 
         <div className="field-grid two-col">
           <label className="field">
-            <span className="field-label">Timeline Phase</span>
+            <span className="field-label">{L('Timeline Phase', 'Tahap Linimasa')}</span>
             <select
               className="field-select"
               value={phase}
@@ -837,21 +876,21 @@ export function ChecklistView({
             >
               {TIMELINE_PHASES.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.label}
+                  {phaseLongLabels[p.id]}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span className="field-label">Person in Charge</span>
+            <span className="field-label">{L('Person in Charge', 'Penanggung Jawab (PIC)')}</span>
             <select
               className="field-select"
               value={pic}
               onChange={(e) => setPic(e.target.value as TaskAssignee)}
             >
-              {Object.entries(TASK_PIC_LABELS).map(([k, label]) => (
+              {(Object.keys(TASK_PIC_LABELS) as TaskAssignee[]).map((k) => (
                 <option key={k} value={k}>
-                  {label}
+                  {picLabels[k]}
                 </option>
               ))}
             </select>
@@ -859,7 +898,7 @@ export function ChecklistView({
         </div>
 
         <label className="field">
-          <span className="field-label">Due Date</span>
+          <span className="field-label">{L('Due Date', 'Tanggal Tenggat')}</span>
           <input
             className="field-input"
             type="date"
@@ -869,12 +908,12 @@ export function ChecklistView({
         </label>
 
         <label className="field">
-          <span className="field-label">Notes (Optional)</span>
+          <span className="field-label">{L('Notes (Optional)', 'Catatan (Opsional)')}</span>
           <textarea
             className="field-textarea"
             rows={2}
             maxLength={200}
-            placeholder="Any reminders or details..."
+            placeholder={L('Any reminders or details...', 'Catatan atau pengingat tambahan...')}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
@@ -890,27 +929,30 @@ export function ChecklistView({
       {/* New Document Bundle Modal */}
       <Modal
         open={newBundleOpen}
-        title="New document bundle"
-        subtitle="Keep multiple documents grouped as a single checklist task."
+        title={L('New document bundle', 'Paket dokumen baru')}
+        subtitle={L(
+          'Keep multiple documents grouped as a single checklist task.',
+          'Kelompokkan beberapa dokumen dalam satu tugas daftar periksa.'
+        )}
         onClose={() => setNewBundleOpen(false)}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={() => setNewBundleOpen(false)}>
-              Cancel
+              {L('Cancel', 'Batal')}
             </button>
             <button type="button" className="btn-primary" onClick={handleCreateCustomBundle}>
-              Create bundle
+              {L('Create bundle', 'Buat paket')}
             </button>
           </>
         }
       >
         <label className="field">
-          <span className="field-label">Bundle Title *</span>
+          <span className="field-label">{L('Bundle Title *', 'Judul Paket *')}</span>
           <input
             className="field-input"
             type="text"
             maxLength={90}
-            placeholder="e.g. KUA & Civil Paperwork"
+            placeholder={L('e.g. KUA & Civil Paperwork', 'cth. Berkas KUA & Catatan Sipil')}
             value={bundleTitle}
             onChange={(e) => {
               setBundleTitle(e.target.value);
@@ -920,7 +962,7 @@ export function ChecklistView({
         </label>
 
         <label className="field">
-          <span className="field-label">Documents (one per line) *</span>
+          <span className="field-label">{L('Documents (one per line) *', 'Daftar Dokumen (satu per baris) *')}</span>
           <textarea
             className="field-textarea"
             rows={5}
@@ -935,12 +977,12 @@ export function ChecklistView({
         </label>
 
         <label className="field">
-          <span className="field-label">Notes (Optional)</span>
+          <span className="field-label">{L('Notes (Optional)', 'Catatan (Opsional)')}</span>
           <input
             className="field-input"
             type="text"
             maxLength={200}
-            placeholder="Where to submit or deadline notes..."
+            placeholder={L('Where to submit or deadline notes...', 'Tempat pengumpulan atau tenggat...')}
             value={bundleNotes}
             onChange={(e) => setBundleNotes(e.target.value)}
           />

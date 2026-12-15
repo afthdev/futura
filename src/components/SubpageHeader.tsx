@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import { PixelMenuIcon } from './PixelIcons';
 
 interface SubpageHeaderProps {
@@ -14,6 +15,8 @@ export function SubpageHeader({
   onOpenMenu,
   action,
 }: SubpageHeaderProps) {
+  const { L } = useI18n();
+
   return (
     <header className="subpage-header">
       <div>
@@ -25,8 +28,8 @@ export function SubpageHeader({
           type="button"
           className="btn-secondary btn-icon-only"
           onClick={onOpenMenu}
-          aria-label="Open planner menu"
-          title="Planner menu"
+          aria-label={L('Open planner menu', 'Buka menu perencana')}
+          title={L('Planner menu', 'Menu perencana')}
         >
           <PixelMenuIcon size={16} />
         </button>

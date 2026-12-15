@@ -5,8 +5,9 @@ import {
   getDefaultProfile,
   SCENE_THEMES,
   STARTER_PACKS,
-  VENDOR_CATEGORY_LABELS,
 } from '../data/presets';
+import { useI18n } from '../i18n/I18nContext';
+import { SCENE_THEME_I18N, VENDOR_CAT_I18N } from '../i18n/translations';
 import type {
   CurrencyCode,
   VendorCategory,
@@ -48,6 +49,7 @@ export function OnboardingWizard({
   onComplete,
   onOpenAuth,
 }: OnboardingWizardProps) {
+  const { lang, setLang, L } = useI18n();
   const [step, setStep] = useState(1);
   const [profile, setProfile] = useState<WeddingProfile>(
     () => initialProfile ?? getDefaultProfile()
@@ -98,25 +100,30 @@ export function OnboardingWizard({
   function validateStep(currentStep: number): boolean {
     if (currentStep === 1) {
       if (!sanitizeText(profile.partner1Name, 32) || !sanitizeText(profile.partner2Name, 32)) {
-        setError('Please enter both partner names to continue.');
+        setError(
+          L(
+            'Please enter both partner names to continue.',
+            'Masukkan nama kedua pasangan untuk melanjutkan.'
+          )
+        );
         return false;
       }
     }
     if (currentStep === 2) {
       if (!isValidIsoDate(profile.weddingDate)) {
-        setError('Please pick a valid wedding date.');
+        setError(L('Please pick a valid wedding date.', 'Pilih tanggal pernikahan yang valid.'));
         return false;
       }
       if (!isValidTime24(profile.weddingTime)) {
-        setError('Please pick a valid ceremony time.');
+        setError(L('Please pick a valid ceremony time.', 'Pilih waktu acara yang valid.'));
         return false;
       }
       if (!sanitizeText(profile.location, 48)) {
-        setError('Please enter your wedding city or location.');
+        setError(L('Please enter your wedding city or location.', 'Masukkan kota atau lokasi pernikahan.'));
         return false;
       }
       if (profile.totalBudget <= 0) {
-        setError('Please enter a wedding budget greater than 0.');
+        setError(L('Please enter a wedding budget greater than 0.', 'Masukkan anggaran pernikahan lebih dari 0.'));
         return false;
       }
     }
@@ -136,6 +143,7 @@ export function OnboardingWizard({
   function handleFinish() {
     const cleanProfile: WeddingProfile = {
       ...profile,
+      language: lang,
       partner1Name: sanitizeText(profile.partner1Name, 32),
       partner2Name: sanitizeText(profile.partner2Name, 32),
       location: sanitizeText(profile.location, 48),
@@ -196,16 +204,27 @@ export function OnboardingWizard({
   }
 
   const stepTitles = [
-    'Who is getting married?',
-    'Date, location & budget',
-    'Kickstart your wedding plan',
+    L('Who is getting married?', 'Siapa yang akan menikah?'),
+    L('Date, location & budget', 'Tanggal, lokasi & anggaran'),
+    L('Kickstart your wedding plan', 'Mulai rencana pernikahan'),
   ];
 
   const stepLeads = [
-    'Enter your names and choose a pixel backdrop before opening Futura.',
-    'Set your wedding day and target budget so countdown and spending stay clear.',
-    'Choose starter checklist packs and optionally log your first deposit or vendor.',
+    L(
+      'Enter your names and choose a pixel backdrop before opening Futura.',
+      'Masukkan nama kalian dan pilih latar pixel sebelum masuk ke Futura.'
+    ),
+    L(
+      'Set your wedding day and target budget so countdown and spending stay clear.',
+      'Atur tanggal pernikahan dan target anggaran agar hitung mundur dan biaya tetap terpantau.'
+    ),
+    L(
+      'Choose starter checklist packs and optionally log your first deposit or vendor.',
+      'Pilih paket daftar tugas awal dan catat DP atau vendor pertama secara opsional.'
+    ),
   ];
+
+  const vendorCatLabels = VENDOR_CAT_I18N[lang];
 
   return (
     <main className="onboarding-shell">
@@ -217,6 +236,16 @@ export function OnboardingWizard({
               FUTURA · {step} / {TOTAL_STEPS}
             </span>
             <div className="hero-actions">
+              <button
+                type="button"
+                className="hero-settings-btn"
+                style={{ height: 30, padding: '0 9px' }}
+                onClick={() => setLang(lang === 'id' ? 'en' : 'id')}
+                aria-label={L('Switch language to Bahasa Indonesia', 'Ganti bahasa ke English')}
+                title={L('Switch language', 'Ganti bahasa')}
+              >
+                {lang === 'id' ? 'ID' : 'EN'}
+              </button>
               {onOpenAuth && (
                 <button
                   type="button"
@@ -224,7 +253,7 @@ export function OnboardingWizard({
                   style={{ height: 30, padding: '0 10px' }}
                   onClick={onOpenAuth}
                 >
-                  Log in
+                  {L('Log in', 'Masuk')}
                 </button>
               )}
               <div className="step-indicator" aria-hidden="true">
@@ -249,24 +278,24 @@ export function OnboardingWizard({
             <>
               <div className="field-grid two-col">
                 <label className="field">
-                  <span className="field-label">Partner 1 Name *</span>
+                  <span className="field-label">{L('Partner 1 Name *', 'Nama Pasangan 1 *')}</span>
                   <input
                     className="field-input"
                     type="text"
                     maxLength={32}
-                    placeholder="e.g. Iqie"
+                    placeholder={L('e.g. Iqie', 'cth. Iqie')}
                     value={profile.partner1Name}
                     onChange={(e) => updateProfile('partner1Name', e.target.value)}
                     autoFocus
                   />
                 </label>
                 <label className="field">
-                  <span className="field-label">Partner 2 Name *</span>
+                  <span className="field-label">{L('Partner 2 Name *', 'Nama Pasangan 2 *')}</span>
                   <input
                     className="field-input"
                     type="text"
                     maxLength={32}
-                    placeholder="e.g. Ica"
+                    placeholder={L('e.g. Ica', 'cth. Ica')}
                     value={profile.partner2Name}
                     onChange={(e) => updateProfile('partner2Name', e.target.value)}
                   />
@@ -274,27 +303,33 @@ export function OnboardingWizard({
               </div>
 
               <div className="field">
-                <span className="field-label">Pixel Backdrop</span>
+                <span className="field-label">{L('Pixel Backdrop', 'Latar Pemandangan Pixel')}</span>
                 <div className="scene-picker-grid">
-                  {SCENE_THEMES.map((scene) => (
-                    <button
-                      key={scene.id}
-                      type="button"
-                      className={`scene-option ${profile.sceneTheme === scene.id ? 'selected' : ''}`}
-                      onClick={() => updateProfile('sceneTheme', scene.id)}
-                    >
-                      <div className="swatch-bar" aria-hidden="true">
-                        {scene.previewSwatches.map((hex) => (
-                          <span key={hex} style={{ backgroundColor: hex }} />
-                        ))}
-                      </div>
-                      <span className="scene-option-name">{scene.name}</span>
-                      <span className="scene-option-caption">{scene.caption}</span>
-                    </button>
-                  ))}
+                  {SCENE_THEMES.map((scene) => {
+                    const localized = SCENE_THEME_I18N[lang][scene.id];
+                    return (
+                      <button
+                        key={scene.id}
+                        type="button"
+                        className={`scene-option ${profile.sceneTheme === scene.id ? 'selected' : ''}`}
+                        onClick={() => updateProfile('sceneTheme', scene.id)}
+                      >
+                        <div className="swatch-bar" aria-hidden="true">
+                          {scene.previewSwatches.map((hex) => (
+                            <span key={hex} style={{ backgroundColor: hex }} />
+                          ))}
+                        </div>
+                        <span className="scene-option-name">{localized?.name ?? scene.name}</span>
+                        <span className="scene-option-caption">{localized?.caption ?? scene.caption}</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 <span className="field-hint">
-                  You can customize hair, outfits, and a couple photo anytime in Settings.
+                  {L(
+                    'You can customize hair, outfits, accessories, and a couple photo anytime in Settings.',
+                    'Kalian bisa ubah rambut, busana, aksesori, dan foto pasangan kapan saja di Pengaturan.'
+                  )}
                 </span>
               </div>
             </>
@@ -304,7 +339,7 @@ export function OnboardingWizard({
             <>
               <div className="field-grid two-col">
                 <label className="field">
-                  <span className="field-label">Wedding Date *</span>
+                  <span className="field-label">{L('Wedding Date *', 'Tanggal Pernikahan *')}</span>
                   <input
                     className="field-input"
                     type="date"
@@ -313,7 +348,7 @@ export function OnboardingWizard({
                   />
                 </label>
                 <label className="field">
-                  <span className="field-label">Ceremony Time *</span>
+                  <span className="field-label">{L('Ceremony Time *', 'Waktu Acara *')}</span>
                   <input
                     className="field-input"
                     type="time"
@@ -327,29 +362,31 @@ export function OnboardingWizard({
                 <div className="countdown-preview-pill">
                   <PixelSparkleIcon size={15} />
                   {countdownDays > 0
-                    ? `${formatNumber(countdownDays, profile.currency)} days to go · ${formatShortDate(profile.weddingDate)}`
+                    ? lang === 'id'
+                      ? `${formatNumber(countdownDays, profile.currency)} hari lagi · ${formatShortDate(profile.weddingDate, lang)}`
+                      : `${formatNumber(countdownDays, profile.currency)} days to go · ${formatShortDate(profile.weddingDate, lang)}`
                     : countdownDays === 0
-                      ? 'Today is your Wedding Day!'
-                      : `${formatNumber(Math.abs(countdownDays), profile.currency)} days since ${formatShortDate(
-                          profile.weddingDate
-                        )}`}
+                      ? L('Today is your Wedding Day!', 'Hari ini Hari Pernikahan kalian!')
+                      : lang === 'id'
+                        ? `${formatNumber(Math.abs(countdownDays), profile.currency)} hari sejak ${formatShortDate(profile.weddingDate, lang)}`
+                        : `${formatNumber(Math.abs(countdownDays), profile.currency)} days since ${formatShortDate(profile.weddingDate, lang)}`}
                 </div>
               )}
 
               <div className="field-grid two-col">
                 <label className="field">
-                  <span className="field-label">City / Location *</span>
+                  <span className="field-label">{L('City / Location *', 'Kota / Lokasi *')}</span>
                   <input
                     className="field-input"
                     type="text"
                     maxLength={48}
-                    placeholder="e.g. Jakarta"
+                    placeholder={L('e.g. Jakarta', 'cth. Jakarta')}
                     value={profile.location}
                     onChange={(e) => updateProfile('location', e.target.value)}
                   />
                 </label>
                 <label className="field">
-                  <span className="field-label">Currency</span>
+                  <span className="field-label">{L('Currency', 'Mata Uang')}</span>
                   <select
                     className="field-select"
                     value={profile.currency}
@@ -365,9 +402,9 @@ export function OnboardingWizard({
               </div>
 
               <div className="field">
-                <span className="field-label">Total Wedding Budget *</span>
+                <span className="field-label">{L('Total Wedding Budget *', 'Total Anggaran Pernikahan *')}</span>
                 <CurrencyInput
-                  ariaLabel="Total Wedding Budget"
+                  ariaLabel={L('Total Wedding Budget', 'Total Anggaran Pernikahan')}
                   currency={profile.currency}
                   value={profile.totalBudget}
                   onChange={(val) => updateProfile('totalBudget', val)}
@@ -394,7 +431,7 @@ export function OnboardingWizard({
           {step === 3 && (
             <>
               <div className="field">
-                <span className="field-label">Starter Checklist Packs</span>
+                <span className="field-label">{L('Starter Checklist Packs', 'Paket Daftar Tugas Awal')}</span>
                 <div className="field-grid">
                   {STARTER_PACKS.map((pack) => {
                     const active = selectedPacks.includes(pack.id);
@@ -426,9 +463,9 @@ export function OnboardingWizard({
 
               <div className="field-grid two-col">
                 <div className="field">
-                  <span className="field-label">Already Paid Deposit (Optional)</span>
+                  <span className="field-label">{L('Already Paid Deposit (Optional)', 'DP Sudah Dibayar (Opsional)')}</span>
                   <CurrencyInput
-                    ariaLabel="Initial deposit amount"
+                    ariaLabel={L('Initial deposit amount', 'Jumlah DP awal')}
                     currency={profile.currency}
                     value={initialDepositAmount}
                     onChange={setInitialDepositAmount}
@@ -436,12 +473,12 @@ export function OnboardingWizard({
                   />
                 </div>
                 <label className="field">
-                  <span className="field-label">Deposit Label</span>
+                  <span className="field-label">{L('Deposit Label', 'Keterangan DP')}</span>
                   <input
                     className="field-input"
                     type="text"
                     maxLength={80}
-                    placeholder="e.g. Venue booking DP"
+                    placeholder={L('e.g. Venue booking DP', 'cth. DP booking gedung')}
                     value={initialDepositTitle}
                     onChange={(e) => setInitialDepositTitle(e.target.value)}
                   />
@@ -450,26 +487,26 @@ export function OnboardingWizard({
 
               <div className="field-grid two-col">
                 <label className="field">
-                  <span className="field-label">Awaiting Vendor (Optional)</span>
+                  <span className="field-label">{L('Awaiting Vendor (Optional)', 'Vendor Ditunggu (Opsional)')}</span>
                   <input
                     className="field-input"
                     type="text"
                     maxLength={70}
-                    placeholder="e.g. Bingkai Mutiara Studio"
+                    placeholder={L('e.g. Bingkai Mutiara Studio', 'cth. Bingkai Mutiara Studio')}
                     value={firstVendorName}
                     onChange={(e) => setFirstVendorName(e.target.value)}
                   />
                 </label>
                 <label className="field">
-                  <span className="field-label">Vendor Category</span>
+                  <span className="field-label">{L('Vendor Category', 'Kategori Vendor')}</span>
                   <select
                     className="field-select"
                     value={firstVendorCategory}
                     onChange={(e) => setFirstVendorCategory(e.target.value as VendorCategory)}
                   >
-                    {Object.entries(VENDOR_CATEGORY_LABELS).map(([key, label]) => (
+                    {(Object.keys(vendorCatLabels) as VendorCategory[]).map((key) => (
                       <option key={key} value={key}>
-                        {label}
+                        {vendorCatLabels[key]}
                       </option>
                     ))}
                   </select>
@@ -496,21 +533,23 @@ export function OnboardingWizard({
               }}
             >
               <PixelChevronLeft size={13} />
-              Back
+              {L('Back', 'Kembali')}
             </button>
           ) : (
-            <span className="field-hint">Saved locally · Offline ready</span>
+            <span className="field-hint">
+              {L('Saved locally · Offline ready', 'Tersimpan lokal · Siap offline')}
+            </span>
           )}
 
           <button type="button" className="btn-primary" onClick={handleNext}>
             {step < TOTAL_STEPS ? (
               <>
-                Continue
+                {L('Continue', 'Lanjut')}
                 <PixelChevronRight size={13} />
               </>
             ) : (
               <>
-                Enter Futura
+                {L('Enter Futura', 'Masuk Futura')}
                 <PixelChevronRight size={13} />
               </>
             )}

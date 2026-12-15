@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getDefaultHoneymoonPlan } from '../data/presets';
+import { useI18n } from '../i18n/I18nContext';
 import type {
   CurrencyCode,
   ExpenseStatus,
@@ -41,6 +42,7 @@ export function HoneymoonView({
   onNotify,
   onOpenMenu,
 }: HoneymoonViewProps) {
+  const { lang, L } = useI18n();
   const plan = honeymoon ?? getDefaultHoneymoonPlan();
   const [subTab, setSubTab] = useState<'itinerary' | 'accommodations'>('itinerary');
 
@@ -184,8 +186,8 @@ export function HoneymoonView({
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · POST-WEDDING"
-        title="Honeymoon"
+        kicker={L('FUTURA · POST-WEDDING', 'FUTURA · PASCA PERNIKAHAN')}
+        title={L('Honeymoon', 'Bulan Madu')}
         onOpenMenu={onOpenMenu}
         action={
           <button
@@ -219,7 +221,9 @@ export function HoneymoonView({
             }}
           >
             <PixelPlusIcon size={14} />
-            {subTab === 'accommodations' ? 'Add stay' : 'Add activity'}
+            {subTab === 'accommodations'
+              ? L('Add stay', 'Tambah penginapan')
+              : L('Add activity', 'Tambah aktivitas')}
           </button>
         }
       />
@@ -230,16 +234,17 @@ export function HoneymoonView({
             <div style={{ minWidth: 0 }}>
               <div className="budget-metric-label">
                 {plan.startDate && plan.endDate
-                  ? `${formatShortDate(plan.startDate)} → ${formatShortDate(plan.endDate)}${
-                      durationDays ? ` (${durationDays} days)` : ''
+                  ? `${formatShortDate(plan.startDate, lang)} → ${formatShortDate(plan.endDate, lang)}${
+                      durationDays ? ` (${durationDays} ${L('days', 'hari')})` : ''
                     }`
-                  : 'Set honeymoon dates & budget'}
+                  : L('Set honeymoon dates & budget', 'Atur tanggal & anggaran bulan madu')}
               </div>
               <div className="stat-value" style={{ fontSize: '1.22rem', marginTop: 4 }}>
-                {formatCurrency(totalActual, currency)} spent
+                {formatCurrency(totalActual, currency)} {L('spent', 'terpakai')}
               </div>
               <div className="stat-footnote">
-                of {formatCurrency(plan.budgetPlan, currency)} budget plan
+                {L('of', 'dari')} {formatCurrency(plan.budgetPlan, currency)}{' '}
+                {L('budget plan', 'rencana anggaran')}
               </div>
             </div>
             <button
@@ -252,13 +257,13 @@ export function HoneymoonView({
                 setPlanModalOpen(true);
               }}
             >
-              Edit trip
+              {L('Edit trip', 'Ubah jadwal')}
             </button>
           </div>
 
           <div className="budget-numbers-row">
             <div className="budget-metric">
-              <div className="budget-metric-label">Budget Left</div>
+              <div className="budget-metric-label">{L('Budget Left', 'Sisa Anggaran')}</div>
               <div
                 className="budget-metric-value"
                 style={{ color: remaining < 0 ? 'var(--danger)' : undefined }}
@@ -267,13 +272,13 @@ export function HoneymoonView({
               </div>
             </div>
             <div className="budget-metric">
-              <div className="budget-metric-label">Stays Booked</div>
+              <div className="budget-metric-label">{L('Stays Booked', 'Penginapan')}</div>
               <div className="budget-metric-value">{plan.accommodations.length}</div>
             </div>
           </div>
         </div>
 
-        <div className="segmented-tabs" role="tablist" aria-label="Honeymoon sections">
+        <div className="segmented-tabs" role="tablist" aria-label={L('Honeymoon sections', 'Bagian bulan madu')}>
           <button
             type="button"
             role="tab"
@@ -281,7 +286,7 @@ export function HoneymoonView({
             className={`segmented-tab ${subTab === 'itinerary' ? 'active' : ''}`}
             onClick={() => setSubTab('itinerary')}
           >
-            Itinerary ({plan.items.length})
+            {L('Itinerary', 'Rencana Perjalanan')} ({plan.items.length})
           </button>
           <button
             type="button"
@@ -290,7 +295,7 @@ export function HoneymoonView({
             className={`segmented-tab ${subTab === 'accommodations' ? 'active' : ''}`}
             onClick={() => setSubTab('accommodations')}
           >
-            Accommodations ({plan.accommodations.length})
+            {L('Accommodations', 'Penginapan')} ({plan.accommodations.length})
           </button>
         </div>
 
@@ -337,9 +342,12 @@ export function HoneymoonView({
             </div>
           ) : (
             <div className="pixel-card empty-state">
-              <h2 className="empty-state-title">No itinerary items yet</h2>
+              <h2 className="empty-state-title">{L('No itinerary items yet', 'Belum ada rencana perjalanan')}</h2>
               <p className="empty-state-copy">
-                Add flights, tours, dining spots, and day-by-day activities for your honeymoon.
+                {L(
+                  'Add flights, tours, dining spots, and day-by-day activities for your honeymoon.',
+                  'Tambahkan penerbangan, tur, kuliner, dan aktivitas harian untuk bulan madu kalian.'
+                )}
               </p>
             </div>
           )
@@ -421,9 +429,12 @@ export function HoneymoonView({
           </div>
         ) : (
           <div className="pixel-card empty-state">
-            <h2 className="empty-state-title">No accommodations saved</h2>
+            <h2 className="empty-state-title">{L('No accommodations saved', 'Belum ada penginapan tersimpan')}</h2>
             <p className="empty-state-copy">
-              Compare hotels, villas, or resorts with booking dates, duration, and references.
+              {L(
+                'Compare hotels, villas, or resorts with booking dates, duration, and references.',
+                'Bandingkan hotel, vila, atau resor lengkap dengan tanggal, durasi, dan kode booking.'
+              )}
             </p>
           </div>
         )}

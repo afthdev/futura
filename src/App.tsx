@@ -7,6 +7,7 @@ import {
   type AuthUser,
 } from './api/client';
 import { SCENE_THEMES } from './data/presets';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { AuthGate } from './components/AuthGate';
 import { BottomNav } from './components/BottomNav';
 import { BudgetView } from './components/BudgetView';
@@ -43,6 +44,21 @@ import { validateImportedPlan } from './utils/validation';
 
 export function App() {
   const [plan, setPlan] = useState<WeddingPlanState>(() => loadInitialWeddingPlan());
+  return (
+    <I18nProvider initialLang={plan.profile.language}>
+      <AppInner plan={plan} setPlan={setPlan} />
+    </I18nProvider>
+  );
+}
+
+function AppInner({
+  plan,
+  setPlan,
+}: {
+  plan: WeddingPlanState;
+  setPlan: React.Dispatch<React.SetStateAction<WeddingPlanState>>;
+}) {
+  const { L } = useI18n();
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [serverReady, setServerReady] = useState(false);
@@ -111,7 +127,7 @@ export function App() {
       const cleanUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
       window.history.replaceState(null, '', cleanUrl);
       setLoginOpen(true);
-      showToast('Google sign-in could not be completed');
+      showToast(L('Google sign-in could not be completed', 'Masuk dengan Google tidak dapat diselesaikan'));
     }
 
     checkSession()
@@ -266,12 +282,12 @@ export function App() {
         }
       }
     } catch {
-      showToast('Signed in (local sync fallback)');
+      showToast(L('Signed in (local sync fallback)', 'Berhasil masuk (mode lokal)'));
     } finally {
       setIsSyncing(false);
     }
     setServerReady(true);
-    showToast(`Signed in as ${user.name}`);
+    showToast(L(`Signed in as ${user.name}`, `Masuk sebagai ${user.name}`));
   }
 
   async function handleLogout() {
@@ -286,7 +302,7 @@ export function App() {
     updateRoute({ tab: 'home' }, 'replace');
     setSettingsOpen(false);
     setLoginOpen(true);
-    showToast('Signed out');
+    showToast(L('Signed out', 'Berhasil keluar'));
   }
 
   function handleNavigate(dest: DirectoryDestination) {
@@ -312,7 +328,7 @@ export function App() {
     if (authUser && serverReady) {
       saveServerPlan(nextPlan).catch(() => {});
     }
-    showToast('Welcome to Futura');
+    showToast(L('Welcome to Futura', 'Selamat datang di Futura'));
   }
 
   function handleSaveProfile(nextProfile: WeddingProfile) {
@@ -361,13 +377,13 @@ export function App() {
     if (authUser && serverReady) {
       saveServerPlan(empty).catch(() => {});
     }
-    showToast('Plan cleared — start fresh');
+    showToast(L('Plan cleared — start fresh', 'Data dihapus — mulai dari awal'));
   }
 
   const loadingBadgeLabel = isBootstrapping
-    ? 'Syncing your plan...'
+    ? L('Syncing your plan...', 'Menyinkronkan rencana...')
     : isSyncing
-      ? 'Saving changes...'
+      ? L('Saving changes...', 'Menyimpan perubahan...')
       : null;
 
   if (!plan.onboarded) {
@@ -427,9 +443,7 @@ export function App() {
             authUser={authUser}
             sessionLoading={isBootstrapping}
             onNavigate={handleNavigate}
-            onOpenSettings={() => openSettingsModal('wedding')}
             onOpenAccount={() => openSettingsModal('data')}
-            onOpenAuth={() => setLoginOpen(true)}
             onOpenMenu={() => setMenuOpen(true)}
             onOpenHowTo={() => setHowToOpen(true)}
           />
@@ -542,6 +556,7 @@ export function App() {
         onClose={() => setMenuOpen(false)}
         onNavigate={handleNavigate}
         onOpenHowTo={() => setHowToOpen(true)}
+        onOpenSettings={() => openSettingsModal('wedding')}
       />
 
       <HowToModal open={howToOpen} onClose={() => setHowToOpen(false)} />

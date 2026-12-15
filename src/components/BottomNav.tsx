@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import type { AppTab, CoupleAppearance, SceneTheme } from '../types/wedding';
 import { PixelCompanionGroup } from './PixelCompanions';
+import { SmoothWeddingCharacter } from './PixelCoupleSprites';
 import {
   PixelBudgetIcon,
   PixelCalendarIcon,
@@ -8,7 +10,7 @@ import {
   PixelListIcon,
   PixelVendorIcon,
 } from './PixelIcons';
-import { HAIR_COLORS, OUTFIT_COLORS, SKIN_COLORS } from './pixelPalette';
+import { SKIN_COLORS } from './pixelPalette';
 
 interface BottomNavProps {
   activeTab: AppTab;
@@ -18,12 +20,12 @@ interface BottomNavProps {
   onSelect: (tab: AppTab) => void;
 }
 
-const NAV_ITEMS: Array<{ id: AppTab; label: string }> = [
-  { id: 'home', label: 'Home' },
-  { id: 'checklist', label: 'Checklist' },
-  { id: 'calendar', label: 'Calendar' },
-  { id: 'budget', label: 'Budget' },
-  { id: 'vendors', label: 'Vendors' },
+const NAV_ITEMS: Array<{ id: AppTab; labelEn: string; labelId: string }> = [
+  { id: 'home', labelEn: 'Home', labelId: 'Beranda' },
+  { id: 'checklist', labelEn: 'Checklist', labelId: 'Daftar' },
+  { id: 'calendar', labelEn: 'Calendar', labelId: 'Kalender' },
+  { id: 'budget', labelEn: 'Budget', labelId: 'Anggaran' },
+  { id: 'vendors', labelEn: 'Vendors', labelId: 'Vendor' },
 ];
 
 function PixelCoupleWalker({
@@ -37,25 +39,18 @@ function PixelCoupleWalker({
   stepFrame: number;
   facing: 'right' | 'left';
 }) {
-  const h1 = HAIR_COLORS[appearance.partner1Hair] ?? HAIR_COLORS.ebony;
-  const o1 = OUTFIT_COLORS[appearance.partner1Outfit] ?? OUTFIT_COLORS['slate-suit'];
   const s1 = SKIN_COLORS[appearance.partner1Skin ?? 'warm'] ?? SKIN_COLORS.warm;
-
-  const h2 = HAIR_COLORS[appearance.partner2Hair] ?? HAIR_COLORS.chestnut;
-  const o2 = OUTFIT_COLORS[appearance.partner2Outfit] ?? OUTFIT_COLORS['pearl-gown'];
   const s2 = SKIN_COLORS[appearance.partner2Skin ?? 'warm'] ?? SKIN_COLORS.warm;
 
-  const outline = '#26141F';
-  const bob = walking && stepFrame === 1 ? -1 : 0;
-  const handY = walking && stepFrame === 1 ? 11 : 12;
+  const bob = walking && stepFrame === 1 ? -1.1 : 0;
   const companion = appearance.companion ?? 'none';
   const hasCompanion = companion !== 'none';
-  const coupleOffsetX = hasCompanion ? 12 : 0;
+  const coupleOffsetX = hasCompanion ? 15 : 0;
 
   return (
     <svg
-      viewBox={hasCompanion ? '0 0 38 24' : '0 0 26 24'}
-      shapeRendering="crispEdges"
+      viewBox={hasCompanion ? '0 0 49 30' : '0 0 34 30'}
+      shapeRendering="geometricPrecision"
       className={`nav-couple-svg ${hasCompanion ? 'has-companion' : ''} ${facing === 'left' ? 'facing-left' : ''}`}
       role="img"
       aria-label={
@@ -66,140 +61,76 @@ function PixelCoupleWalker({
     >
       {/* Companion trailing happily behind the walking couple */}
       {hasCompanion && (
-        <PixelCompanionGroup
-          companion={companion}
-          x={0}
-          y={companion === 'eagle' ? 5 : 10}
-          stepFrame={stepFrame}
-          walking={walking}
-        />
+        <g transform="translate(0, 2) scale(1.1)">
+          <PixelCompanionGroup
+            companion={companion}
+            x={0}
+            y={companion === 'eagle' ? 6 : 12}
+            stepFrame={stepFrame}
+            walking={walking}
+          />
+        </g>
       )}
 
       <g transform={`translate(${coupleOffsetX}, 0)`}>
         {/* Shared soft ground shadow */}
-        <rect x="2" y="22" width="22" height="1" fill="#1E0B15" opacity="0.42" />
+        <ellipse cx="17" cy="28.3" rx="13.5" ry="1.3" fill="#1E0B15" opacity="0.35" />
 
-        {/* Tiny pixel dust puffs trailing behind while walking */}
+        {/* Tiny dust puffs while walking */}
         {walking && (
           <g fill="#F8DFD6" opacity={stepFrame === 0 ? '0.68' : '0.45'}>
-            <rect x={stepFrame === 0 ? 0 : 1} y="20" width="1" height="1" />
-            <rect x={stepFrame === 0 ? 1 : 0} y="21" width="1" height="1" />
+            <circle cx={stepFrame === 0 ? 1.5 : 2.5} cy="26.5" r="0.9" />
+            <circle cx={stepFrame === 0 ? 3.2 : 1.8} cy="27.4" r="0.7" />
           </g>
         )}
 
-        {/* Subtle floating pixel heart when arrived & standing together */}
+        {/* Subtle floating heart when arrived */}
         {!walking && (
-          <g transform="translate(10, 0)">
+          <g transform="translate(14.5, 0.4)">
             <g className="nav-couple-heart">
-              <rect x="1" y="0" width="1" height="1" fill="#FFD1DC" />
-              <rect x="3" y="0" width="1" height="1" fill="#FFD1DC" />
-              <rect x="0" y="1" width="5" height="1" fill="#FFD1DC" />
-              <rect x="1" y="2" width="3" height="1" fill="#FFD1DC" />
-              <rect x="2" y="3" width="1" height="1" fill="#FFD1DC" />
+              <path
+                d="M2.5,4.2 C2.5,4.2 0.3,2.8 0.3,1.4 C0.3,0.7 0.9,0.2 1.6,0.2 C2.1,0.2 2.4,0.5 2.5,0.8 C2.6,0.5 2.9,0.2 3.4,0.2 C4.1,0.2 4.7,0.7 4.7,1.4 C4.7,2.8 2.5,4.2 2.5,4.2 Z"
+                fill="#FFD1DC"
+              />
             </g>
           </g>
         )}
 
-        <g transform={`translate(0, ${bob})`}>
-          {/* === STARDEW PARTNER 1 (LEFT) === */}
-          <g transform="translate(1, 3)">
-            {/* Outlined Stardew hair & head */}
-            <rect x="2" y="0" width="7" height="1" fill={outline} />
-            <rect x="1" y="1" width="9" height="7" fill={outline} />
-            <rect x="2" y="1" width="7" height="3" fill={h1.base} />
-            <rect x="3" y="1" width="3" height="1" fill={h1.highlight} />
-            <rect x="2" y="3" width="1" height="2" fill={h1.shade} />
-            <rect x="8" y="3" width="1" height="2" fill={h1.shade} />
-            {/* Face & 2px Stardew eyes */}
-            <rect x="2" y="4" width="7" height="4" fill={s1.base} />
-            <rect x="3" y="7" width="5" height="1" fill={s1.shade} />
-            <rect x="4" y="4" width="1" height="2" fill="#FFFDF9" />
-            <rect x="5" y="4" width="1" height="2" fill={outline} />
-            <rect x="7" y="4" width="1" height="2" fill={outline} />
-            <rect x="3" y="6" width="1" height="1" fill={s1.blush} />
-            {/* Outlined Suit / Beskap */}
-            <rect x="1" y="8" width="9" height="6" fill={outline} />
-            <rect x="2" y="9" width="7" height="5" fill={o1.primary} />
-            <rect x="4" y="9" width="3" height="3" fill={o1.accent} />
-            <rect x="5" y="9" width="1" height="3" fill={o1.secondary} />
-            {/* Outer arm */}
-            <rect x="1" y={walking && stepFrame === 1 ? 9 : 10} width="1" height="3" fill={o1.secondary} />
-            <rect x="1" y={walking && stepFrame === 1 ? 12 : 13} width="1" height="1" fill={s1.base} />
-            {/* Inner arm reaching out */}
-            <rect x="9" y="9" width="2" height="2" fill={o1.primary} />
-            {/* Legs */}
-            {walking && stepFrame === 1 ? (
-              <>
-                <rect x="1" y="14" width="3" height="5" fill={outline} />
-                <rect x="7" y="14" width="3" height="5" fill={outline} />
-                <rect x="2" y="14" width="2" height="3" fill={o1.secondary} />
-                <rect x="7" y="14" width="2" height="3" fill={o1.secondary} />
-                <rect x="1" y="17" width="3" height="2" fill={o1.shoes} />
-                <rect x="7" y="17" width="3" height="2" fill={o1.shoes} />
-              </>
-            ) : (
-              <>
-                <rect x="2" y="14" width="7" height="5" fill={outline} />
-                <rect x="3" y="14" width="2" height="3" fill={o1.secondary} />
-                <rect x="6" y="14" width="2" height="3" fill={o1.secondary} />
-                <rect x="2" y="17" width="3" height="2" fill={o1.shoes} />
-                <rect x="6" y="17" width="3" height="2" fill={o1.shoes} />
-              </>
-            )}
-          </g>
-
-          {/* === STARDEW PARTNER 2 (RIGHT) === */}
-          <g transform="translate(14, 3)">
-            {/* Veil behind hair */}
-            <rect x="0" y="3" width="1" height="10" fill={o2.accent} opacity="0.85" />
-            <rect x="10" y="3" width="1" height="10" fill={o2.accent} opacity="0.85" />
-            {/* Outlined Stardew hair & tiara */}
-            <rect x="2" y="0" width="7" height="1" fill={outline} />
-            <rect x="1" y="1" width="9" height="8" fill={outline} />
-            <rect x="2" y="1" width="7" height="3" fill={h2.base} />
-            <rect x="3" y="1" width="5" height="1" fill={h2.highlight} />
-            <rect x="2" y="4" width="1" height="4" fill={h2.shade} />
-            <rect x="8" y="4" width="1" height="4" fill={h2.shade} />
-            <rect x="3" y="0" width="5" height="1" fill="#FFFDF9" />
-            <rect x="5" y="-1" width="1" height="1" fill="#FBE5B8" />
-            {/* Face & 2px Stardew eyes */}
-            <rect x="3" y="4" width="5" height="4" fill={s2.base} />
-            <rect x="3" y="7" width="5" height="1" fill={s2.shade} />
-            <rect x="3" y="4" width="1" height="2" fill="#FFFDF9" />
-            <rect x="4" y="4" width="1" height="2" fill={outline} />
-            <rect x="6" y="4" width="1" height="2" fill={outline} />
-            <rect x="7" y="4" width="1" height="2" fill="#FFFDF9" />
-            <rect x="3" y="6" width="1" height="1" fill={s2.blush} />
-            <rect x="7" y="6" width="1" height="1" fill={s2.blush} />
-            {/* Outlined Gown / Kebaya */}
-            <rect x="2" y="8" width="7" height="4" fill={outline} />
-            <rect x="3" y="9" width="5" height="3" fill={o2.primary} />
-            <rect x="0" y="9" width="2" height="2" fill={s2.base} />
-            {/* Mini bouquet */}
-            <rect x="9" y="9" width="1" height="2" fill={s2.base} />
-            <rect x="8" y="10" width="2" height="2" fill="#E36D82" />
-            <rect x="8" y="12" width="2" height="1" fill="#638C5C" />
-            {/* Outlined flared pixel skirt */}
-            <rect x="1" y="12" width="9" height="7" fill={outline} />
-            <rect
-              x={walking && stepFrame === 1 ? 1 : 2}
-              y="12"
-              width="7"
-              height="6"
-              fill={o2.primary}
+        <g transform={`translate(0, ${3.2 + bob})`}>
+          {/* Smooth Partner 1 */}
+          <g transform="translate(1.2, 0)">
+            <SmoothWeddingCharacter
+              hair={appearance.partner1Hair}
+              hairStyle={appearance.partner1HairStyle ?? 'textured'}
+              skin={appearance.partner1Skin ?? 'warm'}
+              outfit={appearance.partner1Outfit}
+              accessory={appearance.partner1Accessory ?? 'bowtie-rose'}
+              side="left"
+              expression={walking ? 'happy' : 'normal'}
+              pose={walking ? 'dance' : 'hold'}
+              beat={stepFrame}
             />
-            <rect x="3" y="13" width="1" height="5" fill={o2.secondary} />
-            <rect x="7" y="13" width="1" height="5" fill={o2.secondary} />
-            <rect x="2" y="17" width="7" height="1" fill={o2.secondary} />
-            <rect x="3" y="18" width="2" height="1" fill={o2.shoes} />
-            <rect x="6" y="18" width="2" height="1" fill={o2.shoes} />
           </g>
 
-          {/* === CLASPED HANDS + GOLDEN RING SPARKLE === */}
-          <rect x="11" y={handY} width="3" height="2" fill={outline} />
-          <rect x="11" y={handY} width="2" height="2" fill={s1.base} />
-          <rect x="13" y={handY} width="1" height="2" fill={s2.base} />
-          <rect x="12" y={handY - 1} width="1" height="1" fill="#FFE07A" />
+          {/* Smooth Partner 2 */}
+          <g transform="translate(16.8, 0)">
+            <SmoothWeddingCharacter
+              hair={appearance.partner2Hair}
+              hairStyle={appearance.partner2HairStyle ?? 'long-flow'}
+              skin={appearance.partner2Skin ?? 'warm'}
+              outfit={appearance.partner2Outfit}
+              accessory={appearance.partner2Accessory ?? 'tiara'}
+              side="right"
+              expression={walking ? 'happy' : 'normal'}
+              pose={walking ? 'dance' : 'hold'}
+              beat={stepFrame}
+            />
+          </g>
+
+          {/* Clasped hands + tiny gold ring glint */}
+          <circle cx="16.2" cy={walking ? 12.6 : 14.2} r="1.0" fill={s1.base} />
+          <circle cx="17.8" cy={walking ? 12.6 : 14.2} r="1.0" fill={s2.base} />
+          <circle cx="17.0" cy={walking ? 12.1 : 13.7} r="0.55" fill="#FFE27A" />
         </g>
       </g>
     </svg>
@@ -213,6 +144,7 @@ export function BottomNav({
   navPulse = 0,
   onSelect,
 }: BottomNavProps) {
+  const { lang, L } = useI18n();
   const mappedIndex = NAV_ITEMS.findIndex((item) => item.id === activeTab);
   const [slotIndex, setSlotIndex] = useState<number>(() => (mappedIndex >= 0 ? mappedIndex : 0));
   const [facing, setFacing] = useState<'right' | 'left'>('right');
@@ -300,7 +232,6 @@ export function BottomNav({
 
   function handleNavClick(tab: AppTab, idx: number) {
     if (tab === activeTab) {
-      // Trigger a cheerful holding-hands step even when re-tapping active tab
       triggerWalkTo(idx);
     }
     onSelect(tab);
@@ -337,7 +268,7 @@ export function BottomNav({
           </div>
         </div>
 
-        <nav className="bottom-nav" aria-label="Main navigation">
+        <nav className="bottom-nav" aria-label={L('Main navigation', 'Navigasi utama')}>
           {NAV_ITEMS.map((item, idx) => {
             const isActive = activeTab === item.id;
             return (
@@ -353,7 +284,7 @@ export function BottomNav({
                 {item.id === 'calendar' && <PixelCalendarIcon size={18} />}
                 {item.id === 'budget' && <PixelBudgetIcon size={18} />}
                 {item.id === 'vendors' && <PixelVendorIcon size={18} />}
-                <span>{item.label}</span>
+                <span>{lang === 'id' ? item.labelId : item.labelEn}</span>
               </button>
             );
           })}

@@ -2,9 +2,12 @@ import {
   CURRENCIES,
   getDefaultChatConfig,
   getDefaultHoneymoonPlan,
+  HAIR_STYLES,
   HAIR_TONES,
   OUTFIT_STYLES,
+  PIXEL_ACCESSORIES,
   PIXEL_COMPANIONS,
+  SCENE_LIGHTING_MODES,
   SCENE_THEMES,
   SKIN_TONES,
 } from '../data/presets';
@@ -12,10 +15,14 @@ import type {
   BudgetSection,
   ChatTemplateType,
   CurrencyCode,
+  HairStyle,
   HairTone,
+  LanguageCode,
   MoodboardCategory,
   OutfitStyle,
+  PixelAccessory,
   PixelCompanion,
+  SceneLighting,
   SceneTheme,
   SkinTone,
   TaskAssignee,
@@ -86,6 +93,22 @@ export function isValidSkinTone(value: unknown): value is SkinTone {
 
 export function isValidCompanion(value: unknown): value is PixelCompanion {
   return PIXEL_COMPANIONS.some((c) => c.id === value);
+}
+
+export function isValidHairStyle(value: unknown): value is HairStyle {
+  return HAIR_STYLES.some((s) => s.id === value);
+}
+
+export function isValidAccessory(value: unknown): value is PixelAccessory {
+  return PIXEL_ACCESSORIES.some((a) => a.id === value);
+}
+
+export function isValidSceneLighting(value: unknown): value is SceneLighting {
+  return SCENE_LIGHTING_MODES.some((m) => m.id === value);
+}
+
+export function isValidLanguage(value: unknown): value is LanguageCode {
+  return value === 'en' || value === 'id';
 }
 
 export function isSafeAvatarDataUrl(value: unknown): value is string {
@@ -508,16 +531,30 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
       location,
       venueName,
       currency: isValidCurrency(p.currency) ? p.currency : 'IDR',
+      language: isValidLanguage(p.language) ? p.language : undefined,
       totalBudget: sanitizeAmount(Number(p.totalBudget ?? 0)),
       sceneTheme: isValidSceneTheme(p.sceneTheme) ? p.sceneTheme : 'sunset-beach',
       appearance: {
         partner1Hair: isValidHairTone(appObj.partner1Hair) ? appObj.partner1Hair : 'ebony',
+        partner1HairStyle: isValidHairStyle(appObj.partner1HairStyle)
+          ? appObj.partner1HairStyle
+          : 'textured',
         partner1Outfit: isValidOutfitStyle(appObj.partner1Outfit) ? appObj.partner1Outfit : 'slate-suit',
+        partner1Accessory: isValidAccessory(appObj.partner1Accessory)
+          ? appObj.partner1Accessory
+          : 'bowtie-rose',
         partner2Hair: isValidHairTone(appObj.partner2Hair) ? appObj.partner2Hair : 'chestnut',
+        partner2HairStyle: isValidHairStyle(appObj.partner2HairStyle)
+          ? appObj.partner2HairStyle
+          : 'long-flow',
         partner2Outfit: isValidOutfitStyle(appObj.partner2Outfit) ? appObj.partner2Outfit : 'pearl-gown',
+        partner2Accessory: isValidAccessory(appObj.partner2Accessory)
+          ? appObj.partner2Accessory
+          : 'tiara',
         partner1Skin: isValidSkinTone(appObj.partner1Skin) ? appObj.partner1Skin : 'warm',
         partner2Skin: isValidSkinTone(appObj.partner2Skin) ? appObj.partner2Skin : 'warm',
         companion: isValidCompanion(appObj.companion) ? appObj.companion : 'none',
+        lighting: isValidSceneLighting(appObj.lighting) ? appObj.lighting : 'auto',
       },
       avatarDataUrl: isSafeAvatarDataUrl(p.avatarDataUrl) ? p.avatarDataUrl : undefined,
     },

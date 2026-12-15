@@ -4,11 +4,14 @@ import type {
   ChecklistCategory,
   ChecklistItem,
   CurrencyCode,
+  HairStyle,
   HairTone,
   HoneymoonPlan,
   MoodboardCategory,
   OutfitStyle,
+  PixelAccessory,
   PixelCompanion,
+  SceneLighting,
   SceneTheme,
   SkinTone,
   TaskAssignee,
@@ -200,6 +203,59 @@ export const SCENE_THEMES: SceneMeta[] = [
     caption: 'Azure horizon & white stone',
     previewSwatches: ['#1D3A5C', '#3A6B94', '#86B8D6', '#F3ECE2'],
   },
+  {
+    id: 'masjid-seroja',
+    name: 'Seroja Courtyard',
+    caption: 'Golden dome & marble arches',
+    previewSwatches: ['#173A3A', '#2A635D', '#DFB66A', '#F3EDE2'],
+  },
+  {
+    id: 'bali-cliff',
+    name: 'Bali Ocean Gate',
+    caption: 'Tropical palms & warm sea',
+    previewSwatches: ['#352445', '#8C434F', '#E69A64', '#4B7D8C'],
+  },
+  {
+    id: 'kyoto-lantern',
+    name: 'Lantern Bridge',
+    caption: 'Crimson bridge & river glow',
+    previewSwatches: ['#201B36', '#46335A', '#C84B47', '#F6D18B'],
+  },
+  {
+    id: 'alpine-meadow',
+    name: 'Alpine Meadow',
+    caption: 'Snowy peaks & wildflowers',
+    previewSwatches: ['#243E5C', '#5680A8', '#789E74', '#EFF4F8'],
+  },
+];
+
+export const SCENE_LIGHTING_MODES: { id: SceneLighting; label: string }[] = [
+  { id: 'auto', label: 'Auto (Clock)' },
+  { id: 'morning', label: 'Morning' },
+  { id: 'sunset', label: 'Golden Dusk' },
+  { id: 'starry', label: 'Starry Night' },
+];
+
+export const HAIR_STYLES: { id: HairStyle; label: string }[] = [
+  { id: 'textured', label: 'Textured Fringe' },
+  { id: 'side-part', label: 'Classic Part' },
+  { id: 'curly', label: 'Soft Curly' },
+  { id: 'slick', label: 'Swept Back' },
+  { id: 'long-flow', label: 'Long Flowing' },
+  { id: 'updo', label: 'Bridal Bun' },
+  { id: 'bob', label: 'Wavy Bob' },
+  { id: 'hijab', label: 'Bridal Hijab' },
+];
+
+export const PIXEL_ACCESSORIES: { id: PixelAccessory; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'tiara', label: 'Pearl Tiara' },
+  { id: 'veil', label: 'Bridal Veil' },
+  { id: 'flower-crown', label: 'Flower Crown' },
+  { id: 'glasses', label: 'Glasses' },
+  { id: 'bowtie-rose', label: 'Boutonniere' },
+  { id: 'peci', label: 'Peci / Songkok' },
+  { id: 'blangkon', label: 'Blangkon' },
 ];
 
 export const HAIR_TONES: { id: HairTone; label: string; hex: string }[] = [
@@ -577,12 +633,17 @@ export function getDefaultProfile(): WeddingProfile {
     sceneTheme: 'sunset-beach',
     appearance: {
       partner1Hair: 'ebony',
+      partner1HairStyle: 'textured',
       partner1Outfit: 'slate-suit',
+      partner1Accessory: 'bowtie-rose',
       partner2Hair: 'chestnut',
+      partner2HairStyle: 'long-flow',
       partner2Outfit: 'pearl-gown',
+      partner2Accessory: 'tiara',
       partner1Skin: 'warm',
       partner2Skin: 'warm',
       companion: 'none',
+      lighting: 'auto',
     },
   };
 }

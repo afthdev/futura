@@ -1,24 +1,11 @@
 import { CURRENCIES } from '../data/presets';
+import { MONTHS_SHORT_BY_LANG } from '../i18n/translations';
 import type {
   AttentionItem,
   CurrencyCode,
+  LanguageCode,
   WeddingPlanState,
 } from '../types/wedding';
-
-const MONTHS_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 
 export function parseLocalDate(isoDate: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
@@ -57,18 +44,22 @@ export function getDaysUntil(isoDate: string, referenceNow: Date = new Date()): 
   return Math.round(diffMs / 86_400_000);
 }
 
-export function formatShortDate(isoDate: string): string {
+export function formatShortDate(isoDate: string, lang: LanguageCode = 'en'): string {
   const date = parseLocalDate(isoDate);
   if (!date) return isoDate;
-  return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
+  const months = MONTHS_SHORT_BY_LANG[lang] ?? MONTHS_SHORT_BY_LANG.en;
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-export function formatTime12h(time24: string): string {
+export function formatTime12h(time24: string, lang: LanguageCode = 'en'): string {
   const match = /^(\d{2}):(\d{2})$/.exec(time24.trim());
   if (!match) return time24;
   const hours = Number(match[1]);
   const minutes = match[2];
   if (hours > 23 || Number(minutes) > 59) return time24;
+  if (lang === 'id') {
+    return `${String(hours).padStart(2, '0')}:${minutes} WIB`;
+  }
   const period = hours >= 12 ? 'PM' : 'AM';
   const h12 = hours % 12 === 0 ? 12 : hours % 12;
   return `${h12}:${minutes} ${period}`;
@@ -188,16 +179,18 @@ export function computeBudgetSummary(state: WeddingPlanState) {
 
 export function computeAttentionItems(
   state: WeddingPlanState,
-  referenceNow: Date = new Date()
+  referenceNow: Date = new Date(),
+  lang: LanguageCode = 'en'
 ): AttentionItem[] {
   const items: AttentionItem[] = [];
+  const isId = lang === 'id';
 
   for (const vendor of state.vendors) {
     if (vendor.status === 'awaiting') {
       items.push({
         id: `attn-vendor-${vendor.id}`,
         kind: 'vendor-awaiting',
-        title: 'Awaiting vendor response',
+        title: isId ? 'Menunggu respons vendor' : 'Awaiting vendor response',
         subtitle: vendor.name,
         targetTab: 'vendors',
         targetId: vendor.id,
@@ -221,18 +214,29 @@ export function computeAttentionItems(
         id: `attn-overdue-${task.id}`,
         kind: 'task-overdue',
         title: task.title,
-        subtitle: `Overdue · ${formatShortDate(task.dueDate)}`,
+        subtitle: `${isId ? 'Terlewat' : 'Overdue'} · ${formatShortDate(task.dueDate, lang)}`,
         targetTab: 'checklist',
         targetId: task.id,
         urgent: true,
       });
     } else if (days <= 14) {
-      const label = days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days}d`;
+      const label =
+        days === 0
+          ? isId
+            ? 'Jatuh tempo hari ini'
+            : 'Due today'
+          : days === 1
+            ? isId
+              ? 'Jatuh tempo besok'
+              : 'Due tomorrow'
+            : isId
+              ? `${days} hari lagi`
+              : `Due in ${days}d`;
       items.push({
         id: `attn-soon-${task.id}`,
         kind: 'task-soon',
         title: task.title,
-        subtitle: `${label} · ${formatShortDate(task.dueDate)}`,
+        subtitle: `${label} · ${formatShortDate(task.dueDate, lang)}`,
         targetTab: 'checklist',
         targetId: task.id,
         urgent: days <= 3,
@@ -245,11 +249,16 @@ export function computeAttentionItems(
     items.push({
       id: 'attn-budget-over',
       kind: 'budget-alert',
-      title: 'Wedding budget exceeded',
-      subtitle: `${formatCurrency(budget.usedAmount, state.profile.currency)} used of ${formatCurrency(
-        budget.totalBudget,
-        state.profile.currency
-      )}`,
+      title: isId ? 'Anggaran pernikahan terlampaui' : 'Wedding budget exceeded',
+      subtitle: isId
+        ? `${formatCurrency(budget.usedAmount, state.profile.currency)} terpakai dari ${formatCurrency(
+            budget.totalBudget,
+            state.profile.currency
+          )}`
+        : `${formatCurrency(budget.usedAmount, state.profile.currency)} used of ${formatCurrency(
+            budget.totalBudget,
+            state.profile.currency
+          )}`,
       targetTab: 'budget',
       urgent: true,
     });

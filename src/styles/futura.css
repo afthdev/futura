@@ -239,6 +239,118 @@
   --shadow-pixel: 2px 2px 0 rgba(24, 55, 84, 0.14);
 }
 
+:root[data-theme='masjid-seroja'] {
+  --bg-canvas: #eef4f2;
+  --bg-surface: #fcfffd;
+  --bg-surface-soft: #f2f7f5;
+  --bg-tint: #dcebe6;
+  --ink-primary: #142d2b;
+  --ink-secondary: #3f635e;
+  --ink-muted: #6c8c87;
+  --border-subtle: #cfe0db;
+  --border-pixel: #b0ccc4;
+  --border-strong: #173a3a;
+  --divider-soft: #dceae5;
+  --track-bg: #dbe9e4;
+  --track-border: #b8d2ca;
+  --plum-deep: #173a3a;
+  --plum-ink: #0f2929;
+  --plum-mid: #235954;
+  --plum-accent: #2c746b;
+  --accent-soft: #e0f0ec;
+  --accent-soft-2: #edf7f4;
+  --accent-border: #b5d8cf;
+  --focus-ring: rgba(44, 116, 107, 0.16);
+  --dot-ink: rgba(23, 58, 58, 0.06);
+  --nav-bg: rgba(20, 52, 51, 0.95);
+  --shadow-card: 0 2px 0 #cbddd7, 0 10px 24px -14px rgba(23, 58, 58, 0.15);
+  --shadow-pixel: 2px 2px 0 rgba(23, 58, 58, 0.14);
+}
+
+:root[data-theme='bali-cliff'] {
+  --bg-canvas: #f8f1ec;
+  --bg-surface: #fffdfb;
+  --bg-surface-soft: #fbf4ef;
+  --bg-tint: #f2e1d5;
+  --ink-primary: #301c28;
+  --ink-secondary: #684654;
+  --ink-muted: #94727e;
+  --border-subtle: #e7d5cb;
+  --border-pixel: #d4b8ab;
+  --border-strong: #3d2238;
+  --divider-soft: #efe2da;
+  --track-bg: #eee0d7;
+  --track-border: #d9c0b2;
+  --plum-deep: #44253e;
+  --plum-ink: #2c1528;
+  --plum-mid: #6b3650;
+  --plum-accent: #9c4a52;
+  --accent-soft: #f7e6e2;
+  --accent-soft-2: #fbf0ed;
+  --accent-border: #e5c3bc;
+  --focus-ring: rgba(156, 74, 82, 0.16);
+  --dot-ink: rgba(68, 37, 62, 0.06);
+  --nav-bg: rgba(52, 29, 49, 0.95);
+  --shadow-card: 0 2px 0 #e5d2c6, 0 10px 24px -14px rgba(68, 37, 62, 0.15);
+  --shadow-pixel: 2px 2px 0 rgba(68, 37, 62, 0.14);
+}
+
+:root[data-theme='kyoto-lantern'] {
+  --bg-canvas: #f4f1f7;
+  --bg-surface: #fefdff;
+  --bg-surface-soft: #f6f2fa;
+  --bg-tint: #e8dff2;
+  --ink-primary: #221a33;
+  --ink-secondary: #53466b;
+  --ink-muted: #807399;
+  --border-subtle: #ddd4e8;
+  --border-pixel: #c4b5d8;
+  --border-strong: #271d3d;
+  --divider-soft: #e7dff0;
+  --track-bg: #e5dcf0;
+  --track-border: #cbbce0;
+  --plum-deep: #2a2042;
+  --plum-ink: #1a132c;
+  --plum-mid: #463263;
+  --plum-accent: #b84244;
+  --accent-soft: #f5e2e5;
+  --accent-soft-2: #faf0f2;
+  --accent-border: #e3bfc5;
+  --focus-ring: rgba(184, 66, 68, 0.16);
+  --dot-ink: rgba(39, 29, 61, 0.06);
+  --nav-bg: rgba(34, 26, 54, 0.95);
+  --shadow-card: 0 2px 0 #dad0e6, 0 10px 24px -14px rgba(39, 29, 61, 0.15);
+  --shadow-pixel: 2px 2px 0 rgba(39, 29, 61, 0.14);
+}
+
+:root[data-theme='alpine-meadow'] {
+  --bg-canvas: #eef4f7;
+  --bg-surface: #fbfdff;
+  --bg-surface-soft: #f2f7fa;
+  --bg-tint: #deeaf2;
+  --ink-primary: #172b3d;
+  --ink-secondary: #48637a;
+  --ink-muted: #768fa3;
+  --border-subtle: #d0dfe9;
+  --border-pixel: #b3cada;
+  --border-strong: #1e3b56;
+  --divider-soft: #dde9f1;
+  --track-bg: #dde9f1;
+  --track-border: #bdd2e1;
+  --plum-deep: #21415f;
+  --plum-ink: #152b40;
+  --plum-mid: #346087;
+  --plum-accent: #4c7f57;
+  --accent-soft: #e4f0e6;
+  --accent-soft-2: #eff7f0;
+  --accent-border: #bdd8c2;
+  --focus-ring: rgba(52, 96, 135, 0.16);
+  --dot-ink: rgba(30, 59, 86, 0.06);
+  --nav-bg: rgba(30, 58, 86, 0.95);
+  --shadow-card: 0 2px 0 #cddde8, 0 10px 24px -14px rgba(30, 59, 86, 0.15);
+  --shadow-pixel: 2px 2px 0 rgba(30, 59, 86, 0.14);
+}
+
 *,
 *::before,
 *::after {
@@ -350,6 +462,22 @@ button {
 
 .hero-card[data-theme='coastal-cliff'] {
   background: linear-gradient(180deg, #1a3a5c 0%, #2d628e 48%, #5994bc 82%, #8ec0dc 100%);
+}
+
+.hero-card[data-theme='masjid-seroja'] {
+  background: linear-gradient(180deg, #133131 0%, #1d4c49 48%, #2e6d65 82%, #4a897e 100%);
+}
+
+.hero-card[data-theme='bali-cliff'] {
+  background: linear-gradient(180deg, #2d1e3b 0%, #633146 48%, #aa5c55 82%, #e09664 100%);
+}
+
+.hero-card[data-theme='kyoto-lantern'] {
+  background: linear-gradient(180deg, #18132b 0%, #302247 48%, #4d3360 82%, #68436d 100%);
+}
+
+.hero-card[data-theme='alpine-meadow'] {
+  background: linear-gradient(180deg, #1d3855 0%, #335f8a 48%, #6392bc 82%, #9bc2dc 100%);
 }
 
 @media (min-width: 860px) {
@@ -622,10 +750,9 @@ button {
   width: 100%;
   height: auto;
   display: block;
-  aspect-ratio: 160 / 58;
-  min-height: 118px;
-  max-height: 184px;
-  image-rendering: pixelated;
+  aspect-ratio: 220 / 76;
+  min-height: 146px;
+  max-height: 264px;
 }
 
 .pixel-scene-compact .pixel-scene-stage {
@@ -633,8 +760,8 @@ button {
 }
 
 .pixel-scene-compact .pixel-scene-svg {
-  min-height: 92px;
-  max-height: 126px;
+  min-height: 112px;
+  max-height: 158px;
 }
 
 /* Interactive romantic studio emote bar */
@@ -737,32 +864,40 @@ button {
   }
 }
 
-/* Mobile-first stacked columns so containers NEVER touch or overlap */
-.home-desktop-grid {
+/* Mobile-first stacked rows; synced balanced laptop/desktop layout */
+.home-top-row {
   display: flex;
   flex-direction: column;
   gap: 18px;
   width: 100%;
 }
 
-.home-desktop-col {
+.home-balanced-section {
   display: flex;
   flex-direction: column;
-  gap: 18px;
   min-width: 0;
-  width: 100%;
+}
+
+.home-stretch-card {
+  flex: 1;
 }
 
 @media (min-width: 860px) {
-  .home-desktop-grid {
+  .home-top-row {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 24px;
-    align-items: start;
+    gap: 22px;
+    align-items: stretch;
   }
 
-  .home-desktop-col {
-    gap: 22px;
+  .home-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .home-directory-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
@@ -1048,6 +1183,7 @@ button {
   font-weight: 700;
   box-shadow: var(--shadow-pixel-plum);
   white-space: nowrap;
+  text-decoration: none;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
 }
 
@@ -1085,6 +1221,7 @@ button {
   font-weight: 700;
   box-shadow: var(--shadow-pixel);
   white-space: nowrap;
+  text-decoration: none;
   transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
@@ -1118,6 +1255,7 @@ button {
   background: var(--danger-bg);
   color: var(--danger);
   font-family: var(--font-mono);
+  text-decoration: none;
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1804,16 +1942,15 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 }
 
 .nav-couple-svg {
-  width: 44px;
-  height: 40px;
+  width: 48px;
+  height: 42px;
   display: block;
-  image-rendering: pixelated;
   filter: drop-shadow(0 2px 3px rgba(24, 8, 16, 0.42));
   transition: transform 0.14s ease;
 }
 
 .nav-couple-svg.has-companion {
-  width: 64px;
+  width: 68px;
 }
 
 .nav-couple-svg.facing-left {
@@ -1952,6 +2089,22 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 
 .onboarding-banner[data-theme='coastal-cliff'] {
   background: linear-gradient(180deg, #1a3a5c 0%, #336d9b 56%, #7fb6d4 100%);
+}
+
+.onboarding-banner[data-theme='masjid-seroja'] {
+  background: linear-gradient(180deg, #133131 0%, #225954 56%, #458277 100%);
+}
+
+.onboarding-banner[data-theme='bali-cliff'] {
+  background: linear-gradient(180deg, #2d1e3b 0%, #6d354a 56%, #d98d60 100%);
+}
+
+.onboarding-banner[data-theme='kyoto-lantern'] {
+  background: linear-gradient(180deg, #18132b 0%, #35254f 56%, #623f69 100%);
+}
+
+.onboarding-banner[data-theme='alpine-meadow'] {
+  background: linear-gradient(180deg, #1d3855 0%, #3c6c98 56%, #8eb8d6 100%);
 }
 
 .onboarding-banner-top {
@@ -2427,7 +2580,6 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 
 .pixel-thumb-svg {
   display: block;
-  image-rendering: pixelated;
 }
 
 .pixel-option-label {
@@ -2552,6 +2704,7 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 .directory-tile {
   width: 100%;
   min-width: 0;
+  min-height: 62px;
   text-align: left;
   padding: 11px 12px;
   border-radius: 14px;
@@ -3362,8 +3515,24 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 }
 
 /* =========================================================
-   GOOGLE CALENDAR REMINDERS BANNER & INLINE LINK
+   GOOGLE CALENDAR REMINDERS BANNER, TOP FILTER & INLINE LINK
    ========================================================= */
+.calendar-top-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+@media (min-width: 720px) {
+  .calendar-top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 14px;
+    align-items: stretch;
+  }
+}
+
 .gcal-banner {
   padding: 12px 14px;
   display: flex;
@@ -3373,6 +3542,19 @@ input[type='time'].field-input::-webkit-date-and-time-value {
   gap: 10px;
   background: linear-gradient(135deg, #fffdfb 0%, #f4f8fd 100%);
   border-color: #cbdcf0;
+}
+
+.calendar-category-card {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.calendar-category-card .filter-select {
+  width: 100%;
+  max-width: none;
 }
 
 .gcal-banner-copy {
@@ -3425,28 +3607,18 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 }
 
 /* =========================================================
-   SETTINGS MODAL FOOTER CREDIT (Crafted by afthdev.ai)
+   ACCOUNT SECTION CREDIT (Crafted by afthdev.ai)
    ========================================================= */
-.settings-footer-bar {
-  width: 100%;
+.account-credit-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.settings-footer-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
+  justify-content: center;
+  padding-top: 8px;
 }
 
 .settings-watermark {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: var(--bg-surface-soft);
   border: 1px solid var(--border-subtle);

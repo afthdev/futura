@@ -134,14 +134,30 @@ describe('Futura wedding planner PWA', () => {
     expect(scene?.dataset.worldTier).toBe('2');
     expect(scene?.dataset.dayPeriod).toMatch(/^(morning|afternoon|dusk|night)$/);
 
-    // Trigger interactive emotes: Kiss, Dance, Lanterns, Pet
+    // Trigger interactive emotes: Kiss, Hug, Dance, Ring, Lanterns, Fireworks, Cheers, Pet
     fireEvent.click(screen.getByRole('button', { name: /Kiss/i }));
     expect(scene?.dataset.moment).toBe('blush');
     expect(screen.getByText(/Sweet Moment/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /Hug/i }));
+    expect(scene?.dataset.moment).toBe('hug');
+    expect(screen.getByText(/Warm Embrace/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /Dance/i }));
     expect(scene?.dataset.moment).toBe('dance');
     expect(screen.getByText(/First Dance/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Ring/i }));
+    expect(scene?.dataset.moment).toBe('propose');
+    expect(screen.getByText(/Forever Promise/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Fireworks/i }));
+    expect(scene?.dataset.moment).toBe('fireworks');
+    expect(screen.getByText(/Celebration Sky/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Cheers/i }));
+    expect(scene?.dataset.moment).toBe('toast');
+    expect(screen.getByText(/Cheers to Forever/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Lanterns/i }));
     expect(scene?.dataset.moment).toBe('lantern');
@@ -151,9 +167,9 @@ describe('Futura wedding planner PWA', () => {
     expect(scene?.dataset.moment).toBe('pet');
     expect(screen.getByText(/Happy Siamese Cat/i)).toBeInTheDocument();
 
-    // Emote finishes after 3.8s and resumes the ambient romantic cycle
+    // Emote finishes after 4.2s and resumes the ambient romantic cycle
     act(() => {
-      vi.advanceTimersByTime(4000);
+      vi.advanceTimersByTime(4400);
     });
     expect(screen.queryByText(/Happy Siamese Cat/i)).not.toBeInTheDocument();
   });
@@ -242,8 +258,8 @@ describe('Futura wedding planner PWA', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
     fireEvent.click(screen.getByRole('button', { name: /Enter Futura/i }));
 
-    // Open Planner Directory modal via top-bar Menu button
-    fireEvent.click(screen.getByRole('button', { name: /Open planner menu/i }));
+    // Open Planner Directory modal via Home Planner menu "All sections" button
+    fireEvent.click(screen.getByRole('button', { name: /All sections/i }));
     expect(screen.getByText('Planner Directory')).toBeInTheDocument();
 
     // Jump to Saving Tracker and log a deposit
@@ -401,11 +417,9 @@ describe('Futura wedding planner PWA', () => {
     expect(screen.getByText(/Syncing your plan/i)).toBeInTheDocument();
     expect(screen.getByText(/Syncing\.\.\./i)).toBeInTheDocument();
 
-    // Menu and Settings buttons are icon-only (no visible text labels)
-    const menuBtn = screen.getByRole('button', { name: /Open planner menu/i });
-    const settingsBtn = screen.getByRole('button', { name: /Wedding settings/i });
-    expect(menuBtn.textContent?.trim()).toBe('');
-    expect(settingsBtn.textContent?.trim()).toBe('');
+    // Main header only shows the Profile button (no separate Menu or Settings icon buttons)
+    expect(screen.queryByRole('button', { name: /Open planner menu/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Wedding settings/i })).not.toBeInTheDocument();
 
     // Resolve authenticated session -> account name is embedded inside the profile button
     resolveSession(
@@ -489,10 +503,14 @@ describe('Futura wedding planner PWA', () => {
     const profileBtn = await screen.findByRole('button', { name: /Profile \(Anya and Bayu\)/i });
     expect(profileBtn).toHaveTextContent('AB');
 
-    // 2. Watermark is inside Settings modal footer, NOT floating under navbar
+    // 2. Watermark is ONLY inside Settings -> Account section (not on Home, Wedding, or Pixel Art tabs)
     expect(screen.queryByText('Crafted by afthdev.ai')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Wedding settings/i }));
+    fireEvent.click(profileBtn);
     expect(screen.getByText('Crafted by afthdev.ai')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /^Wedding$/i }));
+    expect(screen.queryByText('Crafted by afthdev.ai')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Pixel Art/i }));
+    expect(screen.queryByText('Crafted by afthdev.ai')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
 
     // 5. Checklist Documents bundle auto-completes parent task when all sub-docs checked
@@ -528,8 +546,12 @@ describe('Futura wedding planner PWA', () => {
       screen.getByRole('button', { name: /Mark "Signed Vendor Contracts & Receipts" incomplete/i })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    // 6. Calendar Google Calendar reminder link + ICS with VALARM
+    // 6. Calendar: Sync All (no .ics text), no D-Day trigger button, top-right Categories filter, Google Calendar links
     fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
+    expect(screen.getByRole('button', { name: /^Sync All$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Sync All \(\.ics\)/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^D-Day$/i })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Filter events by category/i)).toBeInTheDocument();
     const gcalLink = screen.getByRole('link', { name: /\+ Remind in Google Calendar/i });
     expect(gcalLink).toHaveAttribute(
       'href',
@@ -834,24 +856,29 @@ describe('Futura wedding planner PWA', () => {
     expect(walker?.dataset.facing).toBe('left');
     expect(walker?.dataset.walking).toBe('true');
 
-    // 3. Expanded Pixel Art visual grids in Settings (no dropdowns, 8 scenes, 6 companions, full-app theming)
-    fireEvent.click(screen.getByRole('button', { name: /Wedding settings/i }));
+    // 3. Expanded Pixel Art visual grids in Settings (12 scenes, hair styles, accessories, lighting, 6 companions) + Indonesian localization
+    fireEvent.click(await screen.findByRole('button', { name: /Profile \(Iqie and Ica\)/i }));
     fireEvent.click(screen.getByRole('tab', { name: /Pixel Art/i }));
     expect(screen.getByRole('button', { name: /Midnight Ballroom/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Emerald Forest/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Autumn Vineyard/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Coastal Cliff/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Seroja Courtyard/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Bali Ocean Gate/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Lantern Bridge/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Alpine Meadow/i })).toBeInTheDocument();
 
-    // Verify dropdowns are replaced by visual pixel grids for hair, outfit, skin, and companion
+    // Verify dropdowns are replaced by visual pixel grids for hair style, hair tone, accessory, outfit, skin, and companion
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelectorAll('select').length).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Emerald Forest/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Soft Curly$/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Peci \/ Songkok$/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /^Javanese Beskap$/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /^Golden$/i }));
 
-    // Switch partner tab to Partner 2 (Ica) and pick Ivory Kebaya
+    // Switch partner tab to Partner 2 (Ica) and pick Bridal Hijab & Ivory Kebaya
     fireEvent.click(within(dialog).getByRole('tab', { name: /^Ica$/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Bridal Hijab$/i }));
     fireEvent.click(within(dialog).getByRole('button', { name: /^Ivory Kebaya$/i }));
 
     // All 6 companions (Siamese Cat, Golden Retriever, Cow, Goat, Eagle, Rabbit) appear in the companion grid
@@ -870,7 +897,18 @@ describe('Futura wedding planner PWA', () => {
     );
     expect(coupleSvg).toHaveClass('has-companion');
 
-    // Verify new Pixel Art options & companions persist through plan validator
+    // 4. Switch to Bahasa Indonesia from Settings -> Account and verify Indonesian UI across Home & Calendar
+    fireEvent.click(screen.getByRole('button', { name: /Profile \(Iqie and Ica\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bahasa Indonesia$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Selesai$/i }));
+    expect(screen.getByText('Pernikahan kalian')).toBeInTheDocument();
+    expect(screen.getByText('Perlu perhatian')).toBeInTheDocument();
+    expect(screen.getByText('Menu perencana')).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Kalender' }));
+    expect(screen.getByRole('heading', { name: 'Kalender' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Sinkron Semua$/i })).toBeInTheDocument();
+
+    // Verify new Pixel Art options, hair styles, accessories, lighting & language persist through plan validator
     const validated = validateImportedPlan({
       version: 1,
       onboarded: true,
@@ -881,22 +919,31 @@ describe('Futura wedding planner PWA', () => {
         weddingTime: '10:00',
         location: 'Jakarta',
         currency: 'IDR',
+        language: 'id',
         totalBudget: 150_000_000,
-        sceneTheme: 'emerald-forest',
+        sceneTheme: 'masjid-seroja',
         appearance: {
           partner1Hair: 'midnight',
+          partner1HairStyle: 'curly',
           partner1Outfit: 'java-beskap',
+          partner1Accessory: 'peci',
           partner2Hair: 'rose-gold',
+          partner2HairStyle: 'hijab',
           partner2Outfit: 'ivory-kebaya',
+          partner2Accessory: 'flower-crown',
           partner1Skin: 'golden',
           partner2Skin: 'tan',
           companion: 'eagle',
+          lighting: 'starry',
         },
       },
     });
-    expect(validated?.profile.sceneTheme).toBe('emerald-forest');
-    expect(validated?.profile.appearance.partner1Outfit).toBe('java-beskap');
-    expect(validated?.profile.appearance.partner2Outfit).toBe('ivory-kebaya');
+    expect(validated?.profile.language).toBe('id');
+    expect(validated?.profile.sceneTheme).toBe('masjid-seroja');
+    expect(validated?.profile.appearance.partner1HairStyle).toBe('curly');
+    expect(validated?.profile.appearance.partner1Accessory).toBe('peci');
+    expect(validated?.profile.appearance.partner2HairStyle).toBe('hijab');
+    expect(validated?.profile.appearance.lighting).toBe('starry');
     expect(validated?.profile.appearance.companion).toBe('eagle');
   });
 });

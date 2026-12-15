@@ -6,6 +6,7 @@ import {
   startGoogleAuth,
   type AuthUser,
 } from '../api/client';
+import { useI18n } from '../i18n/I18nContext';
 import { maskEmail } from '../utils/formatters';
 import { Modal } from './Modal';
 
@@ -44,6 +45,7 @@ function GoogleMark() {
 }
 
 export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateProps) {
+  const { L } = useI18n();
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -78,7 +80,11 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
     try {
       await startGoogleAuth('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : L('Google sign-in failed. Please try again.', 'Masuk dengan Google gagal. Silakan coba lagi.')
+      );
       setGoogleSubmitting(false);
     }
   }
@@ -91,28 +97,28 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
     const cleanName = name.trim();
 
     if (mode === 'register' && !cleanName) {
-      setError('Please enter your name.');
+      setError(L('Please enter your name.', 'Masukkan nama kalian.'));
       return;
     }
     if (!cleanEmail || !EMAIL_RE.test(cleanEmail)) {
-      setError('Please enter a valid email address.');
+      setError(L('Please enter a valid email address.', 'Masukkan alamat email yang valid.'));
       return;
     }
     if (!password) {
-      setError('Please enter your password.');
+      setError(L('Please enter your password.', 'Masukkan kata sandi kalian.'));
       return;
     }
     if (mode === 'register') {
       if (password.length < 8) {
-        setError('Password must be at least 8 characters long.');
+        setError(L('Password must be at least 8 characters long.', 'Kata sandi minimal 8 karakter.'));
         return;
       }
       if (password.length > 128) {
-        setError('Password must be 128 characters or fewer.');
+        setError(L('Password must be 128 characters or fewer.', 'Kata sandi maksimal 128 karakter.'));
         return;
       }
       if (password !== confirmPassword) {
-        setError('Passwords do not match.');
+        setError(L('Passwords do not match.', 'Konfirmasi kata sandi tidak cocok.'));
         return;
       }
     }
@@ -131,8 +137,8 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
         err instanceof Error
           ? err.message
           : mode === 'register'
-            ? 'Registration failed. Please try again.'
-            : 'Sign in failed. Please try again.'
+            ? L('Registration failed. Please try again.', 'Pendaftaran gagal. Silakan coba lagi.')
+            : L('Sign in failed. Please try again.', 'Gagal masuk. Silakan coba lagi.')
       );
     } finally {
       setSubmitting(false);
@@ -144,18 +150,31 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
   return (
     <Modal
       open={open}
-      title={mode === 'register' ? 'Create account' : 'Log in'}
+      title={mode === 'register' ? L('Create account', 'Buat akun') : L('Log in', 'Masuk')}
       subtitle={
         authUser
-          ? `Signed in as ${authUser.name} (${maskEmail(authUser.email)}). Manage your account in Settings.`
+          ? L(
+              `Signed in as ${authUser.name} (${maskEmail(authUser.email)}). Manage your account in Settings.`,
+              `Masuk sebagai ${authUser.name} (${maskEmail(authUser.email)}). Kelola akun di Pengaturan.`
+            )
           : mode === 'register'
-            ? 'Create a Futura account to sync your wedding plan across devices.'
-            : 'Sign in to sync your wedding plan to your Futura account.'
+            ? L(
+                'Create a Futura account to sync your wedding plan across devices.',
+                'Buat akun Futura untuk menyinkronkan rencana pernikahan di semua perangkat.'
+              )
+            : L(
+                'Sign in to sync your wedding plan to your Futura account.',
+                'Masuk untuk menyinkronkan rencana pernikahan ke akun Futura kalian.'
+              )
       }
       onClose={onClose}
     >
       <div className="field-grid">
-        <div className="segmented-tabs" role="tablist" aria-label="Authentication mode">
+        <div
+          className="segmented-tabs"
+          role="tablist"
+          aria-label={L('Authentication mode', 'Mode autentikasi')}
+        >
           <button
             type="button"
             role="tab"
@@ -164,7 +183,7 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
             onClick={() => switchMode('login')}
             disabled={busy}
           >
-            Log in
+            {L('Log in', 'Masuk')}
           </button>
           <button
             type="button"
@@ -174,7 +193,7 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
             onClick={() => switchMode('register')}
             disabled={busy}
           >
-            Create account
+            {L('Create account', 'Buat akun')}
           </button>
         </div>
 
@@ -185,34 +204,44 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
           disabled={busy || googleEnabled === false}
           title={
             googleEnabled === false
-              ? 'Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the backend to enable Google sign-in.'
-              : 'Continue with Google'
+              ? L(
+                  'Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the backend to enable Google sign-in.',
+                  'Konfigurasikan GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di backend untuk mengaktifkan login Google.'
+                )
+              : L('Continue with Google', 'Lanjutkan dengan Google')
           }
         >
           <GoogleMark />
-          <span>{googleSubmitting ? 'Redirecting to Google...' : 'Continue with Google'}</span>
+          <span>
+            {googleSubmitting
+              ? L('Redirecting to Google...', 'Mengarahkan ke Google...')
+              : L('Continue with Google', 'Lanjutkan dengan Google')}
+          </span>
         </button>
 
         {googleEnabled === false && (
           <p className="field-hint" style={{ margin: 0 }}>
-            Google sign-in is not configured on this server yet.
+            {L(
+              'Google sign-in is not configured on this server yet.',
+              'Login Google belum dikonfigurasi di server ini.'
+            )}
           </p>
         )}
 
         <div className="auth-divider" aria-hidden="true">
-          <span>or with email</span>
+          <span>{L('or with email', 'atau dengan email')}</span>
         </div>
 
         <form className="field-grid" onSubmit={handleSubmit} noValidate>
           {mode === 'register' && (
             <label className="field">
-              <span className="field-label">Your name</span>
+              <span className="field-label">{L('Your name', 'Nama kalian')}</span>
               <input
                 className="field-input"
                 type="text"
                 autoComplete="name"
                 maxLength={64}
-                placeholder="e.g. Iqie & Ica"
+                placeholder={L('e.g. Iqie & Ica', 'cth. Iqie & Ica')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 autoFocus
@@ -230,7 +259,7 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
               autoCorrect="off"
               spellCheck={false}
               maxLength={120}
-              placeholder="you@example.com"
+              placeholder={L('you@example.com', 'kamu@contoh.com')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoFocus={mode === 'login'}
@@ -239,14 +268,18 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
 
           <div className="field">
             <label className="field" htmlFor="auth-password-input">
-              <span className="field-label">Password</span>
+              <span className="field-label">{L('Password', 'Kata sandi')}</span>
               <input
                 id="auth-password-input"
                 className="field-input"
                 type="password"
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 maxLength={128}
-                placeholder={mode === 'register' ? 'At least 8 characters' : 'Enter password'}
+                placeholder={
+                  mode === 'register'
+                    ? L('At least 8 characters', 'Minimal 8 karakter')
+                    : L('Enter password', 'Masukkan kata sandi')
+                }
                 aria-describedby={mode === 'register' ? 'register-password-hint' : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -254,20 +287,23 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
             </label>
             {mode === 'register' && (
               <span id="register-password-hint" className="field-hint">
-                Use at least 8 characters (12+ recommended).
+                {L(
+                  'Use at least 8 characters (12+ recommended).',
+                  'Gunakan minimal 8 karakter (disarankan 12+).'
+                )}
               </span>
             )}
           </div>
 
           {mode === 'register' && (
             <label className="field">
-              <span className="field-label">Confirm password</span>
+              <span className="field-label">{L('Confirm password', 'Konfirmasi kata sandi')}</span>
               <input
                 className="field-input"
                 type="password"
                 autoComplete="new-password"
                 maxLength={128}
-                placeholder="Re-enter password"
+                placeholder={L('Re-enter password', 'Ketik ulang kata sandi')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
@@ -283,15 +319,18 @@ export function AuthGate({ open, authUser, onClose, onAuthenticated }: AuthGateP
           <button type="submit" className="btn-primary" disabled={busy}>
             {submitting
               ? mode === 'register'
-                ? 'Creating account...'
-                : 'Signing in...'
+                ? L('Creating account...', 'Membuat akun...')
+                : L('Signing in...', 'Sedang masuk...')
               : mode === 'register'
-                ? 'Create account'
-                : 'Log in'}
+                ? L('Create account', 'Buat akun')
+                : L('Log in', 'Masuk')}
           </button>
 
           <p className="field-hint" style={{ margin: 0 }}>
-            Your wedding plan stays private to your account and syncs automatically once signed in.
+            {L(
+              'Your wedding plan stays private to your account and syncs automatically once signed in.',
+              'Rencana pernikahan kalian tetap privat dan tersinkron otomatis setelah masuk.'
+            )}
           </p>
         </form>
       </div>

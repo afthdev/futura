@@ -1,4 +1,5 @@
 export type CurrencyCode = 'MYR' | 'IDR' | 'USD' | 'SGD' | 'EUR' | 'GBP' | 'JPY';
+export type LanguageCode = 'en' | 'id';
 
 export type SceneTheme =
   | 'sunset-beach'
@@ -8,7 +9,13 @@ export type SceneTheme =
   | 'midnight-ballroom'
   | 'emerald-forest'
   | 'autumn-vineyard'
-  | 'coastal-cliff';
+  | 'coastal-cliff'
+  | 'masjid-seroja'
+  | 'bali-cliff'
+  | 'kyoto-lantern'
+  | 'alpine-meadow';
+
+export type SceneLighting = 'auto' | 'morning' | 'sunset' | 'starry';
 
 export type HairTone =
   | 'espresso'
@@ -20,6 +27,26 @@ export type HairTone =
   | 'platinum'
   | 'rose-gold'
   | 'midnight';
+
+export type HairStyle =
+  | 'textured'
+  | 'side-part'
+  | 'curly'
+  | 'slick'
+  | 'long-flow'
+  | 'updo'
+  | 'bob'
+  | 'hijab';
+
+export type PixelAccessory =
+  | 'none'
+  | 'tiara'
+  | 'veil'
+  | 'flower-crown'
+  | 'glasses'
+  | 'bowtie-rose'
+  | 'peci'
+  | 'blangkon';
 
 export type SkinTone = 'fair' | 'warm' | 'golden' | 'tan' | 'deep';
 
@@ -48,12 +75,17 @@ export type OutfitStyle =
 
 export interface CoupleAppearance {
   partner1Hair: HairTone;
+  partner1HairStyle?: HairStyle;
   partner1Outfit: OutfitStyle;
+  partner1Accessory?: PixelAccessory;
   partner2Hair: HairTone;
+  partner2HairStyle?: HairStyle;
   partner2Outfit: OutfitStyle;
+  partner2Accessory?: PixelAccessory;
   partner1Skin?: SkinTone;
   partner2Skin?: SkinTone;
   companion?: PixelCompanion;
+  lighting?: SceneLighting;
 }
 
 export interface WeddingProfile {
@@ -64,6 +96,7 @@ export interface WeddingProfile {
   location: string;
   venueName: string;
   currency: CurrencyCode;
+  language?: LanguageCode;
   totalBudget: number;
   sceneTheme: SceneTheme;
   appearance: CoupleAppearance;

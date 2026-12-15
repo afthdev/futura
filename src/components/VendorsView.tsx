@@ -5,6 +5,8 @@ import {
   VENDOR_CATEGORY_LABELS,
   WO_SERVICE_OPTIONS,
 } from '../data/presets';
+import { useI18n } from '../i18n/I18nContext';
+import { VENDOR_CAT_I18N, VENDOR_STATUS_I18N } from '../i18n/translations';
 import type {
   CurrencyCode,
   VendorCategory,
@@ -71,6 +73,9 @@ export function VendorsView({
   onNotify,
   onOpenMenu,
 }: VendorsViewProps) {
+  const { lang, L } = useI18n();
+  const vendorCatLabels = VENDOR_CAT_I18N[lang];
+  const vendorStatusLabels = VENDOR_STATUS_I18N[lang];
   const [subTab, setSubTab] = useState<VendorsSubTab>(() =>
     requestedSubTab === 'compare' || requestedSubTab === 'directory' ? requestedSubTab : 'list'
   );
@@ -392,14 +397,14 @@ export function VendorsView({
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · DIRECTORY & OPTIONS"
-        title="Vendors"
+        kicker={L('FUTURA · DIRECTORY & OPTIONS', 'FUTURA · DIREKTORI & OPSI')}
+        title={L('Vendors', 'Vendor')}
         onOpenMenu={onOpenMenu}
         action={
           subTab === 'directory' ? (
             <button type="button" className="btn-primary" onClick={openAddDirectoryModal}>
               <PixelPlusIcon size={14} />
-              Add directory
+              {L('Add directory', 'Tambah direktori')}
             </button>
           ) : (
             <button
@@ -408,14 +413,14 @@ export function VendorsView({
               onClick={() => openAddModal(subTab === 'compare' ? compareCat : 'photography')}
             >
               <PixelPlusIcon size={14} />
-              Add vendor
+              {L('Add vendor', 'Tambah vendor')}
             </button>
           )
         }
       />
 
       <div className="page-content">
-        <div className="segmented-tabs" role="tablist" aria-label="Vendor tools">
+        <div className="segmented-tabs" role="tablist" aria-label={L('Vendor tools', 'Menu vendor')}>
           <button
             type="button"
             role="tab"
@@ -423,7 +428,7 @@ export function VendorsView({
             className={`segmented-tab ${subTab === 'list' ? 'active' : ''}`}
             onClick={() => selectSubTab('list')}
           >
-            My vendors
+            {L('My vendors', 'Vendor saya')}
           </button>
           <button
             type="button"
@@ -432,7 +437,7 @@ export function VendorsView({
             className={`segmented-tab ${subTab === 'compare' ? 'active' : ''}`}
             onClick={() => selectSubTab('compare')}
           >
-            Compare
+            {L('Compare', 'Bandingkan')}
           </button>
           <button
             type="button"
@@ -441,21 +446,21 @@ export function VendorsView({
             className={`segmented-tab ${subTab === 'directory' ? 'active' : ''}`}
             onClick={() => selectSubTab('directory')}
           >
-            Directory ({directory.length})
+            {L('Directory', 'Direktori')} ({directory.length})
           </button>
         </div>
 
         {subTab === 'list' && (
           <>
             <div className="filter-toolbar">
-              <div className="filter-strip" role="tablist" aria-label="Filter vendors by status">
+              <div className="filter-strip" role="tablist" aria-label={L('Filter vendors by status', 'Filter vendor berdasarkan status')}>
                 {(
                   [
-                    { id: 'all', label: `All (${vendors.length})` },
-                    { id: 'awaiting', label: `Awaiting (${awaitingCount})` },
-                    { id: 'shortlisted', label: 'Shortlisted' },
-                    { id: 'booked', label: 'Booked' },
-                    { id: 'paid', label: 'Paid' },
+                    { id: 'all', label: `${L('All', 'Semua')} (${vendors.length})` },
+                    { id: 'awaiting', label: `${vendorStatusLabels.awaiting} (${awaitingCount})` },
+                    { id: 'shortlisted', label: vendorStatusLabels.shortlisted },
+                    { id: 'booked', label: vendorStatusLabels.booked },
+                    { id: 'paid', label: vendorStatusLabels.paid },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -473,15 +478,14 @@ export function VendorsView({
 
               <select
                 className="filter-select"
-                aria-label="Filter vendors by category"
+                aria-label={L('Filter vendors by category', 'Filter vendor berdasarkan kategori')}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as 'all' | VendorCategory)}
               >
-                <option value="all">All categories</option>
+                <option value="all">{L('All categories', 'Semua kategori')}</option>
                 {(Object.keys(VENDOR_CATEGORY_LABELS) as VendorCategory[]).map((cat) => (
                   <option key={cat} value={cat}>
-                    {VENDOR_CATEGORY_LABELS[cat]} (
-                    {vendors.filter((v) => v.category === cat).length})
+                    {vendorCatLabels[cat]} ({vendors.filter((v) => v.category === cat).length})
                   </option>
                 ))}
               </select>
@@ -525,7 +529,7 @@ export function VendorsView({
 
                         <div className="item-meta">
                           <span className={`badge cat-badge cat-${vendor.category}`}>
-                            {VENDOR_CATEGORY_LABELS[vendor.category]}
+                            {vendorCatLabels[vendor.category]}
                           </span>
                           {vendor.selected && <span className="badge badge-sage">OK · Selected</span>}
                           {vendor.capacityPax && (
@@ -636,13 +640,16 @@ export function VendorsView({
               </div>
             ) : (
               <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">No vendors yet</h2>
+                <h2 className="empty-state-title">{L('No vendors yet', 'Belum ada vendor')}</h2>
                 <p className="empty-state-copy">
-                  Add vendors manually or shortlist from the 600+ Reference Directory.
+                  {L(
+                    'Add vendors manually or shortlist from your personal Vendor Directory.',
+                    'Tambahkan vendor secara manual atau pilih dari Direktori Vendor pribadi kalian.'
+                  )}
                 </p>
                 <button type="button" className="btn-secondary" onClick={() => openAddModal()}>
                   <PixelPlusIcon size={14} />
-                  Add first vendor
+                  {L('Add first vendor', 'Tambah vendor pertama')}
                 </button>
               </div>
             )}
@@ -826,10 +833,14 @@ export function VendorsView({
 
             {directory.length === 0 ? (
               <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">Build your own vendor directory</h2>
+                <h2 className="empty-state-title">
+                  {L('Build your own vendor directory', 'Buat direktori vendor pribadi kalian')}
+                </h2>
                 <p className="empty-state-copy">
-                  Save vendor contacts, Instagram handles, cities, and package notes you discover
-                  while researching—then shortlist your favorites with one tap.
+                  {L(
+                    'Save vendor contacts, Instagram handles, cities, and package notes you discover while researching—then shortlist your favorites with one tap.',
+                    'Simpan kontak vendor, akun Instagram, kota, dan catatan paket hasil riset kalian—lalu jadikan kandidat dengan satu ketukan.'
+                  )}
                 </p>
                 <button
                   type="button"
@@ -837,7 +848,7 @@ export function VendorsView({
                   onClick={openAddDirectoryModal}
                 >
                   <PixelPlusIcon size={14} />
-                  Add first directory vendor
+                  {L('Add first directory vendor', 'Tambah vendor direktori pertama')}
                 </button>
               </div>
             ) : filteredDir.length === 0 ? (

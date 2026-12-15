@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  BUDGET_SECTION_LABELS,
   BUDGET_SECTION_STARTERS,
   VENDOR_CATEGORY_LABELS,
 } from '../data/presets';
+import { useI18n } from '../i18n/I18nContext';
+import { BUDGET_SECTION_I18N, VENDOR_CAT_I18N } from '../i18n/translations';
 import type {
   BudgetExpense,
   BudgetSection,
@@ -45,12 +46,6 @@ interface BudgetViewProps {
   onOpenMenu: () => void;
 }
 
-const STATUS_LABELS: Record<ExpenseStatus, string> = {
-  paid: 'Paid',
-  deposit: 'Deposit',
-  planned: 'Planned',
-};
-
 const SECTIONS: BudgetSection[] = ['paperworks', 'seserahan', 'vendors', 'others'];
 
 export function BudgetView({
@@ -63,6 +58,14 @@ export function BudgetView({
   onNotify,
   onOpenMenu,
 }: BudgetViewProps) {
+  const { lang, L } = useI18n();
+  const sectionLabels = BUDGET_SECTION_I18N[lang];
+  const vendorCatLabels = VENDOR_CAT_I18N[lang];
+  const statusLabels: Record<ExpenseStatus, string> = {
+    paid: L('Paid', 'Lunas'),
+    deposit: L('Deposit', 'DP'),
+    planned: L('Planned', 'Rencana'),
+  };
   const { expenses, profile } = plan;
   const summary = computeBudgetSummary(plan);
   const savingSummary = computeSavingSummary(plan);
@@ -228,11 +231,21 @@ export function BudgetView({
         date: getTodayIso(),
       }));
     if (toAdd.length === 0) {
-      onNotify(`Starter items already added for ${BUDGET_SECTION_LABELS[sec]}`);
+      onNotify(
+        L(
+          `Starter items already added for ${sectionLabels[sec]}`,
+          `Item awal untuk ${sectionLabels[sec]} sudah ditambahkan`
+        )
+      );
       return;
     }
     onUpdateExpenses([...toAdd, ...expenses]);
-    onNotify(`Added ${toAdd.length} ${BUDGET_SECTION_LABELS[sec]} items`);
+    onNotify(
+      L(
+        `Added ${toAdd.length} ${sectionLabels[sec]} items`,
+        `${toAdd.length} item ${sectionLabels[sec]} ditambahkan`
+      )
+    );
   }
 
   function handleSaveTotalBudget() {
@@ -302,8 +315,8 @@ export function BudgetView({
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · FINANCES"
-        title="Budget"
+        kicker={L('FUTURA · FINANCES', 'FUTURA · KEUANGAN')}
+        title={L('Budget', 'Anggaran')}
         onOpenMenu={onOpenMenu}
         action={
           subTab === 'saving' ? (
@@ -321,19 +334,19 @@ export function BudgetView({
               }}
             >
               <PixelPlusIcon size={14} />
-              Log saving
+              {L('Log saving', 'Catat tabungan')}
             </button>
           ) : (
             <button type="button" className="btn-primary" onClick={() => openAddModal()}>
               <PixelPlusIcon size={14} />
-              Add expense
+              {L('Add expense', 'Tambah biaya')}
             </button>
           )
         }
       />
 
       <div className="page-content">
-        <div className="segmented-tabs" role="tablist" aria-label="Budget sections">
+        <div className="segmented-tabs" role="tablist" aria-label={L('Budget sections', 'Bagian anggaran')}>
           <button
             type="button"
             role="tab"
@@ -341,7 +354,7 @@ export function BudgetView({
             className={`segmented-tab ${subTab === 'overview' ? 'active' : ''}`}
             onClick={() => selectSubTab('overview')}
           >
-            Overview
+            {L('Overview', 'Ringkasan')}
           </button>
           <button
             type="button"
@@ -350,7 +363,7 @@ export function BudgetView({
             className={`segmented-tab ${subTab === 'sections' ? 'active' : ''}`}
             onClick={() => selectSubTab('sections')}
           >
-            By section
+            {L('By section', 'Per bagian')}
           </button>
           <button
             type="button"
@@ -359,7 +372,7 @@ export function BudgetView({
             className={`segmented-tab ${subTab === 'saving' ? 'active' : ''}`}
             onClick={() => selectSubTab('saving')}
           >
-            Saving Tracker
+            {L('Saving Tracker', 'Pelacak Tabungan')}
           </button>
         </div>
 
@@ -368,12 +381,15 @@ export function BudgetView({
             <div className="pixel-card budget-hero-card">
               <div className="section-header">
                 <div style={{ minWidth: 0 }}>
-                  <div className="budget-metric-label">Used ({summary.percentUsed}%)</div>
+                  <div className="budget-metric-label">
+                    {L('Used', 'Terpakai')} ({summary.percentUsed}%)
+                  </div>
                   <div className="stat-value" style={{ fontSize: '1.28rem', marginTop: 2 }}>
                     {formatCurrency(summary.usedAmount, profile.currency)}
                   </div>
                   <div className="stat-footnote">
-                    of {formatCurrency(summary.totalBudget, profile.currency)} total cap
+                    {L('of', 'dari')} {formatCurrency(summary.totalBudget, profile.currency)}{' '}
+                    {L('total cap', 'batas total')}
                   </div>
                 </div>
                 <button
@@ -384,7 +400,7 @@ export function BudgetView({
                     setBudgetModalOpen(true);
                   }}
                 >
-                  Edit cap
+                  {L('Edit cap', 'Ubah batas')}
                 </button>
               </div>
 
@@ -394,7 +410,7 @@ export function BudgetView({
                 aria-valuenow={summary.percentUsed}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Budget utilization"
+                aria-label={L('Budget utilization', 'Penggunaan anggaran')}
               >
                 {Array.from({ length: 16 }).map((_, idx) => (
                   <span
@@ -412,7 +428,7 @@ export function BudgetView({
 
               <div className="budget-numbers-row">
                 <div className="budget-metric">
-                  <div className="budget-metric-label">Remaining</div>
+                  <div className="budget-metric-label">{L('Remaining', 'Tersisa')}</div>
                   <div
                     className="budget-metric-value"
                     style={{ color: summary.isOverBudget ? 'var(--danger)' : undefined }}
@@ -421,7 +437,7 @@ export function BudgetView({
                   </div>
                 </div>
                 <div className="budget-metric">
-                  <div className="budget-metric-label">Planned</div>
+                  <div className="budget-metric-label">{L('Planned', 'Direncanakan')}</div>
                   <div className="budget-metric-value">
                     {formatCurrency(summary.plannedAmount, profile.currency)}
                   </div>
@@ -430,13 +446,13 @@ export function BudgetView({
             </div>
 
             <div className="filter-toolbar">
-              <div className="filter-strip" role="tablist" aria-label="Filter expenses">
+              <div className="filter-strip" role="tablist" aria-label={L('Filter expenses', 'Filter pengeluaran')}>
                 {(
                   [
-                    { id: 'all', label: `All (${expenses.length})` },
-                    { id: 'paid', label: 'Paid' },
-                    { id: 'deposit', label: 'Deposit' },
-                    { id: 'planned', label: 'Planned' },
+                    { id: 'all', label: `${L('All', 'Semua')} (${expenses.length})` },
+                    { id: 'paid', label: statusLabels.paid },
+                    { id: 'deposit', label: statusLabels.deposit },
+                    { id: 'planned', label: statusLabels.planned },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -454,15 +470,14 @@ export function BudgetView({
 
               <select
                 className="filter-select"
-                aria-label="Filter expenses by category"
+                aria-label={L('Filter expenses by category', 'Filter biaya berdasarkan kategori')}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as 'all' | VendorCategory)}
               >
-                <option value="all">All categories</option>
+                <option value="all">{L('All categories', 'Semua kategori')}</option>
                 {(Object.keys(VENDOR_CATEGORY_LABELS) as VendorCategory[]).map((cat) => (
                   <option key={cat} value={cat}>
-                    {VENDOR_CATEGORY_LABELS[cat]} (
-                    {expenses.filter((e) => e.category === cat).length})
+                    {vendorCatLabels[cat]} ({expenses.filter((e) => e.category === cat).length})
                   </option>
                 ))}
               </select>
@@ -493,17 +508,17 @@ export function BudgetView({
                                 : 'badge-neutral'
                           }`}
                         >
-                          {STATUS_LABELS[exp.status]}
+                          {statusLabels[exp.status]}
                         </span>
                         {exp.section && (
                           <span className="badge badge-plum">
-                            {BUDGET_SECTION_LABELS[exp.section]}
+                            {sectionLabels[exp.section]}
                           </span>
                         )}
                         <span className={`badge cat-badge cat-${exp.category}`}>
-                          {VENDOR_CATEGORY_LABELS[exp.category]}
+                          {vendorCatLabels[exp.category]}
                         </span>
-                        <span className="field-hint">{formatShortDate(exp.date)}</span>
+                        <span className="field-hint">{formatShortDate(exp.date, lang)}</span>
                         {exp.vendorName && <span className="field-hint">· {exp.vendorName}</span>}
                       </div>
                       {exp.remainingAmount && exp.remainingAmount > 0 && (
@@ -537,13 +552,16 @@ export function BudgetView({
               </div>
             ) : (
               <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">No expenses recorded</h2>
+                <h2 className="empty-state-title">{L('No expenses recorded', 'Belum ada pengeluaran')}</h2>
                 <p className="empty-state-copy">
-                  Log deposits, payments, or estimates to track your wedding spend clearly.
+                  {L(
+                    'Log deposits, payments, or estimates to track your wedding spend clearly.',
+                    'Catat DP, pelunasan, atau estimasi agar pengeluaran pernikahan tetap terkendali.'
+                  )}
                 </p>
                 <button type="button" className="btn-secondary" onClick={() => openAddModal()}>
                   <PixelPlusIcon size={14} />
-                  Log first expense
+                  {L('Log first expense', 'Catat biaya pertama')}
                 </button>
               </div>
             )}
@@ -566,7 +584,7 @@ export function BudgetView({
                 <section key={sec} className="pixel-card budget-hero-card">
                   <div className="section-header">
                     <div>
-                      <h2 className="section-title">{BUDGET_SECTION_LABELS[sec]}</h2>
+                      <h2 className="section-title">{sectionLabels[sec]}</h2>
                       <div className="field-hint">
                         {secItems.length} item{secItems.length === 1 ? '' : 's'}
                       </div>
@@ -617,7 +635,7 @@ export function BudgetView({
                           <span className="row-body">
                             <div className="row-title">{exp.title}</div>
                             <div className="row-subtitle">
-                              {STATUS_LABELS[exp.status]} · {formatShortDate(exp.date)}
+                              {statusLabels[exp.status]} · {formatShortDate(exp.date, lang)}
                             </div>
                           </span>
                           <span className="item-amount">
@@ -638,9 +656,9 @@ export function BudgetView({
             <div className="pixel-card budget-hero-card">
               <div className="section-header">
                 <div style={{ minWidth: 0 }}>
-                  <div className="budget-metric-label">
-                    Wedding Saving ({savingSummary.percentSaved}%)
-                  </div>
+                    <div className="budget-metric-label">
+                      {L('Wedding Saving', 'Tabungan Pernikahan')} ({savingSummary.percentSaved}%)
+                    </div>
                   <div className="stat-value" style={{ fontSize: '1.28rem', marginTop: 2 }}>
                     {formatCurrency(savingSummary.currentSaved, profile.currency)}
                   </div>
@@ -700,7 +718,7 @@ export function BudgetView({
 
             <section className="section-block">
               <div className="section-header">
-                <h2 className="section-title">Fund contributors</h2>
+                <h2 className="section-title">{L('Fund contributors', 'Kontributor dana')}</h2>
                 <button
                   type="button"
                   className="section-link"
@@ -758,7 +776,7 @@ export function BudgetView({
 
             <section className="section-block">
               <div className="section-header">
-                <h2 className="section-title">Saving ledger</h2>
+                <h2 className="section-title">{L('Saving ledger', 'Catatan tabungan')}</h2>
               </div>
               {savingEntries.length > 0 ? (
                 <div className="field-grid">
@@ -886,7 +904,7 @@ export function BudgetView({
             >
               {SECTIONS.map((sec) => (
                 <option key={sec} value={sec}>
-                  {BUDGET_SECTION_LABELS[sec]}
+                  {sectionLabels[sec]}
                 </option>
               ))}
             </select>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getDefaultChatConfig, GUEST_TAGS } from '../data/presets';
+import { useI18n } from '../i18n/I18nContext';
 import type {
   ChatTemplateConfig,
   ChatTemplateType,
@@ -32,18 +33,6 @@ interface GuestsViewProps {
   onOpenMenu: () => void;
 }
 
-const RSVP_LABELS: Record<GuestRsvpStatus, string> = {
-  attending: 'Attending',
-  pending: 'Pending',
-  declined: 'Declined',
-};
-
-const TEMPLATE_TYPE_LABELS: Record<ChatTemplateType, string> = {
-  friends: 'For Friends',
-  family: 'For Family',
-  others: 'For Others',
-};
-
 export function GuestsView({
   guests,
   chatConfig,
@@ -56,6 +45,17 @@ export function GuestsView({
   onNotify,
   onOpenMenu,
 }: GuestsViewProps) {
+  const { L } = useI18n();
+  const rsvpLabels: Record<GuestRsvpStatus, string> = {
+    attending: L('Attending', 'Hadir'),
+    pending: L('Pending', 'Menunggu'),
+    declined: L('Declined', 'Berhalangan'),
+  };
+  const templateLabels: Record<ChatTemplateType, string> = {
+    friends: L('For Friends', 'Untuk Teman'),
+    family: L('For Family', 'Untuk Keluarga'),
+    others: L('For Others', 'Untuk Lainnya'),
+  };
   const activeChatConfig = chatConfig ?? getDefaultChatConfig();
   const [subTab, setSubTab] = useState<GuestsSubTab>(() =>
     requestedSubTab === 'chat' ? 'chat' : 'list'
@@ -234,13 +234,13 @@ export function GuestsView({
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · GUESTS & INVITES"
-        title="Guests"
+        kicker={L('FUTURA · GUESTS & INVITES', 'FUTURA · TAMU & UNDANGAN')}
+        title={L('Guests', 'Tamu')}
         onOpenMenu={onOpenMenu}
         action={
           <button type="button" className="btn-primary" onClick={openAddModal}>
             <PixelPlusIcon size={14} />
-            Add guest
+            {L('Add guest', 'Tambah tamu')}
           </button>
         }
       />
@@ -249,21 +249,21 @@ export function GuestsView({
         <div className="pixel-card budget-hero-card">
           <div className="budget-numbers-row" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
             <div className="budget-metric">
-              <div className="budget-metric-label">Total</div>
+              <div className="budget-metric-label">{L('Total', 'Total')}</div>
               <div className="budget-metric-value">{totalCount}</div>
             </div>
             <div className="budget-metric">
-              <div className="budget-metric-label">Sent</div>
+              <div className="budget-metric-label">{L('Sent', 'Terkirim')}</div>
               <div className="budget-metric-value">{sentCount}</div>
             </div>
             <div className="budget-metric">
-              <div className="budget-metric-label">Confirmed</div>
+              <div className="budget-metric-label">{L('Confirmed', 'Hadir')}</div>
               <div className="budget-metric-value">{confirmedCount}</div>
             </div>
           </div>
         </div>
 
-        <div className="segmented-tabs" role="tablist" aria-label="Guest tools">
+        <div className="segmented-tabs" role="tablist" aria-label={L('Guest tools', 'Menu tamu')}>
           <button
             type="button"
             role="tab"
@@ -271,7 +271,7 @@ export function GuestsView({
             className={`segmented-tab ${subTab === 'list' ? 'active' : ''}`}
             onClick={() => selectSubTab('list')}
           >
-            Guest List
+            {L('Guest List', 'Daftar Tamu')}
           </button>
           <button
             type="button"
@@ -280,20 +280,20 @@ export function GuestsView({
             className={`segmented-tab ${subTab === 'chat' ? 'active' : ''}`}
             onClick={() => selectSubTab('chat')}
           >
-            Personal Chat Generator
+            {L('Personal Chat Generator', 'Generator Chat Undangan')}
           </button>
         </div>
 
         {subTab === 'list' && (
           <>
             <div className="directory-summary-bar">
-              <div className="filter-strip" role="tablist" aria-label="Filter guests">
+              <div className="filter-strip" role="tablist" aria-label={L('Filter guests', 'Filter tamu')}>
                 {(
                   [
-                    { id: 'all', label: `All (${totalCount})` },
-                    { id: 'attending', label: `Confirmed (${confirmedCount})` },
-                    { id: 'pending', label: 'Pending RSVP' },
-                    { id: 'unsent', label: 'Not Sent' },
+                    { id: 'all', label: `${L('All', 'Semua')} (${totalCount})` },
+                    { id: 'attending', label: `${L('Confirmed', 'Hadir')} (${confirmedCount})` },
+                    { id: 'pending', label: L('Pending RSVP', 'Menunggu RSVP') },
+                    { id: 'unsent', label: L('Not Sent', 'Belum Dikirim') },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -315,19 +315,19 @@ export function GuestsView({
                   aria-pressed={showPhoneNumbers}
                   onClick={onToggleShowPhoneNumbers}
                 >
-                  {showPhoneNumbers ? 'Hide phones' : 'Show phones'}
+                  {showPhoneNumbers ? L('Hide phones', 'Sembunyikan no.') : L('Show phones', 'Tampilkan no.')}
                 </button>
               )}
             </div>
 
             <label className="field">
-              <span className="field-label">Filter by Guest Tag</span>
+              <span className="field-label">{L('Filter by Guest Tag', 'Filter Grup Tamu')}</span>
               <select
                 className="field-select"
                 value={tagFilter}
                 onChange={(e) => setTagFilter(e.target.value)}
               >
-                <option value="All">All tags</option>
+                <option value="All">{L('All tags', 'Semua grup')}</option>
                 {GUEST_TAGS.map((t) => (
                   <option key={t} value={t}>
                     {t}
@@ -370,13 +370,13 @@ export function GuestsView({
                                 : 'badge-warn'
                           }`}
                         >
-                          {RSVP_LABELS[guest.rsvp]}
+                          {rsvpLabels[guest.rsvp]}
                         </span>
                       </div>
                       <div className="item-meta">
                         <span className="badge badge-neutral">{guest.tag}</span>
                         <span className="badge badge-plum">
-                          {guest.inviteSent ? 'Invite Sent' : 'Not Sent'}
+                          {guest.inviteSent ? L('Invite Sent', 'Terkirim') : L('Not Sent', 'Belum Dikirim')}
                         </span>
                         {guest.giftSent && <span className="badge badge-sage">Gift</span>}
                         {guest.phone && (
@@ -403,13 +403,16 @@ export function GuestsView({
               </div>
             ) : (
               <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">No guests yet</h2>
+                <h2 className="empty-state-title">{L('No guests yet', 'Belum ada daftar tamu')}</h2>
                 <p className="empty-state-copy">
-                  Add guests with tags, track RSVPs, and send personalized WhatsApp invitations.
+                  {L(
+                    'Add guests with tags, track RSVPs, and send personalized WhatsApp invitations.',
+                    'Tambahkan tamu berdasarkan grup, pantau RSVP, dan kirim undangan WhatsApp personal.'
+                  )}
                 </p>
                 <button type="button" className="btn-secondary" onClick={openAddModal}>
                   <PixelPlusIcon size={14} />
-                  Add first guest
+                  {L('Add first guest', 'Tambah tamu pertama')}
                 </button>
               </div>
             )}
@@ -442,14 +445,14 @@ export function GuestsView({
                     className={`filter-pill ${editingTemplateType === t ? 'active' : ''}`}
                     onClick={() => setEditingTemplateType(t)}
                   >
-                    {TEMPLATE_TYPE_LABELS[t]}
+                    {templateLabels[t]}
                   </button>
                 ))}
               </div>
 
               <label className="field">
                 <span className="field-label">
-                  WhatsApp Template ({TEMPLATE_TYPE_LABELS[editingTemplateType]})
+                  {L('WhatsApp Template', 'Template WhatsApp')} ({templateLabels[editingTemplateType]})
                 </span>
                 <textarea
                   className="field-textarea"
@@ -481,7 +484,7 @@ export function GuestsView({
                           <div className="item-meta" style={{ marginTop: 4 }}>
                             <span className="badge badge-neutral">{guest.tag}</span>
                             <span className="badge badge-plum">
-                              {TEMPLATE_TYPE_LABELS[guest.templateType]}
+                              {templateLabels[guest.templateType]}
                             </span>
                             {guest.inviteSent && <span className="badge badge-sage">Sent</span>}
                           </div>

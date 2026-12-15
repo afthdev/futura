@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
+import { EVENT_CAT_I18N, MONTHS_LONG, WEEKDAYS_SHORT } from '../i18n/translations';
 import type { CalendarEvent, CalendarEventCategory } from '../types/wedding';
 import {
   createId,
@@ -29,32 +31,13 @@ interface CalendarViewProps {
   onOpenMenu: () => void;
 }
 
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+const ALL_EVENT_CATEGORIES: CalendarEventCategory[] = [
+  'ceremony',
+  'meeting',
+  'fitting',
+  'payment',
+  'milestone',
 ];
-
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-
-const CATEGORY_LABELS: Record<CalendarEventCategory, string> = {
-  ceremony: 'Ceremony',
-  meeting: 'Vendor Meeting',
-  fitting: 'Fitting & Trial',
-  payment: 'Payment Due',
-  milestone: 'Milestone',
-};
-
-const ALL_EVENT_CATEGORIES = Object.keys(CATEGORY_LABELS) as CalendarEventCategory[];
 
 function toIso(y: number, m: number, d: number): string {
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -79,7 +62,7 @@ export function buildGoogleCalendarUrl(evt: CalendarEvent, coupleLabel = 'Futura
     text: `${evt.title} — ${coupleLabel}`,
     dates: formatGoogleDatePair(evt.date, evt.time || '10:00', durationHours),
     details: [
-      `Category: ${CATEGORY_LABELS[evt.category]}`,
+      `Category: ${EVENT_CAT_I18N.en[evt.category]}`,
       evt.notes ? evt.notes : '',
       'Scheduled with Futura Wedding Planner',
     ]
@@ -119,14 +102,13 @@ export function buildCalendarIcsContent(events: CalendarEvent[], coupleLabel = '
     lines.push(`DTSTAMP:${stamp}`);
     lines.push(`DTSTART:${dtStart}`);
     lines.push(`DTEND:${dtEnd}`);
-    lines.push(`SUMMARY:${escapeIcsText(`${evt.title} (${CATEGORY_LABELS[evt.category]})`)}`);
+    lines.push(`SUMMARY:${escapeIcsText(`${evt.title} (${EVENT_CAT_I18N.en[evt.category]})`)}`);
     if (evt.location) {
       lines.push(`LOCATION:${escapeIcsText(evt.location)}`);
     }
     if (evt.notes) {
       lines.push(`DESCRIPTION:${escapeIcsText(evt.notes)}`);
     }
-    // Built-in 1-day and 1-hour reminders for Google / Apple Calendar
     lines.push('BEGIN:VALARM');
     lines.push('TRIGGER:-P1D');
     lines.push('ACTION:DISPLAY');
@@ -152,6 +134,7 @@ export function CalendarView({
   onNotify,
   onOpenMenu,
 }: CalendarViewProps) {
+  const { lang, L } = useI18n();
   const initialDate = parseLocalDate(getTodayIso()) ?? new Date();
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
@@ -168,6 +151,10 @@ export function CalendarView({
   const [category, setCategory] = useState<CalendarEventCategory>('meeting');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+
+  const monthNames = MONTHS_LONG[lang];
+  const weekdays = WEEKDAYS_SHORT[lang];
+  const categoryLabels = EVENT_CAT_I18N[lang];
 
   const eventMap = new Map<string, CalendarEvent[]>();
   for (const evt of events) {
@@ -214,15 +201,6 @@ export function CalendarView({
     setViewMonth(shifted.getMonth());
   }
 
-  function jumpToWeddingDay() {
-    const d = parseLocalDate(weddingDate);
-    if (!d) return;
-    setViewYear(d.getFullYear());
-    setViewMonth(d.getMonth());
-    setSelectedDate(weddingDate);
-    setListMode('day');
-  }
-
   function openAddModal(presetDate?: string) {
     setEditingId(null);
     setTitle('');
@@ -250,15 +228,15 @@ export function CalendarView({
   function handleSave() {
     const cleanTitle = sanitizeText(title, 80);
     if (!cleanTitle) {
-      setFormError('Please enter an event title.');
+      setFormError(L('Please enter an event title.', 'Masukkan judul acara.'));
       return;
     }
     if (!isValidIsoDate(date)) {
-      setFormError('Please choose a valid date.');
+      setFormError(L('Please choose a valid date.', 'Pilih tanggal yang valid.'));
       return;
     }
     if (!isValidTime24(time)) {
-      setFormError('Please choose a valid time.');
+      setFormError(L('Please choose a valid time.', 'Pilih waktu yang valid.'));
       return;
     }
     const cleanLoc = sanitizeText(location, 64);
@@ -280,7 +258,7 @@ export function CalendarView({
             : evt
         )
       );
-      onNotify('Event updated');
+      onNotify(L('Event updated', 'Acara diperbarui'));
     } else {
       onChange([
         ...events,
@@ -294,7 +272,7 @@ export function CalendarView({
           notes: cleanNotes || undefined,
         },
       ]);
-      onNotify('Event scheduled');
+      onNotify(L('Event scheduled', 'Acara dijadwalkan'));
     }
     setSelectedDate(date);
     setModalOpen(false);
@@ -302,16 +280,16 @@ export function CalendarView({
 
   function handleDelete(evt: CalendarEvent) {
     if (evt.isWeddingDay) {
-      onNotify('Edit D-Day in Settings');
+      onNotify(L('Edit D-Day in Settings', 'Ubah Hari-H di Pengaturan'));
       return;
     }
     onChange(events.filter((item) => item.id !== evt.id));
-    onNotify('Event removed');
+    onNotify(L('Event removed', 'Acara dihapus'));
   }
 
   function handleExportAllIcs() {
     if (events.length === 0) {
-      onNotify('Add an event first to export');
+      onNotify(L('Add an event first to export', 'Tambahkan acara terlebih dahulu'));
       return;
     }
     const ics = buildCalendarIcsContent(events, coupleLabel);
@@ -322,7 +300,12 @@ export function CalendarView({
     a.download = `futura-wedding-calendar-${getTodayIso()}.ics`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify('Downloaded .ics with reminders — import into Google Calendar');
+    onNotify(
+      L(
+        'Calendar file downloaded — import into Google Calendar',
+        'File kalender diunduh — impor ke Google Calendar'
+      )
+    );
   }
 
   const matchesCategory = (evt: CalendarEvent) =>
@@ -340,31 +323,55 @@ export function CalendarView({
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · SCHEDULE & REMINDERS"
-        title="Calendar"
+        kicker={L('FUTURA · SCHEDULE & REMINDERS', 'FUTURA · JADWAL & PENGINGAT')}
+        title={L('Calendar', 'Kalender')}
         onOpenMenu={onOpenMenu}
         action={
           <button type="button" className="btn-primary" onClick={() => openAddModal()}>
             <PixelPlusIcon size={14} />
-            Add event
+            {L('Add event', 'Tambah acara')}
           </button>
         }
       />
 
       <div className="page-content">
-        {/* Google Calendar Sync & Reminders Bar */}
-        <div className="pixel-card gcal-banner">
-          <div className="gcal-banner-copy">
-            <span className="gcal-badge">Google Calendar</span>
-            <p className="field-hint" style={{ margin: 0 }}>
-              Add any event directly to Google Calendar for phone reminders, or export all events
-              with built-in 1-day &amp; 1-hour alerts.
-            </p>
+        {/* Structured Top Row: Google Calendar Sync (left) + Categories Filter (right) */}
+        <div className="calendar-top-row">
+          <div className="pixel-card gcal-banner">
+            <div className="gcal-banner-copy">
+              <span className="gcal-badge">Google Calendar</span>
+              <p className="field-hint" style={{ margin: 0 }}>
+                {L(
+                  'Add events to Google Calendar for reminders, or sync your full schedule with 1-day & 1-hour alerts.',
+                  'Tambahkan acara ke Google Calendar untuk pengingat, atau sinkronkan semua jadwal dengan pengingat H-1 & 1 jam sebelumnya.'
+                )}
+              </p>
+            </div>
+            <button type="button" className="btn-secondary gcal-export-btn" onClick={handleExportAllIcs}>
+              <PixelCalendarIcon size={14} />
+              {L('Sync All', 'Sinkron Semua')}
+            </button>
           </div>
-          <button type="button" className="btn-secondary gcal-export-btn" onClick={handleExportAllIcs}>
-            <PixelCalendarIcon size={14} />
-            Sync All (.ics)
-          </button>
+
+          <div className="pixel-card calendar-category-card">
+            <label htmlFor="calendar-category-filter" className="field-label">
+              {L('Categories', 'Kategori')}
+            </label>
+            <select
+              id="calendar-category-filter"
+              className="filter-select"
+              aria-label={L('Filter events by category', 'Filter acara berdasarkan kategori')}
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as 'all' | CalendarEventCategory)}
+            >
+              <option value="all">{L('All categories', 'Semua kategori')}</option>
+              {ALL_EVENT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {categoryLabels[cat]} ({events.filter((e) => e.category === cat).length})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="pixel-card">
@@ -373,37 +380,27 @@ export function CalendarView({
               type="button"
               className="icon-btn"
               onClick={() => shiftMonth(-1)}
-              aria-label="Previous month"
+              aria-label={L('Previous month', 'Bulan sebelumnya')}
             >
               <PixelChevronLeft size={14} />
             </button>
 
-            <div className="cal-month-group">
-              <span className="cal-month-label">
-                {MONTH_NAMES[viewMonth]} {viewYear}
-              </span>
-              <button
-                type="button"
-                className="filter-pill"
-                onClick={jumpToWeddingDay}
-                style={{ padding: '4px 10px' }}
-              >
-                D-Day
-              </button>
-            </div>
+            <span className="cal-month-label">
+              {monthNames[viewMonth]} {viewYear}
+            </span>
 
             <button
               type="button"
               className="icon-btn"
               onClick={() => shiftMonth(1)}
-              aria-label="Next month"
+              aria-label={L('Next month', 'Bulan berikutnya')}
             >
               <PixelChevronRight size={14} />
             </button>
           </div>
 
           <div className="cal-weekdays" aria-hidden="true">
-            {WEEKDAYS.map((day) => (
+            {weekdays.map((day) => (
               <div key={day} className="cal-weekday">
                 {day}
               </div>
@@ -412,7 +409,7 @@ export function CalendarView({
 
           <div className="cal-days">
             {calendarCells.map((cell) => {
-              const dayEvents = eventMap.get(cell.iso) ?? [];
+              const dayEvents = (eventMap.get(cell.iso) ?? []).filter(matchesCategory);
               const isWedding = cell.iso === weddingDate;
               const isSelected = cell.iso === selectedDate;
               return (
@@ -426,8 +423,10 @@ export function CalendarView({
                     setSelectedDate(cell.iso);
                     setListMode('day');
                   }}
-                  aria-label={`${formatShortDate(cell.iso)}${
-                    dayEvents.length ? `, ${dayEvents.length} events` : ''
+                  aria-label={`${formatShortDate(cell.iso, lang)}${
+                    dayEvents.length
+                      ? `, ${dayEvents.length} ${L('events', 'acara')}`
+                      : ''
                   }`}
                 >
                   <span>{cell.day}</span>
@@ -442,41 +441,25 @@ export function CalendarView({
           </div>
         </div>
 
-        <div className="filter-toolbar">
-          <div className="segmented-tabs" role="tablist" aria-label="Event view mode" style={{ flex: 1 }}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={listMode === 'upcoming'}
-              className={`segmented-tab ${listMode === 'upcoming' ? 'active' : ''}`}
-              onClick={() => setListMode('upcoming')}
-            >
-              All ({allUpcoming.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={listMode === 'day'}
-              className={`segmented-tab ${listMode === 'day' ? 'active' : ''}`}
-              onClick={() => setListMode('day')}
-            >
-              {formatShortDate(selectedDate)} ({selectedEvents.length})
-            </button>
-          </div>
-
-          <select
-            className="filter-select"
-            aria-label="Filter events by category"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value as 'all' | CalendarEventCategory)}
+        <div className="segmented-tabs" role="tablist" aria-label={L('Event view mode', 'Mode tampilan acara')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listMode === 'upcoming'}
+            className={`segmented-tab ${listMode === 'upcoming' ? 'active' : ''}`}
+            onClick={() => setListMode('upcoming')}
           >
-            <option value="all">All categories</option>
-            {ALL_EVENT_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {CATEGORY_LABELS[cat]} ({events.filter((e) => e.category === cat).length})
-              </option>
-            ))}
-          </select>
+            {L('All', 'Semua')} ({allUpcoming.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listMode === 'day'}
+            className={`segmented-tab ${listMode === 'day' ? 'active' : ''}`}
+            onClick={() => setListMode('day')}
+          >
+            {formatShortDate(selectedDate, lang)} ({selectedEvents.length})
+          </button>
         </div>
 
         {displayedEvents.length > 0 ? (
@@ -498,10 +481,10 @@ export function CalendarView({
                   <div className="item-title">{evt.title}</div>
                   <div className="item-meta">
                     <span className={`badge cat-badge cat-evt-${evt.category}`}>
-                      {CATEGORY_LABELS[evt.category]}
+                      {categoryLabels[evt.category]}
                     </span>
                     <span>
-                      {formatShortDate(evt.date)} · {formatTime12h(evt.time)}
+                      {formatShortDate(evt.date, lang)} · {formatTime12h(evt.time, lang)}
                     </span>
                     {evt.location && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -519,7 +502,7 @@ export function CalendarView({
                       className="gcal-inline-link"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      + Remind in Google Calendar
+                      {L('+ Remind in Google Calendar', '+ Ingatkan di Google Calendar')}
                     </a>
                   </div>
                 </div>
@@ -528,7 +511,7 @@ export function CalendarView({
                     type="button"
                     className="icon-btn danger"
                     onClick={() => handleDelete(evt)}
-                    aria-label={`Delete ${evt.title}`}
+                    aria-label={L(`Delete ${evt.title}`, `Hapus ${evt.title}`)}
                   >
                     <PixelTrashIcon size={15} />
                   </button>
@@ -539,7 +522,10 @@ export function CalendarView({
         ) : (
           <div className="pixel-card empty-state" style={{ padding: '22px' }}>
             <p className="empty-state-copy">
-              No events match this view on {formatShortDate(selectedDate)}.
+              {L(
+                `No events match this view on ${formatShortDate(selectedDate, lang)}.`,
+                `Tidak ada acara pada ${formatShortDate(selectedDate, lang)}.`
+              )}
             </p>
             <button
               type="button"
@@ -547,7 +533,7 @@ export function CalendarView({
               onClick={() => openAddModal(selectedDate)}
             >
               <PixelPlusIcon size={14} />
-              Add event on this day
+              {L('Add event on this day', 'Tambah acara di hari ini')}
             </button>
           </div>
         )}
@@ -555,27 +541,34 @@ export function CalendarView({
 
       <Modal
         open={modalOpen}
-        title={editingId ? 'Edit event' : 'Add wedding event'}
-        subtitle="Schedule tastings, venue visits, fittings, or payment milestones."
+        title={
+          editingId
+            ? L('Edit event', 'Ubah acara')
+            : L('Add wedding event', 'Tambah acara pernikahan')
+        }
+        subtitle={L(
+          'Schedule tastings, venue visits, fittings, or payment milestones.',
+          'Jadwalkan tes makanan, survei venue, fitting, atau tenggat pembayaran.'
+        )}
         onClose={() => setModalOpen(false)}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
-              Cancel
+              {L('Cancel', 'Batal')}
             </button>
             <button type="button" className="btn-primary" onClick={handleSave}>
-              {editingId ? 'Save event' : 'Add event'}
+              {editingId ? L('Save event', 'Simpan acara') : L('Add event', 'Tambah acara')}
             </button>
           </>
         }
       >
         <label className="field">
-          <span className="field-label">Event Title *</span>
+          <span className="field-label">{L('Event Title *', 'Judul Acara *')}</span>
           <input
             className="field-input"
             type="text"
             maxLength={80}
-            placeholder="e.g. Menu tasting with caterer"
+            placeholder={L('e.g. Menu tasting with caterer', 'cth. Tes menu katering')}
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
@@ -586,7 +579,7 @@ export function CalendarView({
 
         <div className="field-grid two-col">
           <label className="field">
-            <span className="field-label">Date *</span>
+            <span className="field-label">{L('Date *', 'Tanggal *')}</span>
             <input
               className="field-input"
               type="date"
@@ -595,7 +588,7 @@ export function CalendarView({
             />
           </label>
           <label className="field">
-            <span className="field-label">Time *</span>
+            <span className="field-label">{L('Time *', 'Waktu *')}</span>
             <input
               className="field-input"
               type="time"
@@ -607,26 +600,26 @@ export function CalendarView({
 
         <div className="field-grid two-col">
           <label className="field">
-            <span className="field-label">Category</span>
+            <span className="field-label">{L('Category', 'Kategori')}</span>
             <select
               className="field-select"
               value={category}
               onChange={(e) => setCategory(e.target.value as CalendarEventCategory)}
             >
-              {Object.entries(CATEGORY_LABELS).map(([k, label]) => (
+              {ALL_EVENT_CATEGORIES.map((k) => (
                 <option key={k} value={k}>
-                  {label}
+                  {categoryLabels[k]}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span className="field-label">Location (Optional)</span>
+            <span className="field-label">{L('Location (Optional)', 'Lokasi (Opsional)')}</span>
             <input
               className="field-input"
               type="text"
               maxLength={64}
-              placeholder="e.g. Jakarta"
+              placeholder={L('e.g. Jakarta', 'cth. Jakarta')}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
             />
@@ -634,7 +627,7 @@ export function CalendarView({
         </div>
 
         <label className="field">
-          <span className="field-label">Notes</span>
+          <span className="field-label">{L('Notes', 'Catatan')}</span>
           <textarea
             className="field-textarea"
             rows={2}

@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/I18nContext';
 import type { AppTab } from '../types/wedding';
 import { Modal } from './Modal';
 import {
@@ -7,6 +8,7 @@ import {
   PixelChatIcon,
   PixelChevronRight,
   PixelChecklistIcon,
+  PixelGearIcon,
   PixelGuestsIcon,
   PixelHomeIcon,
   PixelImageIcon,
@@ -26,100 +28,136 @@ interface PlannerMenuModalProps {
   onClose: () => void;
   onNavigate: (dest: DirectoryDestination) => void;
   onOpenHowTo: () => void;
+  onOpenSettings?: () => void;
 }
 
 interface MenuEntry {
   id: string;
-  label: string;
-  caption: string;
-  group: 'Overview & Guide' | 'Planning & Finances' | 'Vendors & Guests';
+  labelEn: string;
+  labelId: string;
+  captionEn: string;
+  captionId: string;
+  group: 'overview' | 'planning' | 'vendors';
   dest?: DirectoryDestination;
-  action?: 'howto';
+  action?: 'howto' | 'settings';
 }
 
 const MENU_ENTRIES: MenuEntry[] = [
   {
     id: 'master',
-    label: 'Master Dashboard',
-    caption: 'Countdown, alerts & summary',
-    group: 'Overview & Guide',
+    labelEn: 'Master Dashboard',
+    labelId: 'Beranda Utama',
+    captionEn: 'Countdown, alerts & summary',
+    captionId: 'Hitung mundur, pengingat & ringkasan',
+    group: 'overview',
     dest: { tab: 'home' },
   },
   {
+    id: 'settings',
+    labelEn: 'Settings & Pixel Studio',
+    labelId: 'Pengaturan & Pixel Studio',
+    captionEn: 'Wedding info, pixel character, language & account',
+    captionId: 'Detail acara, karakter pixel, bahasa & akun',
+    group: 'overview',
+    action: 'settings',
+  },
+  {
     id: 'howto',
-    label: 'How-To Guide',
-    caption: 'Workflow & offline backup tips',
-    group: 'Overview & Guide',
+    labelEn: 'How-To Guide',
+    labelId: 'Panduan Penggunaan',
+    captionEn: 'Workflow & offline backup tips',
+    captionId: 'Alur kerja & tips cadangan offline',
+    group: 'overview',
     action: 'howto',
   },
   {
     id: 'timeline',
-    label: 'Timeline & Checklist',
-    caption: 'Phased tasks from 12+ months to D-Day',
-    group: 'Planning & Finances',
+    labelEn: 'Timeline & Checklist',
+    labelId: 'Linimasa & Daftar Tugas',
+    captionEn: 'Phased tasks from 12+ months to D-Day',
+    captionId: 'Tugas bertahap dari 12+ bulan hingga Hari-H',
+    group: 'planning',
     dest: { tab: 'checklist' },
   },
   {
     id: 'calendar',
-    label: 'Calendar',
-    caption: 'Meetings, fittings & D-Day schedule',
-    group: 'Planning & Finances',
+    labelEn: 'Calendar',
+    labelId: 'Kalender',
+    captionEn: 'Meetings, fittings & Google Calendar sync',
+    captionId: 'Meeting, fitting & sinkron Google Calendar',
+    group: 'planning',
     dest: { tab: 'calendar' },
   },
   {
     id: 'budget',
-    label: 'Budget Tracker',
-    caption: 'Paperworks, Seserahan, Vendors & Others',
-    group: 'Planning & Finances',
+    labelEn: 'Budget Tracker',
+    labelId: 'Pelacak Anggaran',
+    captionEn: 'Paperworks, Seserahan, Vendors & Others',
+    captionId: 'Administrasi, Seserahan, Vendor & Lainnya',
+    group: 'planning',
     dest: { tab: 'budget', subTab: 'overview' },
   },
   {
     id: 'saving',
-    label: 'Saving Tracker',
-    caption: 'Target, contributors & deposit log',
-    group: 'Planning & Finances',
+    labelEn: 'Saving Tracker',
+    labelId: 'Pelacak Tabungan',
+    captionEn: 'Target, contributors & deposit log',
+    captionId: 'Target, kontributor & catatan tabungan',
+    group: 'planning',
     dest: { tab: 'budget', subTab: 'saving' },
   },
   {
     id: 'vendors',
-    label: 'My Vendors & Compare',
-    caption: 'Shortlist, WO/Venue/Catering options',
-    group: 'Vendors & Guests',
+    labelEn: 'My Vendors & Compare',
+    labelId: 'Vendor & Perbandingan',
+    captionEn: 'Shortlist, WO/Venue/Catering options',
+    captionId: 'Kandidat & bandingkan WO/Venue/Katering',
+    group: 'vendors',
     dest: { tab: 'vendors', subTab: 'list' },
   },
   {
     id: 'directory',
-    label: 'My Vendor Directory',
-    caption: 'Build & manage your own vendor list',
-    group: 'Vendors & Guests',
+    labelEn: 'My Vendor Directory',
+    labelId: 'Direktori Vendor Pribadi',
+    captionEn: 'Build & manage your own vendor list',
+    captionId: 'Susun & kelola daftar vendor pribadi kalian',
+    group: 'vendors',
     dest: { tab: 'vendors', subTab: 'directory' },
   },
   {
     id: 'guests',
-    label: 'Guest List',
-    caption: 'Tags, invitations, RSVP & gifts',
-    group: 'Vendors & Guests',
+    labelEn: 'Guest List',
+    labelId: 'Daftar Tamu',
+    captionEn: 'Tags, invitations, RSVP & gifts',
+    captionId: 'Grup, undangan, RSVP & hadiah',
+    group: 'vendors',
     dest: { tab: 'guests', subTab: 'list' },
   },
   {
     id: 'chat',
-    label: 'Personal Chat Generator',
-    caption: 'WhatsApp templates & invite links',
-    group: 'Vendors & Guests',
+    labelEn: 'Personal Chat Generator',
+    labelId: 'Generator Chat Undangan WA',
+    captionEn: 'WhatsApp templates & invite links',
+    captionId: 'Template WhatsApp & tautan undangan',
+    group: 'vendors',
     dest: { tab: 'guests', subTab: 'chat' },
   },
   {
     id: 'honeymoon',
-    label: 'Honeymoon Planning',
-    caption: 'Dates, itinerary, stays & budget',
-    group: 'Vendors & Guests',
+    labelEn: 'Honeymoon Planning',
+    labelId: 'Rencana Bulan Madu',
+    captionEn: 'Dates, itinerary, stays & budget',
+    captionId: 'Tanggal, rencana perjalanan, hotel & biaya',
+    group: 'vendors',
     dest: { tab: 'honeymoon' },
   },
   {
     id: 'moodboard',
-    label: 'Moodboard',
-    caption: 'Save visual inspiration & notes',
-    group: 'Vendors & Guests',
+    labelEn: 'Moodboard',
+    labelId: 'Papan Inspirasi',
+    captionEn: 'Save visual inspiration & notes',
+    captionId: 'Simpan inspirasi visual & catatan',
+    group: 'vendors',
     dest: { tab: 'moodboard' },
   },
 ];
@@ -128,6 +166,8 @@ function renderMenuIcon(id: string) {
   switch (id) {
     case 'master':
       return <PixelHomeIcon size={16} />;
+    case 'settings':
+      return <PixelGearIcon size={16} />;
     case 'howto':
       return <PixelBookIcon size={16} />;
     case 'timeline':
@@ -158,30 +198,32 @@ export function PlannerMenuModal({
   onClose,
   onNavigate,
   onOpenHowTo,
+  onOpenSettings,
 }: PlannerMenuModalProps) {
-  const groups: Array<MenuEntry['group']> = [
-    'Overview & Guide',
-    'Planning & Finances',
-    'Vendors & Guests',
+  const { lang, L } = useI18n();
+  const groups: Array<{ id: MenuEntry['group']; label: string }> = [
+    { id: 'overview', label: L('Overview & Guide', 'Ringkasan & Panduan') },
+    { id: 'planning', label: L('Planning & Finances', 'Perencanaan & Keuangan') },
+    { id: 'vendors', label: L('Vendors & Guests', 'Vendor & Tamu') },
   ];
 
   return (
     <Modal
       open={open}
-      title="Planner Directory"
-      subtitle="Jump to any wedding planner section."
+      title={L('Planner Directory', 'Menu Perencana')}
+      subtitle={L('Jump to any wedding planner section.', 'Buka bagian perencana pernikahan mana saja.')}
       onClose={onClose}
       footer={
         <button type="button" className="btn-secondary" onClick={onClose}>
-          Close
+          {L('Close', 'Tutup')}
         </button>
       }
     >
       {groups.map((group) => (
-        <section key={group} className="menu-group">
-          <div className="field-label">{group}</div>
+        <section key={group.id} className="menu-group">
+          <div className="field-label">{group.label}</div>
           <div className="pixel-card attention-list">
-            {MENU_ENTRIES.filter((entry) => entry.group === group).map((entry) => {
+            {MENU_ENTRIES.filter((entry) => entry.group === group.id).map((entry) => {
               const isCurrent = entry.dest?.tab === activeTab && !entry.dest?.subTab;
               return (
                 <button
@@ -192,6 +234,8 @@ export function PlannerMenuModal({
                     onClose();
                     if (entry.action === 'howto') {
                       onOpenHowTo();
+                    } else if (entry.action === 'settings') {
+                      onOpenSettings?.();
                     } else if (entry.dest) {
                       onNavigate(entry.dest);
                     }
@@ -201,8 +245,12 @@ export function PlannerMenuModal({
                     {renderMenuIcon(entry.id)}
                   </span>
                   <span className="row-body">
-                    <div className="row-title">{entry.label}</div>
-                    <div className="row-subtitle">{entry.caption}</div>
+                    <div className="row-title">
+                      {lang === 'id' ? entry.labelId : entry.labelEn}
+                    </div>
+                    <div className="row-subtitle">
+                      {lang === 'id' ? entry.captionId : entry.captionEn}
+                    </div>
                   </span>
                   <span className="row-chevron">
                     <PixelChevronRight size={14} />

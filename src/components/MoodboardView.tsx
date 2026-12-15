@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
-import { MOODBOARD_CATEGORY_LABELS } from '../data/presets';
+import { useI18n } from '../i18n/I18nContext';
+import { MOODBOARD_CAT_I18N } from '../i18n/translations';
 import type { MoodboardCategory, MoodboardItem } from '../types/wedding';
 import { createId } from '../utils/formatters';
 import { processSafeImageUpload, sanitizeText } from '../utils/validation';
@@ -14,7 +15,18 @@ interface MoodboardViewProps {
   onOpenMenu: () => void;
 }
 
+const ALL_MOOD_CATS: MoodboardCategory[] = [
+  'venue',
+  'attire',
+  'decor',
+  'makeup',
+  'photo',
+  'other',
+];
+
 export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: MoodboardViewProps) {
+  const { lang, L } = useI18n();
+  const catLabels = MOODBOARD_CAT_I18N[lang];
   const [filter, setFilter] = useState<'all' | MoodboardCategory>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -39,38 +51,45 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
       });
       setImageDataUrl(safeUrl);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not process image.');
+      setFormError(
+        err instanceof Error ? err.message : L('Could not process image.', 'Tidak dapat memproses gambar.')
+      );
     }
   }
 
   function handleSave() {
     const cleanTitle = sanitizeText(title, 70);
     if (!cleanTitle && !imageDataUrl) {
-      setFormError('Please enter a title or upload an inspiration image.');
+      setFormError(
+        L(
+          'Please enter a title or upload an inspiration image.',
+          'Masukkan judul atau unggah gambar inspirasi.'
+        )
+      );
       return;
     }
     const nextItem: MoodboardItem = {
       id: createId('mood'),
-      title: cleanTitle || MOODBOARD_CATEGORY_LABELS[category],
+      title: cleanTitle || catLabels[category],
       category,
       notes: sanitizeText(notes, 180) || undefined,
       imageDataUrl,
     };
     onChange([nextItem, ...items]);
     setModalOpen(false);
-    onNotify('Moodboard item added');
+    onNotify(L('Moodboard item added', 'Inspirasi ditambahkan'));
   }
 
   function handleDelete(id: string) {
     onChange(items.filter((i) => i.id !== id));
-    onNotify('Moodboard item removed');
+    onNotify(L('Moodboard item removed', 'Inspirasi dihapus'));
   }
 
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · VISUAL CONCEPT"
-        title="Moodboard"
+        kicker={L('FUTURA · VISUAL CONCEPT', 'FUTURA · KONSEP VISUAL')}
+        title={L('Moodboard', 'Papan Inspirasi')}
         onOpenMenu={onOpenMenu}
         action={
           <button
@@ -86,13 +105,13 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
             }}
           >
             <PixelPlusIcon size={14} />
-            Add pin
+            {L('Add pin', 'Tambah pin')}
           </button>
         }
       />
 
       <div className="page-content">
-        <div className="filter-strip" role="tablist" aria-label="Filter moodboard">
+        <div className="filter-strip" role="tablist" aria-label={L('Filter moodboard', 'Filter papan inspirasi')}>
           <button
             type="button"
             role="tab"
@@ -100,18 +119,18 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
             className={`filter-pill ${filter === 'all' ? 'active' : ''}`}
             onClick={() => setFilter('all')}
           >
-            All ({items.length})
+            {L('All', 'Semua')} ({items.length})
           </button>
-          {Object.entries(MOODBOARD_CATEGORY_LABELS).map(([k, label]) => (
+          {ALL_MOOD_CATS.map((k) => (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={filter === k}
               className={`filter-pill ${filter === k ? 'active' : ''}`}
-              onClick={() => setFilter(k as MoodboardCategory)}
+              onClick={() => setFilter(k)}
             >
-              {label}
+              {catLabels[k]}
             </button>
           ))}
         </div>
@@ -121,11 +140,7 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
             {visibleItems.map((item) => (
               <article key={item.id} className="pixel-card moodboard-card">
                 {item.imageDataUrl && (
-                  <img
-                    src={item.imageDataUrl}
-                    alt={item.title}
-                    className="moodboard-img"
-                  />
+                  <img src={item.imageDataUrl} alt={item.title} className="moodboard-img" />
                 )}
                 <div className="moodboard-body">
                   <div className="item-title-row">
@@ -134,14 +149,14 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
                       type="button"
                       className="icon-btn danger"
                       onClick={() => handleDelete(item.id)}
-                      aria-label={`Delete ${item.title}`}
+                      aria-label={L(`Delete ${item.title}`, `Hapus ${item.title}`)}
                     >
                       <PixelTrashIcon size={14} />
                     </button>
                   </div>
                   <div className="item-meta">
                     <span className={`badge cat-badge cat-${item.category}`}>
-                      {MOODBOARD_CATEGORY_LABELS[item.category]}
+                      {catLabels[item.category]}
                     </span>
                   </div>
                   {item.notes && <div className="field-hint">{item.notes}</div>}
@@ -151,9 +166,14 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
           </div>
         ) : (
           <div className="pixel-card empty-state">
-            <h2 className="empty-state-title">Your wedding moodboard</h2>
+            <h2 className="empty-state-title">
+              {L('Your wedding moodboard', 'Papan inspirasi pernikahan')}
+            </h2>
             <p className="empty-state-copy">
-              Pin venue photos, attire silhouettes, floral palettes, and makeup references offline.
+              {L(
+                'Pin venue photos, attire silhouettes, floral palettes, and makeup references offline.',
+                'Simpan foto venue, inspirasi busana, palet bunga, dan referensi makeup secara offline.'
+              )}
             </p>
           </div>
         )}
@@ -161,27 +181,30 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
 
       <Modal
         open={modalOpen}
-        title="Add moodboard pin"
-        subtitle="Images are compressed locally and stay private on your device."
+        title={L('Add moodboard pin', 'Tambah pin inspirasi')}
+        subtitle={L(
+          'Images are compressed locally and stay private on your device.',
+          'Gambar dikompresi secara lokal dan tetap privat di perangkat kalian.'
+        )}
         onClose={() => setModalOpen(false)}
         footer={
           <>
             <button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>
-              Cancel
+              {L('Cancel', 'Batal')}
             </button>
             <button type="button" className="btn-primary" onClick={handleSave}>
-              Save pin
+              {L('Save pin', 'Simpan pin')}
             </button>
           </>
         }
       >
         <label className="field">
-          <span className="field-label">Title *</span>
+          <span className="field-label">{L('Title *', 'Judul *')}</span>
           <input
             className="field-input"
             type="text"
             maxLength={70}
-            placeholder="e.g. Garden arch florals"
+            placeholder={L('e.g. Garden arch florals', 'cth. Dekorasi bunga taman')}
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
@@ -190,24 +213,26 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
           />
         </label>
         <label className="field">
-          <span className="field-label">Category</span>
+          <span className="field-label">{L('Category', 'Kategori')}</span>
           <select
             className="field-select"
             value={category}
             onChange={(e) => setCategory(e.target.value as MoodboardCategory)}
           >
-            {Object.entries(MOODBOARD_CATEGORY_LABELS).map(([k, label]) => (
+            {ALL_MOOD_CATS.map((k) => (
               <option key={k} value={k}>
-                {label}
+                {catLabels[k]}
               </option>
             ))}
           </select>
         </label>
         <div className="field">
-          <span className="field-label">Photo (Optional)</span>
+          <span className="field-label">{L('Photo (Optional)', 'Foto (Opsional)')}</span>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <label className="btn-secondary" style={{ cursor: 'pointer' }}>
-              {imageDataUrl ? 'Change image' : 'Upload image'}
+              {imageDataUrl
+                ? L('Change image', 'Ganti gambar')
+                : L('Upload image', 'Unggah gambar')}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -221,18 +246,21 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
                 className="btn-danger"
                 onClick={() => setImageDataUrl(undefined)}
               >
-                Remove
+                {L('Remove', 'Hapus')}
               </button>
             )}
           </div>
         </div>
         <label className="field">
-          <span className="field-label">Palette / Notes</span>
+          <span className="field-label">{L('Palette / Notes', 'Palet Warna / Catatan')}</span>
           <textarea
             className="field-textarea"
             rows={2}
             maxLength={180}
-            placeholder="Color tones, fabric notes, or vendor ideas..."
+            placeholder={L(
+              'Color tones, fabric notes, or vendor ideas...',
+              'Nuansa warna, bahan kain, atau ide vendor...'
+            )}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />

@@ -1,4 +1,5 @@
 const VALID_CURRENCIES = new Set(['MYR', 'IDR', 'USD', 'SGD', 'EUR', 'GBP', 'JPY']);
+const VALID_LANGUAGES = new Set(['en', 'id']);
 const VALID_THEMES = new Set([
   'sunset-beach',
   'starlight-garden',
@@ -8,7 +9,12 @@ const VALID_THEMES = new Set([
   'emerald-forest',
   'autumn-vineyard',
   'coastal-cliff',
+  'masjid-seroja',
+  'bali-cliff',
+  'kyoto-lantern',
+  'alpine-meadow',
 ]);
+const VALID_LIGHTING = new Set(['auto', 'morning', 'sunset', 'starry']);
 const VALID_HAIR = new Set([
   'espresso',
   'chestnut',
@@ -19,6 +25,26 @@ const VALID_HAIR = new Set([
   'platinum',
   'rose-gold',
   'midnight',
+]);
+const VALID_HAIR_STYLES = new Set([
+  'textured',
+  'side-part',
+  'curly',
+  'slick',
+  'long-flow',
+  'updo',
+  'bob',
+  'hijab',
+]);
+const VALID_ACCESSORIES = new Set([
+  'none',
+  'tiara',
+  'veil',
+  'flower-crown',
+  'glasses',
+  'bowtie-rose',
+  'peci',
+  'blangkon',
 ]);
 const VALID_SKINS = new Set(['fair', 'warm', 'golden', 'tan', 'deep']);
 const VALID_COMPANIONS = new Set(['none', 'cat', 'dog', 'cow', 'goat', 'eagle', 'rabbit']);
@@ -404,17 +430,30 @@ export function validateWeddingPlanPayload(candidate) {
       location,
       venueName,
       currency: VALID_CURRENCIES.has(String(p.currency)) ? String(p.currency) : 'IDR',
+      language: VALID_LANGUAGES.has(String(p.language)) ? String(p.language) : undefined,
       totalBudget: sanitizeAmount(p.totalBudget),
       sceneTheme: VALID_THEMES.has(String(p.sceneTheme)) ? String(p.sceneTheme) : 'sunset-beach',
       appearance: {
         partner1Hair: VALID_HAIR.has(String(appObj.partner1Hair)) ? String(appObj.partner1Hair) : 'ebony',
+        partner1HairStyle: VALID_HAIR_STYLES.has(String(appObj.partner1HairStyle))
+          ? String(appObj.partner1HairStyle)
+          : 'textured',
         partner1Outfit: VALID_OUTFITS.has(String(appObj.partner1Outfit))
           ? String(appObj.partner1Outfit)
           : 'slate-suit',
+        partner1Accessory: VALID_ACCESSORIES.has(String(appObj.partner1Accessory))
+          ? String(appObj.partner1Accessory)
+          : 'bowtie-rose',
         partner2Hair: VALID_HAIR.has(String(appObj.partner2Hair)) ? String(appObj.partner2Hair) : 'chestnut',
+        partner2HairStyle: VALID_HAIR_STYLES.has(String(appObj.partner2HairStyle))
+          ? String(appObj.partner2HairStyle)
+          : 'long-flow',
         partner2Outfit: VALID_OUTFITS.has(String(appObj.partner2Outfit))
           ? String(appObj.partner2Outfit)
           : 'pearl-gown',
+        partner2Accessory: VALID_ACCESSORIES.has(String(appObj.partner2Accessory))
+          ? String(appObj.partner2Accessory)
+          : 'tiara',
         partner1Skin: VALID_SKINS.has(String(appObj.partner1Skin))
           ? String(appObj.partner1Skin)
           : 'warm',
@@ -424,6 +463,7 @@ export function validateWeddingPlanPayload(candidate) {
         companion: VALID_COMPANIONS.has(String(appObj.companion))
           ? String(appObj.companion)
           : 'none',
+        lighting: VALID_LIGHTING.has(String(appObj.lighting)) ? String(appObj.lighting) : 'auto',
       },
       avatarDataUrl: isSafeImageDataUrl(p.avatarDataUrl) ? p.avatarDataUrl : undefined,
     },
