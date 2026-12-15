@@ -82,6 +82,7 @@ export function BudgetView({
   }
 
   const [filter, setFilter] = useState<'all' | ExpenseStatus>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | VendorCategory>('all');
 
   // Expense modal state
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
@@ -125,6 +126,7 @@ export function BudgetView({
 
   const visibleExpenses = expenses
     .filter((item) => (filter === 'all' ? true : item.status === filter))
+    .filter((item) => (categoryFilter === 'all' ? true : item.category === categoryFilter))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const savingEntries = [...(plan.savings ?? [])].sort((a, b) => b.date.localeCompare(a.date));
@@ -427,26 +429,43 @@ export function BudgetView({
               </div>
             </div>
 
-            <div className="filter-strip" role="tablist" aria-label="Filter expenses">
-              {(
-                [
-                  { id: 'all', label: `All (${expenses.length})` },
-                  { id: 'paid', label: 'Paid' },
-                  { id: 'deposit', label: 'Deposit' },
-                  { id: 'planned', label: 'Planned' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === tab.id}
-                  className={`filter-pill ${filter === tab.id ? 'active' : ''}`}
-                  onClick={() => setFilter(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="filter-toolbar">
+              <div className="filter-strip" role="tablist" aria-label="Filter expenses">
+                {(
+                  [
+                    { id: 'all', label: `All (${expenses.length})` },
+                    { id: 'paid', label: 'Paid' },
+                    { id: 'deposit', label: 'Deposit' },
+                    { id: 'planned', label: 'Planned' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === tab.id}
+                    className={`filter-pill ${filter === tab.id ? 'active' : ''}`}
+                    onClick={() => setFilter(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                className="filter-select"
+                aria-label="Filter expenses by category"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as 'all' | VendorCategory)}
+              >
+                <option value="all">All categories</option>
+                {(Object.keys(VENDOR_CATEGORY_LABELS) as VendorCategory[]).map((cat) => (
+                  <option key={cat} value={cat}>
+                    {VENDOR_CATEGORY_LABELS[cat]} (
+                    {expenses.filter((e) => e.category === cat).length})
+                  </option>
+                ))}
+              </select>
             </div>
 
             {visibleExpenses.length > 0 ? (
@@ -481,7 +500,7 @@ export function BudgetView({
                             {BUDGET_SECTION_LABELS[exp.section]}
                           </span>
                         )}
-                        <span className="badge badge-neutral">
+                        <span className={`badge cat-badge cat-${exp.category}`}>
                           {VENDOR_CATEGORY_LABELS[exp.category]}
                         </span>
                         <span className="field-hint">{formatShortDate(exp.date)}</span>

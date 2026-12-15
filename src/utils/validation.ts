@@ -193,25 +193,49 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
     ? obj.checklist
         .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
         .slice(0, 300)
-        .map((item, idx) => ({
-          id: sanitizeText(String(item.id ?? `task-${idx}`), 40) || `task-${idx}`,
-          title: sanitizeText(String(item.title ?? ''), 90),
-          category: (['venue', 'photography', 'attire', 'catering', 'guests', 'ceremony', 'other'].includes(
-            String(item.category)
-          )
-            ? String(item.category)
-            : 'other') as WeddingPlanState['checklist'][number]['category'],
-          dueDate: typeof item.dueDate === 'string' && isValidIsoDate(item.dueDate) ? item.dueDate : '',
-          done: Boolean(item.done),
-          priority: (['low', 'medium', 'high'].includes(String(item.priority))
-            ? String(item.priority)
-            : 'medium') as WeddingPlanState['checklist'][number]['priority'],
-          phase: VALID_PHASES.has(String(item.phase))
-            ? (String(item.phase) as TimelinePhase)
-            : undefined,
-          pic: VALID_PICS.has(String(item.pic)) ? (String(item.pic) as TaskAssignee) : undefined,
-          notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
-        }))
+        .map((item, idx) => {
+          const subtasks = Array.isArray(item.subtasks)
+            ? item.subtasks
+                .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
+                .slice(0, 60)
+                .map((sub, sIdx) => ({
+                  id: sanitizeText(String(sub.id ?? `sub-${idx}-${sIdx}`), 40) || `sub-${idx}-${sIdx}`,
+                  title: sanitizeText(String(sub.title ?? ''), 90),
+                  done: Boolean(sub.done),
+                  notes: sub.notes ? sanitizeText(String(sub.notes), 140) : undefined,
+                }))
+                .filter((sub) => sub.title.length > 0)
+            : undefined;
+          const computedDone =
+            subtasks && subtasks.length > 0 ? subtasks.every((s) => s.done) : Boolean(item.done);
+          return {
+            id: sanitizeText(String(item.id ?? `task-${idx}`), 40) || `task-${idx}`,
+            title: sanitizeText(String(item.title ?? ''), 90),
+            category: ([
+              'venue',
+              'photography',
+              'attire',
+              'catering',
+              'guests',
+              'ceremony',
+              'documents',
+              'other',
+            ].includes(String(item.category))
+              ? String(item.category)
+              : 'other') as WeddingPlanState['checklist'][number]['category'],
+            dueDate: typeof item.dueDate === 'string' && isValidIsoDate(item.dueDate) ? item.dueDate : '',
+            done: computedDone,
+            priority: (['low', 'medium', 'high'].includes(String(item.priority))
+              ? String(item.priority)
+              : 'medium') as WeddingPlanState['checklist'][number]['priority'],
+            phase: VALID_PHASES.has(String(item.phase))
+              ? (String(item.phase) as TimelinePhase)
+              : undefined,
+            pic: VALID_PICS.has(String(item.pic)) ? (String(item.pic) as TaskAssignee) : undefined,
+            notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
+            subtasks: subtasks && subtasks.length > 0 ? subtasks : undefined,
+          };
+        })
         .filter((item) => item.title.length > 0)
     : [];
 

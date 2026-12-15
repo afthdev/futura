@@ -19,6 +19,7 @@ import {
 } from '../utils/validation';
 import { CurrencyInput } from './CurrencyInput';
 import { Modal } from './Modal';
+import { PixelMailIcon } from './PixelIcons';
 import {
   CompanionPreview,
   HairStylePreview,
@@ -559,6 +560,40 @@ export function SettingsModal({
                   Sign in
                 </button>
               )}
+            </div>
+          </div>
+
+          <div className="field" style={{ borderBottom: '1px solid var(--divider-soft)', paddingBottom: 14 }}>
+            <span className="field-label">Support, Bug Reports &amp; Contact</span>
+            <p className="field-hint" style={{ margin: 0 }}>
+              Found a bug, have a feature idea, or need help with Futura? Reach out straight to the
+              creator at <strong>afth.dev@gmail.com</strong>.
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+              <a
+                href="mailto:afth.dev@gmail.com?subject=Futura%20Bug%20Report&body=Hi%20afthdev%2C%0A%0AI%20found%20an%20issue%20in%20Futura%3A%0A-%20Screen%3A%20%0A-%20What%20happened%3A%20%0A-%20Expected%3A%20"
+                className="btn-primary"
+              >
+                <PixelMailIcon size={14} />
+                Report a Bug
+              </a>
+              <a
+                href="mailto:afth.dev@gmail.com?subject=Futura%20Feedback%20%26%20Inquiry&body=Hi%20afthdev%2C%0A%0A"
+                className="btn-secondary"
+              >
+                <PixelMailIcon size={14} />
+                Contact / Feedback
+              </a>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  navigator.clipboard?.writeText('afth.dev@gmail.com').catch(() => {});
+                  onNotify('Copied afth.dev@gmail.com');
+                }}
+              >
+                Copy email
+              </button>
             </div>
           </div>
 

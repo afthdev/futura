@@ -77,6 +77,7 @@ export type ChecklistCategory =
   | 'catering'
   | 'guests'
   | 'ceremony'
+  | 'documents'
   | 'other';
 
 export type TimelinePhase =
@@ -92,6 +93,13 @@ export type TaskAssignee = 'both' | 'bride' | 'groom';
 
 export type PriorityLevel = 'low' | 'medium' | 'high';
 
+export interface ChecklistSubItem {
+  id: string;
+  title: string;
+  done: boolean;
+  notes?: string;
+}
+
 export interface ChecklistItem {
   id: string;
   title: string;
@@ -102,6 +110,7 @@ export interface ChecklistItem {
   phase?: TimelinePhase;
   pic?: TaskAssignee;
   notes?: string;
+  subtasks?: ChecklistSubItem[];
 }
 
 export type VendorStatus = 'shortlisted' | 'awaiting' | 'booked' | 'paid';

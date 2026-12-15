@@ -17,6 +17,7 @@ const VALID_TABS: ReadonlySet<AppTab> = new Set<AppTab>([
 ]);
 
 const VALID_SUBTABS: Partial<Record<AppTab, ReadonlySet<string>>> = {
+  checklist: new Set(['list', 'documents', 'timeline']),
   budget: new Set(['overview', 'sections', 'saving']),
   vendors: new Set(['list', 'compare', 'directory']),
   guests: new Set(['list', 'chat']),

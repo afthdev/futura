@@ -30,7 +30,7 @@ import {
   PixelCheckSolidIcon,
   PixelChevronLeft,
   PixelChevronRight,
-  PixelHeartIcon,
+  PixelRingIcon,
   PixelSparkleIcon,
 } from './PixelIcons';
 import { PixelScene } from './PixelScene';
@@ -213,7 +213,7 @@ export function OnboardingWizard({
         <div className="onboarding-banner" data-theme={profile.sceneTheme}>
           <div className="onboarding-banner-top">
             <span className="brand-eyebrow">
-              <PixelHeartIcon size={13} />
+              <PixelRingIcon size={15} colored />
               FUTURA · {step} / {TOTAL_STEPS}
             </span>
             <div className="hero-actions">

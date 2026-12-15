@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
+import { buildCalendarIcsContent, buildGoogleCalendarUrl } from '../components/CalendarView';
 import {
   buildPersonalInviteLink,
   buildWhatsAppUrl,
@@ -133,7 +134,11 @@ describe('Futura wedding planner PWA', () => {
     expect(scene?.dataset.worldTier).toBe('2');
     expect(scene?.dataset.dayPeriod).toMatch(/^(morning|afternoon|dusk|night)$/);
 
-    // Trigger interactive emotes: Kiss, Dance, Lanterns, Pet
+    // Trigger interactive emotes: Ring, Kiss, Dance, Lanterns, Pet
+    fireEvent.click(screen.getByRole('button', { name: /Ring/i }));
+    expect(scene?.dataset.moment).toBe('vow');
+    expect(screen.getByText(/Ring Promise/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /Kiss/i }));
     expect(scene?.dataset.moment).toBe('blush');
     expect(screen.getByText(/Sweet Moment/i)).toBeInTheDocument();
@@ -425,9 +430,118 @@ describe('Futura wedding planner PWA', () => {
     expect(profileBtn).toHaveTextContent('Alfaliene');
     expect(profileBtn).toHaveTextContent('II');
 
-    // Clicking profile opens Settings directly on the Account tab with masked email
+    // Clicking profile opens Settings directly on the Account tab with masked email + Support CTA
     fireEvent.click(profileBtn);
     expect(screen.getByText(/Synced Account \(Alfaliene · al\*\*\*@example\.com\)/i)).toBeInTheDocument();
+    const bugLink = screen.getByRole('link', { name: /Report a Bug/i });
+    expect(bugLink).toHaveAttribute('href', expect.stringContaining('mailto:afth.dev@gmail.com'));
+  });
+
+  it('shows couple initials (AB), sticky watermark, Documents auto-completion, category filters, and Google Calendar reminders', async () => {
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Anya',
+          partner2Name: 'Bayu',
+          weddingDate: '2031-08-18',
+          weddingTime: '09:00',
+          location: 'Bandung',
+          venueName: 'Gedung Sate Garden',
+          currency: 'IDR',
+          totalBudget: 120000000,
+          sceneTheme: 'sunset-beach',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'chestnut',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [
+          {
+            id: 't-venue',
+            title: 'Confirm hall layout',
+            category: 'venue',
+            dueDate: '2031-05-01',
+            done: false,
+            priority: 'high',
+          },
+        ],
+        vendors: [],
+        expenses: [],
+        events: [
+          {
+            id: 'evt-dday',
+            title: 'D-Day',
+            date: '2031-08-18',
+            time: '09:00',
+            location: 'Gedung Sate Garden, Bandung',
+            category: 'ceremony',
+            isWeddingDay: true,
+          },
+        ],
+      })
+    );
+
+    render(<App />);
+
+    // 1. Couple initials AB in header profile circle (not hardcoded AK)
+    const profileBtn = await screen.findByRole('button', { name: /Profile \(Anya and Bayu\)/i });
+    expect(profileBtn).toHaveTextContent('AB');
+
+    // 3. Sticky watermark under navbar
+    expect(screen.getByText('Crafted by afthdev.ai')).toBeInTheDocument();
+
+    // 5. Checklist Documents bundle auto-completes parent task when all sub-docs checked
+    fireEvent.click(screen.getByRole('button', { name: 'Checklist' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Documents/i }));
+    fireEvent.click(screen.getByRole('button', { name: /\+ Signed Vendor Contracts/i }));
+
+    const docChecks = [
+      'Venue booking agreement & floor plan',
+      'Catering menu & headcount confirmation',
+      'Photo & video deliverables contract',
+      'Wedding organizer rundown sign-off',
+    ];
+    for (const label of docChecks) {
+      fireEvent.click(screen.getByRole('button', { name: `Check "${label}"` }));
+    }
+    expect(screen.getByText(/Complete ✓/i)).toBeInTheDocument();
+
+    // Switch back to Tasks tab and filter by Documents category -> parent task is marked done!
+    fireEvent.click(screen.getByRole('tab', { name: /^Tasks$/i }));
+    const catSelect = screen.getByLabelText(/Filter tasks by category/i);
+    fireEvent.change(catSelect, { target: { value: 'documents' } });
+    expect(screen.getByText('Signed Vendor Contracts & Receipts')).toBeInTheDocument();
+    expect(screen.queryByText('Confirm hall layout')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Mark "Signed Vendor Contracts & Receipts" incomplete/i })
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // 6. Calendar Google Calendar reminder link + ICS with VALARM
+    fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
+    const gcalLink = screen.getByRole('link', { name: /\+ Remind in Google Calendar/i });
+    expect(gcalLink).toHaveAttribute(
+      'href',
+      expect.stringContaining('https://calendar.google.com/calendar/render?')
+    );
+
+    const sampleEvt = {
+      id: 'evt-1',
+      title: 'D-Day',
+      date: '2031-08-18',
+      time: '09:00',
+      location: 'Bandung',
+      category: 'ceremony' as const,
+      isWeddingDay: true,
+    };
+    expect(buildGoogleCalendarUrl(sampleEvt, 'Anya & Bayu')).toContain('20310818T090000%2F20310818T120000');
+    const ics = buildCalendarIcsContent([sampleEvt], 'Anya & Bayu');
+    expect(ics).toContain('BEGIN:VALARM');
+    expect(ics).toContain('TRIGGER:-P1D');
   });
 
   it('supports switching to Create account tab, validating registration, and showing Google sign-in in AuthGate', async () => {

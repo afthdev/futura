@@ -13,15 +13,16 @@ import {
   PixelCalendarIcon,
   PixelChevronLeft,
   PixelChevronRight,
-  PixelHeartIcon,
   PixelPinIcon,
   PixelPlusIcon,
+  PixelRingIcon,
   PixelTrashIcon,
 } from './PixelIcons';
 import { SubpageHeader } from './SubpageHeader';
 
 interface CalendarViewProps {
   weddingDate: string;
+  coupleLabel?: string;
   events: CalendarEvent[];
   onChange: (next: CalendarEvent[]) => void;
   onNotify: (message: string) => void;
@@ -53,12 +54,99 @@ const CATEGORY_LABELS: Record<CalendarEventCategory, string> = {
   milestone: 'Milestone',
 };
 
+const ALL_EVENT_CATEGORIES = Object.keys(CATEGORY_LABELS) as CalendarEventCategory[];
+
 function toIso(y: number, m: number, d: number): string {
   return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+function formatGoogleDatePair(isoDate: string, time24: string, durationHours: number): string {
+  const cleanDate = isoDate.replace(/-/g, '');
+  const [hhRaw = '10', mmRaw = '00'] = time24.split(':');
+  const startH = Math.min(23, Math.max(0, Number(hhRaw) || 10));
+  const startM = Math.min(59, Math.max(0, Number(mmRaw) || 0));
+  const endH = Math.min(23, startH + durationHours);
+  const endM = startH + durationHours > 23 ? 59 : startM;
+  const startStr = `${cleanDate}T${String(startH).padStart(2, '0')}${String(startM).padStart(2, '0')}00`;
+  const endStr = `${cleanDate}T${String(endH).padStart(2, '0')}${String(endM).padStart(2, '0')}00`;
+  return `${startStr}/${endStr}`;
+}
+
+export function buildGoogleCalendarUrl(evt: CalendarEvent, coupleLabel = 'Futura Wedding'): string {
+  const durationHours = evt.isWeddingDay || evt.category === 'ceremony' ? 3 : 1;
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `${evt.title} — ${coupleLabel}`,
+    dates: formatGoogleDatePair(evt.date, evt.time || '10:00', durationHours),
+    details: [
+      `Category: ${CATEGORY_LABELS[evt.category]}`,
+      evt.notes ? evt.notes : '',
+      'Scheduled with Futura Wedding Planner',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+  });
+  if (evt.location) {
+    params.set('location', evt.location);
+  }
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function escapeIcsText(raw: string): string {
+  return raw
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+export function buildCalendarIcsContent(events: CalendarEvent[], coupleLabel = 'Futura Wedding'): string {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Futura//Wedding Planner//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeIcsText(`${coupleLabel} — Wedding Schedule`)}`,
+  ];
+
+  for (const evt of events) {
+    const durationHours = evt.isWeddingDay || evt.category === 'ceremony' ? 3 : 1;
+    const [dtStart, dtEnd] = formatGoogleDatePair(evt.date, evt.time || '10:00', durationHours).split('/');
+    lines.push('BEGIN:VEVENT');
+    lines.push(`UID:${evt.id}@futura.app`);
+    lines.push(`DTSTAMP:${stamp}`);
+    lines.push(`DTSTART:${dtStart}`);
+    lines.push(`DTEND:${dtEnd}`);
+    lines.push(`SUMMARY:${escapeIcsText(`${evt.title} (${CATEGORY_LABELS[evt.category]})`)}`);
+    if (evt.location) {
+      lines.push(`LOCATION:${escapeIcsText(evt.location)}`);
+    }
+    if (evt.notes) {
+      lines.push(`DESCRIPTION:${escapeIcsText(evt.notes)}`);
+    }
+    // Built-in 1-day and 1-hour reminders for Google / Apple Calendar
+    lines.push('BEGIN:VALARM');
+    lines.push('TRIGGER:-P1D');
+    lines.push('ACTION:DISPLAY');
+    lines.push(`DESCRIPTION:${escapeIcsText(`Tomorrow: ${evt.title}`)}`);
+    lines.push('END:VALARM');
+    lines.push('BEGIN:VALARM');
+    lines.push('TRIGGER:-PT1H');
+    lines.push('ACTION:DISPLAY');
+    lines.push(`DESCRIPTION:${escapeIcsText(`In 1 hour: ${evt.title}`)}`);
+    lines.push('END:VALARM');
+    lines.push('END:VEVENT');
+  }
+
+  lines.push('END:VCALENDAR');
+  return `${lines.join('\r\n')}\r\n`;
+}
+
 export function CalendarView({
   weddingDate,
+  coupleLabel = 'Futura Wedding',
   events,
   onChange,
   onNotify,
@@ -69,6 +157,7 @@ export function CalendarView({
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
   const [selectedDate, setSelectedDate] = useState(getTodayIso());
   const [listMode, setListMode] = useState<'upcoming' | 'day'>('upcoming');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | CalendarEventCategory>('all');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -140,7 +229,7 @@ export function CalendarView({
     setDate(presetDate ?? selectedDate);
     setTime('10:00');
     setLocation('');
-    setCategory('meeting');
+    setCategory(categoryFilter !== 'all' ? categoryFilter : 'meeting');
     setNotes('');
     setFormError(null);
     setModalOpen(true);
@@ -220,19 +309,38 @@ export function CalendarView({
     onNotify('Event removed');
   }
 
-  const selectedEvents = (eventMap.get(selectedDate) ?? []).sort((a, b) =>
-    a.time.localeCompare(b.time)
-  );
-  const allUpcoming = [...events].sort((a, b) =>
-    `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)
-  );
+  function handleExportAllIcs() {
+    if (events.length === 0) {
+      onNotify('Add an event first to export');
+      return;
+    }
+    const ics = buildCalendarIcsContent(events, coupleLabel);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `futura-wedding-calendar-${getTodayIso()}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('Downloaded .ics with reminders — import into Google Calendar');
+  }
+
+  const matchesCategory = (evt: CalendarEvent) =>
+    categoryFilter === 'all' || evt.category === categoryFilter;
+
+  const selectedEvents = (eventMap.get(selectedDate) ?? [])
+    .filter(matchesCategory)
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const allUpcoming = [...events]
+    .filter(matchesCategory)
+    .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
 
   const displayedEvents = listMode === 'day' ? selectedEvents : allUpcoming;
 
   return (
     <>
       <SubpageHeader
-        kicker="FUTURA · SCHEDULE"
+        kicker="FUTURA · SCHEDULE & REMINDERS"
         title="Calendar"
         onOpenMenu={onOpenMenu}
         action={
@@ -244,6 +352,21 @@ export function CalendarView({
       />
 
       <div className="page-content">
+        {/* Google Calendar Sync & Reminders Bar */}
+        <div className="pixel-card gcal-banner">
+          <div className="gcal-banner-copy">
+            <span className="gcal-badge">Google Calendar</span>
+            <p className="field-hint" style={{ margin: 0 }}>
+              Add any event directly to Google Calendar for phone reminders, or export all events
+              with built-in 1-day &amp; 1-hour alerts.
+            </p>
+          </div>
+          <button type="button" className="btn-secondary gcal-export-btn" onClick={handleExportAllIcs}>
+            <PixelCalendarIcon size={14} />
+            Sync All (.ics)
+          </button>
+        </div>
+
         <div className="pixel-card">
           <div className="cal-header">
             <button
@@ -319,25 +442,41 @@ export function CalendarView({
           </div>
         </div>
 
-        <div className="segmented-tabs" role="tablist" aria-label="Event view mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listMode === 'upcoming'}
-            className={`segmented-tab ${listMode === 'upcoming' ? 'active' : ''}`}
-            onClick={() => setListMode('upcoming')}
+        <div className="filter-toolbar">
+          <div className="segmented-tabs" role="tablist" aria-label="Event view mode" style={{ flex: 1 }}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={listMode === 'upcoming'}
+              className={`segmented-tab ${listMode === 'upcoming' ? 'active' : ''}`}
+              onClick={() => setListMode('upcoming')}
+            >
+              All ({allUpcoming.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={listMode === 'day'}
+              className={`segmented-tab ${listMode === 'day' ? 'active' : ''}`}
+              onClick={() => setListMode('day')}
+            >
+              {formatShortDate(selectedDate)} ({selectedEvents.length})
+            </button>
+          </div>
+
+          <select
+            className="filter-select"
+            aria-label="Filter events by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value as 'all' | CalendarEventCategory)}
           >
-            All events ({allUpcoming.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={listMode === 'day'}
-            className={`segmented-tab ${listMode === 'day' ? 'active' : ''}`}
-            onClick={() => setListMode('day')}
-          >
-            {formatShortDate(selectedDate)} ({selectedEvents.length})
-          </button>
+            <option value="all">All categories</option>
+            {ALL_EVENT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {CATEGORY_LABELS[cat]} ({events.filter((e) => e.category === cat).length})
+              </option>
+            ))}
+          </select>
         </div>
 
         {displayedEvents.length > 0 ? (
@@ -346,7 +485,7 @@ export function CalendarView({
               <article key={evt.id} className="item-card">
                 <span className={`row-icon-box ${evt.isWeddingDay ? 'is-urgent' : ''}`}>
                   {evt.isWeddingDay ? (
-                    <PixelHeartIcon size={16} />
+                    <PixelRingIcon size={16} />
                   ) : (
                     <PixelCalendarIcon size={16} />
                   )}
@@ -358,7 +497,9 @@ export function CalendarView({
                 >
                   <div className="item-title">{evt.title}</div>
                   <div className="item-meta">
-                    <span className="badge badge-plum">{CATEGORY_LABELS[evt.category]}</span>
+                    <span className={`badge cat-badge cat-evt-${evt.category}`}>
+                      {CATEGORY_LABELS[evt.category]}
+                    </span>
                     <span>
                       {formatShortDate(evt.date)} · {formatTime12h(evt.time)}
                     </span>
@@ -370,6 +511,17 @@ export function CalendarView({
                     )}
                   </div>
                   {evt.notes && <div className="field-hint">{evt.notes}</div>}
+                  <div style={{ marginTop: 6 }}>
+                    <a
+                      href={buildGoogleCalendarUrl(evt, coupleLabel)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="gcal-inline-link"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      + Remind in Google Calendar
+                    </a>
+                  </div>
                 </div>
                 {!evt.isWeddingDay && (
                   <button
@@ -387,7 +539,7 @@ export function CalendarView({
         ) : (
           <div className="pixel-card empty-state" style={{ padding: '22px' }}>
             <p className="empty-state-copy">
-              No events scheduled on {formatShortDate(selectedDate)}.
+              No events match this view on {formatShortDate(selectedDate)}.
             </p>
             <button
               type="button"

@@ -353,6 +353,10 @@ export function BottomNav({
             );
           })}
         </nav>
+
+        <footer className="app-watermark-footer" aria-label="Creator credit">
+          <span>Crafted by afthdev.ai</span>
+        </footer>
       </div>
     </div>
   );

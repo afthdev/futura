@@ -140,7 +140,7 @@ export function MoodboardView({ items, onChange, onNotify, onOpenMenu }: Moodboa
                     </button>
                   </div>
                   <div className="item-meta">
-                    <span className="badge badge-plum">
+                    <span className={`badge cat-badge cat-${item.category}`}>
                       {MOODBOARD_CATEGORY_LABELS[item.category]}
                     </span>
                   </div>

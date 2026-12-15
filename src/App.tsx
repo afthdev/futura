@@ -416,6 +416,7 @@ export function App() {
             sessionLoading={isBootstrapping}
             onNavigate={handleNavigate}
             onOpenSettings={() => openSettingsModal('wedding')}
+            onOpenStudio={() => openSettingsModal('pixel')}
             onOpenAccount={() => openSettingsModal('data')}
             onOpenAuth={() => setLoginOpen(true)}
             onOpenMenu={() => setMenuOpen(true)}
@@ -426,6 +427,8 @@ export function App() {
         {activeTab === 'checklist' && (
           <ChecklistView
             items={plan.checklist}
+            requestedSubTab={requestedSubTab}
+            onSubTabChange={(subTab) => handleSubTabChange('checklist', subTab)}
             onChange={(checklist) => setPlan((prev) => ({ ...prev, checklist }))}
             onNotify={showToast}
             onOpenMenu={() => setMenuOpen(true)}
@@ -435,6 +438,7 @@ export function App() {
         {activeTab === 'calendar' && (
           <CalendarView
             weddingDate={plan.profile.weddingDate}
+            coupleLabel={`${plan.profile.partner1Name} & ${plan.profile.partner2Name}`}
             events={plan.events}
             onChange={(events) => setPlan((prev) => ({ ...prev, events }))}
             onNotify={showToast}

@@ -43,6 +43,7 @@ const VALID_CHECKLIST_CATS = new Set([
   'catering',
   'guests',
   'ceremony',
+  'documents',
   'other',
 ]);
 const VALID_PHASES = new Set(['12m+', '6-12m', '3-6m', '1-3m', '1-2w', '1w', '1d']);
@@ -144,19 +145,36 @@ export function validateWeddingPlanPayload(candidate) {
     ? candidate.checklist
         .filter((x) => x && typeof x === 'object')
         .slice(0, 300)
-        .map((item, idx) => ({
-          id: sanitizeText(item.id ?? `task-${idx}`, 40) || `task-${idx}`,
-          title: sanitizeText(item.title ?? '', 90),
-          category: VALID_CHECKLIST_CATS.has(String(item.category)) ? String(item.category) : 'other',
-          dueDate: isValidIsoDate(item.dueDate) ? item.dueDate : '',
-          done: Boolean(item.done),
-          priority: ['low', 'medium', 'high'].includes(String(item.priority))
-            ? String(item.priority)
-            : 'medium',
-          phase: VALID_PHASES.has(String(item.phase)) ? String(item.phase) : undefined,
-          pic: VALID_PICS.has(String(item.pic)) ? String(item.pic) : undefined,
-          notes: item.notes ? sanitizeText(item.notes, 200) : undefined,
-        }))
+        .map((item, idx) => {
+          const subtasks = Array.isArray(item.subtasks)
+            ? item.subtasks
+                .filter((s) => s && typeof s === 'object')
+                .slice(0, 60)
+                .map((sub, sIdx) => ({
+                  id: sanitizeText(sub.id ?? `sub-${idx}-${sIdx}`, 40) || `sub-${idx}-${sIdx}`,
+                  title: sanitizeText(sub.title ?? '', 90),
+                  done: Boolean(sub.done),
+                  notes: sub.notes ? sanitizeText(sub.notes, 140) : undefined,
+                }))
+                .filter((sub) => sub.title.length > 0)
+            : undefined;
+          const computedDone =
+            subtasks && subtasks.length > 0 ? subtasks.every((s) => s.done) : Boolean(item.done);
+          return {
+            id: sanitizeText(item.id ?? `task-${idx}`, 40) || `task-${idx}`,
+            title: sanitizeText(item.title ?? '', 90),
+            category: VALID_CHECKLIST_CATS.has(String(item.category)) ? String(item.category) : 'other',
+            dueDate: isValidIsoDate(item.dueDate) ? item.dueDate : '',
+            done: computedDone,
+            priority: ['low', 'medium', 'high'].includes(String(item.priority))
+              ? String(item.priority)
+              : 'medium',
+            phase: VALID_PHASES.has(String(item.phase)) ? String(item.phase) : undefined,
+            pic: VALID_PICS.has(String(item.pic)) ? String(item.pic) : undefined,
+            notes: item.notes ? sanitizeText(item.notes, 200) : undefined,
+            subtasks: subtasks && subtasks.length > 0 ? subtasks : undefined,
+          };
+        })
         .filter((item) => item.title.length > 0)
     : [];
 

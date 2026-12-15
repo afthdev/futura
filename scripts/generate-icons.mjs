@@ -51,22 +51,23 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-// 16x16 pixel grid for Futura dusk sunset + pixel heart emblem
-const HEART_MASK = [
+// 16x16 pixel grid for Futura romantic pixel diamond ring emblem
+// S = golden sparkle, D = bright diamond, P = rose diamond facet, G = bright gold band, H = shaded gold band
+const RING_MASK = [
   '................',
   '................',
-  '................',
-  '....###..###....',
-  '...##########...',
-  '...##########...',
-  '...##########...',
-  '....########....',
-  '.....######.....',
-  '......####......',
-  '.......##.......',
-  '................',
-  '................',
-  '................',
+  '...S..DDDD..S...',
+  '.....DDDDDD.....',
+  '......PPPP......',
+  '.......DD.......',
+  '.....GGGGGG.....',
+  '....GG....GH....',
+  '...GG......HH...',
+  '...GG......HH...',
+  '...GG......HH...',
+  '....GG....HH....',
+  '.....GGGGHH.....',
+  '......HHHH......',
   '................',
   '................',
 ];
@@ -91,40 +92,49 @@ function renderFuturaIcon(size, maskable) {
       }
       if (alpha === 0) continue;
 
-      // Stepped pixel sunset bands across the icon height
+      // Stepped pixel plum-rose sunset bands
       const band = Math.floor((y / size) * 16);
-      let r = 61;
-      let g = 23;
-      let b = 41;
-      if (band >= 5 && band < 9) {
-        r = 104;
-        g = 43;
-        b = 70;
-      } else if (band >= 9 && band < 12) {
-        r = 198;
-        g = 106;
-        b = 102;
-      } else if (band === 12) {
-        r = 109;
-        g = 83;
-        b = 109;
-      } else if (band === 13) {
-        r = 242;
-        g = 222;
-        b = 201;
+      let r = 59;
+      let g = 21;
+      let b = 39;
+      if (band >= 5 && band < 10) {
+        r = 100;
+        g = 39;
+        b = 66;
+      } else if (band >= 10 && band < 14) {
+        r = 158;
+        g = 72;
+        b = 91;
       } else if (band >= 14) {
-        r = 223;
-        g = 184;
-        b = 155;
+        r = 216;
+        g = 146;
+        b = 130;
       }
 
-      // Crisp pixel heart centered inside safe zone
+      // Crisp pixel ring centered inside safe zone
       const gx = Math.floor(((x - inset) / gridSpan) * 16);
       const gy = Math.floor(((y - inset) / gridSpan) * 16);
-      if (gx >= 0 && gx < 16 && gy >= 0 && gy < 16 && HEART_MASK[gy][gx] === '#') {
+      const cell = gx >= 0 && gx < 16 && gy >= 0 && gy < 16 ? RING_MASK[gy][gx] : '.';
+      if (cell === 'D') {
         r = 255;
-        g = gy <= 6 ? 248 : 230;
-        b = gy <= 6 ? 243 : 212;
+        g = 253;
+        b = 249;
+      } else if (cell === 'P') {
+        r = 248;
+        g = 200;
+        b = 220;
+      } else if (cell === 'S') {
+        r = 255;
+        g = 230;
+        b = 148;
+      } else if (cell === 'G') {
+        r = 246;
+        g = 205;
+        b = 120;
+      } else if (cell === 'H') {
+        r = 206;
+        g = 142;
+        b = 58;
       }
 
       rgba[idx] = r;

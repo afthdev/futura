@@ -94,6 +94,7 @@ export function VendorsView({
   }
 
   const [filter, setFilter] = useState<'all' | VendorStatus>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | VendorCategory>('all');
   const [compareCat, setCompareCat] = useState<VendorCategory>('venue');
 
   // Lazy-loaded 600+ reference directory
@@ -154,7 +155,9 @@ export function VendorsView({
   const [formError, setFormError] = useState<string | null>(null);
 
   const awaitingCount = vendors.filter((v) => v.status === 'awaiting').length;
-  const visibleVendors = vendors.filter((v) => (filter === 'all' ? true : v.status === filter));
+  const visibleVendors = vendors
+    .filter((v) => (filter === 'all' ? true : v.status === filter))
+    .filter((v) => (categoryFilter === 'all' ? true : v.category === categoryFilter));
   const compareVendors = vendors.filter((v) => v.category === compareCat);
 
   const refRegions = useMemo(
@@ -395,27 +398,44 @@ export function VendorsView({
 
         {subTab === 'list' && (
           <>
-            <div className="filter-strip" role="tablist" aria-label="Filter vendors by status">
-              {(
-                [
-                  { id: 'all', label: `All (${vendors.length})` },
-                  { id: 'awaiting', label: `Awaiting (${awaitingCount})` },
-                  { id: 'shortlisted', label: 'Shortlisted' },
-                  { id: 'booked', label: 'Booked' },
-                  { id: 'paid', label: 'Paid' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={filter === tab.id}
-                  className={`filter-pill ${filter === tab.id ? 'active' : ''}`}
-                  onClick={() => setFilter(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
+            <div className="filter-toolbar">
+              <div className="filter-strip" role="tablist" aria-label="Filter vendors by status">
+                {(
+                  [
+                    { id: 'all', label: `All (${vendors.length})` },
+                    { id: 'awaiting', label: `Awaiting (${awaitingCount})` },
+                    { id: 'shortlisted', label: 'Shortlisted' },
+                    { id: 'booked', label: 'Booked' },
+                    { id: 'paid', label: 'Paid' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === tab.id}
+                    className={`filter-pill ${filter === tab.id ? 'active' : ''}`}
+                    onClick={() => setFilter(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                className="filter-select"
+                aria-label="Filter vendors by category"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as 'all' | VendorCategory)}
+              >
+                <option value="all">All categories</option>
+                {(Object.keys(VENDOR_CATEGORY_LABELS) as VendorCategory[]).map((cat) => (
+                  <option key={cat} value={cat}>
+                    {VENDOR_CATEGORY_LABELS[cat]} (
+                    {vendors.filter((v) => v.category === cat).length})
+                  </option>
+                ))}
+              </select>
             </div>
 
             {visibleVendors.length > 0 ? (
@@ -455,7 +475,7 @@ export function VendorsView({
                         </div>
 
                         <div className="item-meta">
-                          <span className="badge badge-neutral">
+                          <span className={`badge cat-badge cat-${vendor.category}`}>
                             {VENDOR_CATEGORY_LABELS[vendor.category]}
                           </span>
                           {vendor.selected && <span className="badge badge-sage">OK · Selected</span>}

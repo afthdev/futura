@@ -254,8 +254,47 @@ export const CHECKLIST_CATEGORY_LABELS: Record<ChecklistCategory, string> = {
   catering: 'Catering',
   guests: 'Guests & Invites',
   ceremony: 'Ceremony',
+  documents: 'Documents',
   other: 'Other',
 };
+
+export interface DocumentPackPreset {
+  id: string;
+  title: string;
+  phase: TimelinePhase;
+  notes: string;
+  items: string[];
+}
+
+export const DOCUMENT_PACK_PRESETS: DocumentPackPreset[] = [
+  {
+    id: 'kua-civil',
+    title: 'Marriage Registration & Legal Docs',
+    phase: '1-3m',
+    notes: 'Complete all required identity & civil/KUA registration paperwork.',
+    items: [
+      'Photocopy of KTP (Bride & Groom)',
+      'Photocopy of Family Card (KK)',
+      'Birth Certificate (Akta Kelahiran)',
+      'Letter of Introduction (Surat Pengantar RT/RW)',
+      'Forms N1, N2 & N4 from Kelurahan',
+      'Passport Photos (2x3 & 4x6)',
+      'Pre-marital Health / Vaccination Certificate',
+    ],
+  },
+  {
+    id: 'vendor-contracts',
+    title: 'Signed Vendor Contracts & Receipts',
+    phase: '3-6m',
+    notes: 'Keep final signed agreements and deposit invoices organized.',
+    items: [
+      'Venue booking agreement & floor plan',
+      'Catering menu & headcount confirmation',
+      'Photo & video deliverables contract',
+      'Wedding organizer rundown sign-off',
+    ],
+  },
+];
 
 export const VENDOR_CATEGORY_LABELS: Record<VendorCategory, string> = {
   venue: 'Venue',

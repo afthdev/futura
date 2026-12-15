@@ -141,6 +141,75 @@ export function PixelHeartIcon({ size = 16, ...rest }: IconProps) {
   );
 }
 
+export function PixelRingIcon({
+  size = 18,
+  colored = false,
+  ...rest
+}: IconProps & { colored?: boolean }) {
+  const diamond = colored ? '#FFFDF9' : 'currentColor';
+  const diamondShade = colored ? '#F4C6D7' : 'currentColor';
+  const sparkle = colored ? '#FFE694' : 'currentColor';
+  const gold = colored ? '#E8B863' : 'currentColor';
+  const goldShade = colored ? '#C48A3B' : 'currentColor';
+
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      {/* Romantic sparkle pixel */}
+      <rect x="3" y="2" width="1" height="1" fill={sparkle} />
+      <rect x="12" y="1" width="1" height="1" fill={sparkle} />
+      {/* Pixel diamond */}
+      <rect x="6" y="1" width="4" height="1" fill={diamond} />
+      <rect x="5" y="2" width="6" height="1" fill={diamond} />
+      <rect x="6" y="3" width="4" height="1" fill={diamondShade} />
+      <rect x="7" y="4" width="2" height="1" fill={diamond} />
+      {/* Gold band */}
+      <rect x="5" y="5" width="6" height="1" fill={gold} />
+      <rect x="4" y="6" width="2" height="1" fill={gold} />
+      <rect x="10" y="6" width="2" height="1" fill={gold} />
+      <rect x="3" y="7" width="2" height="4" fill={gold} />
+      <rect x="11" y="7" width="2" height="4" fill={goldShade} />
+      <rect x="4" y="11" width="2" height="1" fill={gold} />
+      <rect x="10" y="11" width="2" height="1" fill={goldShade} />
+      <rect x="5" y="12" width="6" height="2" fill={goldShade} />
+      <rect x="6" y="12" width="4" height="1" fill={gold} />
+    </svg>
+  );
+}
+
+export function PixelDocumentIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="3" y="1" width="7" height="1" />
+      <rect x="10" y="2" width="1" height="1" />
+      <rect x="11" y="3" width="1" height="1" />
+      <rect x="3" y="2" width="1" height="12" />
+      <rect x="12" y="4" width="1" height="10" />
+      <rect x="3" y="14" width="10" height="1" />
+      <rect x="9" y="2" width="1" height="3" />
+      <rect x="10" y="4" width="2" height="1" />
+      <rect x="5" y="7" width="6" height="1" />
+      <rect x="5" y="9" width="6" height="1" />
+      <rect x="5" y="11" width="4" height="1" />
+    </svg>
+  );
+}
+
+export function PixelMailIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="1" y="3" width="14" height="1" />
+      <rect x="1" y="12" width="14" height="1" />
+      <rect x="1" y="4" width="1" height="8" />
+      <rect x="14" y="4" width="1" height="8" />
+      <rect x="2" y="5" width="2" height="1" />
+      <rect x="4" y="6" width="2" height="1" />
+      <rect x="6" y="7" width="4" height="1" />
+      <rect x="10" y="6" width="2" height="1" />
+      <rect x="12" y="5" width="2" height="1" />
+    </svg>
+  );
+}
+
 export function PixelChevronRight({ size = 14, ...rest }: IconProps) {
   return (
     <svg {...baseProps(size)} {...rest}>
