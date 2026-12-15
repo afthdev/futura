@@ -2671,6 +2671,13 @@ input[type='time'].field-input::-webkit-date-and-time-value {
   gap: 8px;
 }
 
+.filter-select-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .filter-select {
   appearance: none;
   -webkit-appearance: none;
@@ -2770,6 +2777,25 @@ input[type='time'].field-input::-webkit-date-and-time-value {
   background: #f3ece7;
   border-color: #dbd0c8;
   color: #5c4b42;
+}
+
+/* Colorized PIC Badges (Both / Bride / Groom) */
+.pic-both {
+  background: #f3eaf7;
+  border-color: #d6bee3;
+  color: #5c2773;
+}
+
+.pic-bride {
+  background: #fdebf1;
+  border-color: #efbfd0;
+  color: #962b55;
+}
+
+.pic-groom {
+  background: #e8f1fb;
+  border-color: #bad3f0;
+  color: #1f4f82;
 }
 
 /* =========================================================
@@ -3402,22 +3428,27 @@ input[type='time'].field-input::-webkit-date-and-time-value {
    STICKY WATERMARK FOOTER UNDER NAVBAR (Crafted by afthdev.ai)
    ========================================================= */
 .bottom-nav-wrap {
-  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-watermark-footer {
   pointer-events: auto;
-  margin-top: 5px;
-  padding: 3px 10px;
+  align-self: center;
+  margin-top: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 253, 251, 0.96);
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: 0 2px 0 rgba(70, 28, 47, 0.08), 0 6px 14px -8px rgba(42, 24, 32, 0.22);
+  backdrop-filter: blur(8px);
   text-align: center;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--ink-muted);
-  opacity: 0.88;
+  color: var(--ink-primary);
 }
 
 .app-container {
-  padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(158px + env(safe-area-inset-bottom, 0px));
 }

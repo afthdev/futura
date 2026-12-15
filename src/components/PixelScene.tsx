@@ -4,7 +4,7 @@ import type { CoupleAppearance, SceneTheme } from '../types/wedding';
 import { PixelCompanionGroup } from './PixelCompanions';
 import { HAIR_COLORS, OUTFIT_COLORS, SKIN_COLORS } from './pixelPalette';
 
-export type RomanticEmote = 'vow' | 'blush' | 'dance' | 'lantern' | 'pet';
+export type RomanticEmote = 'blush' | 'dance' | 'lantern' | 'pet';
 type RomanticMoment = 'gaze' | 'vow' | 'dance' | 'lantern' | 'blush' | 'pet';
 type DayPeriod = 'morning' | 'afternoon' | 'dusk' | 'night';
 
@@ -15,9 +15,6 @@ interface PixelSceneProps {
   animated?: boolean;
   progressPercent?: number;
   daysUntil?: number | null;
-  partner1Name?: string;
-  partner2Name?: string;
-  onCustomize?: () => void;
 }
 
 const LOOP_TICKS = 96;
@@ -485,19 +482,8 @@ function RomanticCouple({
 
       {moment === 'vow' && (
         <>
-          {/* Glowing pixel diamond ring floating between the couple */}
-          <g transform={`translate(76, ${22 - (tick % 4)})`}>
-            <rect x="2" y="0" width="2" height="1" fill="#FFFDF9" />
-            <rect x="1" y="1" width="4" height="1" fill="#F8C8DC" />
-            <rect x="1" y="2" width="4" height="1" fill="#F6CD78" />
-            <rect x="0" y="3" width="1" height="2" fill="#F6CD78" />
-            <rect x="5" y="3" width="1" height="2" fill="#D6943B" />
-            <rect x="1" y="5" width="4" height="1" fill="#D6943B" />
-            <rect x="-2" y="1" width="1" height="1" fill="#FFE694" opacity={beat === 0 ? '1' : '0.35'} />
-            <rect x="7" y="1" width="1" height="1" fill="#FFE694" opacity={beat === 1 ? '1' : '0.35'} />
-          </g>
-          <PixelHeart x={66} y={26 - ((tick + 1) % 4)} color="#FF9EB5" />
-          <PixelHeart x={86} y={25 - ((tick + 2) % 4)} color="#FFE0E8" />
+          <PixelHeart x={76} y={23 - (tick % 4)} color="#FF9EB5" />
+          <PixelHeart x={84} y={26 - ((tick + 2) % 4)} color="#FFE0E8" />
         </>
       )}
 
@@ -527,28 +513,12 @@ function RomanticCouple({
   );
 }
 
-const EMOTE_ACTIONS: Array<{
-  id: RomanticEmote;
-  icon: string;
-  label: string;
-  banner: string;
-  whisper: string;
-}> = [
-  { id: 'vow', icon: '◈', label: 'Ring', banner: '✦ Ring Promise ✦', whisper: 'Forever starts with us' },
-  { id: 'blush', icon: '♥', label: 'Kiss', banner: '♥ Sweet Moment ♥', whisper: 'Still gives me butterflies' },
-  { id: 'dance', icon: '♪', label: 'Dance', banner: '♪ First Dance ♪', whisper: 'Save every dance for me' },
-  { id: 'lantern', icon: '✦', label: 'Lanterns', banner: '✦ Make a Wish ✦', whisper: 'A wish for our big day' },
-  { id: 'pet', icon: '★', label: 'Pet', banner: '♥ Happy Companion ♥', whisper: 'Best wedding helper!' },
+const EMOTE_ACTIONS: Array<{ id: RomanticEmote; icon: string; label: string; banner: string }> = [
+  { id: 'blush', icon: '♥', label: 'Kiss', banner: '♥ Sweet Moment ♥' },
+  { id: 'dance', icon: '♪', label: 'Dance', banner: '♪ First Dance ♪' },
+  { id: 'lantern', icon: '✦', label: 'Lanterns', banner: '✦ Make a Wish ✦' },
+  { id: 'pet', icon: '★', label: 'Pet', banner: '♥ Happy Companion ♥' },
 ];
-
-const SKY_CYCLE: Array<'auto' | DayPeriod> = ['auto', 'morning', 'afternoon', 'dusk', 'night'];
-const SKY_LABELS: Record<'auto' | DayPeriod, string> = {
-  auto: 'Auto Sky',
-  morning: 'Dawn',
-  afternoon: 'Sunlit',
-  dusk: 'Golden Dusk',
-  night: 'Starlight',
-};
 
 export function PixelScene({
   theme,
@@ -557,17 +527,12 @@ export function PixelScene({
   animated = false,
   progressPercent = 0,
   daysUntil = null,
-  partner1Name,
-  partner2Name,
-  onCustomize,
 }: PixelSceneProps) {
   const [tick, setTick] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [activeEmote, setActiveEmote] = useState<RomanticEmote | null>(null);
-  const [autoDayPeriod, setAutoDayPeriod] = useState<DayPeriod>(() => getDayPeriod(new Date()));
-  const [skyOverride, setSkyOverride] = useState<'auto' | DayPeriod>('auto');
+  const [dayPeriod, setDayPeriod] = useState<DayPeriod>(() => getDayPeriod(new Date()));
   const emoteTimerRef = useRef<number | null>(null);
-  const dayPeriod: DayPeriod = skyOverride === 'auto' ? autoDayPeriod : skyOverride;
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -582,17 +547,10 @@ export function PixelScene({
   useEffect(() => {
     if (!animated) return;
     const id = window.setInterval(() => {
-      setAutoDayPeriod(getDayPeriod(new Date()));
+      setDayPeriod(getDayPeriod(new Date()));
     }, 5 * 60_000);
     return () => window.clearInterval(id);
   }, [animated]);
-
-  function cycleSkyMood() {
-    setSkyOverride((prev) => {
-      const idx = SKY_CYCLE.indexOf(prev);
-      return SKY_CYCLE[(idx + 1) % SKY_CYCLE.length];
-    });
-  }
 
   const isRunning = animated && !reducedMotion;
 
@@ -624,7 +582,7 @@ export function PixelScene({
 
   function handleSceneTap() {
     if (!animated) return;
-    const cycle: RomanticEmote[] = ['vow', 'blush', 'dance', 'lantern', 'pet'];
+    const cycle: RomanticEmote[] = ['blush', 'dance', 'lantern', 'pet'];
     const nextIdx = activeEmote ? (cycle.indexOf(activeEmote) + 1) % cycle.length : 0;
     triggerEmote(cycle[nextIdx]);
   }
@@ -674,58 +632,13 @@ export function PixelScene({
     }
   }
 
-  const activeAction = activeEmote ? EMOTE_ACTIONS.find((a) => a.id === activeEmote) : null;
-  const whisperText = activeAction
-    ? activeAction.whisper
-    : partner1Name && partner2Name
-      ? `Tap ${partner1Name} & ${partner2Name}`
-      : 'Tap couple to interact';
-
   return (
     <div
-      className={compact ? 'pixel-scene-wrap pixel-scene-compact' : 'pixel-scene-wrap pixel-diorama'}
+      className={compact ? 'pixel-scene-wrap pixel-scene-compact' : 'pixel-scene-wrap'}
       data-moment={moment}
       data-world-tier={worldTier}
       data-day-period={dayPeriod}
     >
-      {!compact && animated && (
-        <div className="diorama-hud">
-          <button
-            type="button"
-            className="diorama-chip"
-            onClick={cycleSkyMood}
-            title="Switch pixel sky lighting"
-          >
-            <span aria-hidden="true">
-              {dayPeriod === 'night'
-                ? '☾'
-                : dayPeriod === 'dusk'
-                  ? '◐'
-                  : dayPeriod === 'morning'
-                    ? '☼'
-                    : '☀'}
-            </span>
-            <span>{SKY_LABELS[skyOverride]}</span>
-          </button>
-
-          <div className="diorama-hud-right">
-            <span className="diorama-chip is-tier" title="World blooms as your plan progresses">
-              Bloom Lv.{worldTier} · {clampedProgress}%
-            </span>
-            {onCustomize && (
-              <button
-                type="button"
-                className="diorama-chip is-action"
-                onClick={onCustomize}
-                aria-label="Customize pixel couple and scene"
-              >
-                Style
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
       {bannerText && (
         <div className="pixel-loot-banner" role="status" aria-live="polite">
           <span>{bannerText}</span>
@@ -928,25 +841,19 @@ export function PixelScene({
 
       {/* Tap-to-Trigger Romantic Studio Controls (Home main view only) */}
       {animated && !compact && (
-        <div className="diorama-footer">
-          <div className="diorama-whisper" aria-live="polite">
-            <span className="diorama-whisper-dot" aria-hidden="true" />
-            <span>{whisperText}</span>
-          </div>
-          <div className="pixel-emote-bar" role="toolbar" aria-label="Couple reactions">
-            {EMOTE_ACTIONS.map((action) => (
-              <button
-                key={action.id}
-                type="button"
-                className={`pixel-emote-btn ${activeEmote === action.id ? 'active' : ''}`}
-                aria-pressed={activeEmote === action.id}
-                onClick={() => triggerEmote(action.id)}
-              >
-                <span aria-hidden="true">{action.icon}</span>
-                <span>{action.label}</span>
-              </button>
-            ))}
-          </div>
+        <div className="pixel-emote-bar" role="toolbar" aria-label="Couple reactions">
+          {EMOTE_ACTIONS.map((action) => (
+            <button
+              key={action.id}
+              type="button"
+              className={`pixel-emote-btn ${activeEmote === action.id ? 'active' : ''}`}
+              aria-pressed={activeEmote === action.id}
+              onClick={() => triggerEmote(action.id)}
+            >
+              <span aria-hidden="true">{action.icon}</span>
+              <span>{action.label}</span>
+            </button>
+          ))}
         </div>
       )}
     </div>

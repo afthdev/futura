@@ -64,6 +64,7 @@ export function ChecklistView({
 
   const [filter, setFilter] = useState<ChecklistFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ChecklistCategory>('all');
+  const [picFilter, setPicFilter] = useState<'all' | TaskAssignee>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -109,6 +110,7 @@ export function ChecklistView({
   const visibleItems = items
     .filter((item) => {
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+      if (picFilter !== 'all' && (item.pic ?? 'both') !== picFilter) return false;
       if (filter === 'todo') return !item.done;
       if (filter === 'done') return item.done;
       if (filter === 'overdue') {
@@ -390,7 +392,11 @@ export function ChecklistView({
             {item.phase && (
               <span className="badge badge-neutral">{TIMELINE_PHASE_LABELS[item.phase]}</span>
             )}
-            {item.pic && <span className="badge badge-neutral">PIC: {TASK_PIC_LABELS[item.pic]}</span>}
+            {item.pic && (
+              <span className={`badge cat-badge pic-${item.pic}`}>
+                PIC: {TASK_PIC_LABELS[item.pic]}
+              </span>
+            )}
             {item.priority === 'high' && !item.done && (
               <span className="badge badge-plum">Priority</span>
             )}
@@ -676,20 +682,37 @@ export function ChecklistView({
                 ))}
               </div>
 
-              <select
-                className="filter-select"
-                aria-label="Filter tasks by category"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as 'all' | ChecklistCategory)}
-              >
-                <option value="all">All categories</option>
-                {ALL_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {CHECKLIST_CATEGORY_LABELS[cat]} (
-                    {items.filter((i) => i.category === cat).length})
-                  </option>
-                ))}
-              </select>
+              <div className="filter-select-group">
+                <select
+                  className="filter-select"
+                  aria-label="Filter tasks by category"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value as 'all' | ChecklistCategory)}
+                >
+                  <option value="all">All categories</option>
+                  {ALL_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {CHECKLIST_CATEGORY_LABELS[cat]} (
+                      {items.filter((i) => i.category === cat).length})
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  className="filter-select"
+                  aria-label="Filter tasks by PIC"
+                  value={picFilter}
+                  onChange={(e) => setPicFilter(e.target.value as 'all' | TaskAssignee)}
+                >
+                  <option value="all">All PIC</option>
+                  {(Object.keys(TASK_PIC_LABELS) as TaskAssignee[]).map((p) => (
+                    <option key={p} value={p}>
+                      PIC: {TASK_PIC_LABELS[p]} (
+                      {items.filter((i) => (i.pic ?? 'both') === p).length})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {visibleItems.length > 0 ? (

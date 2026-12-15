@@ -416,7 +416,6 @@ export function App() {
             sessionLoading={isBootstrapping}
             onNavigate={handleNavigate}
             onOpenSettings={() => openSettingsModal('wedding')}
-            onOpenStudio={() => openSettingsModal('pixel')}
             onOpenAccount={() => openSettingsModal('data')}
             onOpenAuth={() => setLoginOpen(true)}
             onOpenMenu={() => setMenuOpen(true)}

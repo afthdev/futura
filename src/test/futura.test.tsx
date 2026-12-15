@@ -134,11 +134,7 @@ describe('Futura wedding planner PWA', () => {
     expect(scene?.dataset.worldTier).toBe('2');
     expect(scene?.dataset.dayPeriod).toMatch(/^(morning|afternoon|dusk|night)$/);
 
-    // Trigger interactive emotes: Ring, Kiss, Dance, Lanterns, Pet
-    fireEvent.click(screen.getByRole('button', { name: /Ring/i }));
-    expect(scene?.dataset.moment).toBe('vow');
-    expect(screen.getByText(/Ring Promise/i)).toBeInTheDocument();
-
+    // Trigger interactive emotes: Kiss, Dance, Lanterns, Pet
     fireEvent.click(screen.getByRole('button', { name: /Kiss/i }));
     expect(scene?.dataset.moment).toBe('blush');
     expect(screen.getByText(/Sweet Moment/i)).toBeInTheDocument();
@@ -468,6 +464,7 @@ describe('Futura wedding planner PWA', () => {
             dueDate: '2031-05-01',
             done: false,
             priority: 'high',
+            pic: 'bride',
           },
         ],
         vendors: [],
@@ -511,8 +508,15 @@ describe('Futura wedding planner PWA', () => {
     }
     expect(screen.getByText(/Complete ✓/i)).toBeInTheDocument();
 
-    // Switch back to Tasks tab and filter by Documents category -> parent task is marked done!
+    // Switch back to Tasks tab and filter by Documents category & PIC -> parent task is marked done!
     fireEvent.click(screen.getByRole('tab', { name: /^Tasks$/i }));
+    expect(screen.getByText('PIC: Bride')).toHaveClass('pic-bride');
+    const picSelect = screen.getByLabelText(/Filter tasks by PIC/i);
+    fireEvent.change(picSelect, { target: { value: 'bride' } });
+    expect(screen.getByText('Confirm hall layout')).toBeInTheDocument();
+    expect(screen.queryByText('Signed Vendor Contracts & Receipts')).not.toBeInTheDocument();
+    fireEvent.change(picSelect, { target: { value: 'all' } });
+
     const catSelect = screen.getByLabelText(/Filter tasks by category/i);
     fireEvent.change(catSelect, { target: { value: 'documents' } });
     expect(screen.getByText('Signed Vendor Contracts & Receipts')).toBeInTheDocument();
