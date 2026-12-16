@@ -25,6 +25,26 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <title>Futura — Your Wedding Planner</title>
     <style>
+      @font-face {
+        font-family: 'Frunchy Sage';
+        src:
+          local('Frunchy Sage'),
+          local('FrunchySage'),
+          local('Frunchy Sage Regular'),
+          url('/fonts/FrunchySage.woff2') format('woff2'),
+          url('/fonts/FrunchySage.woff') format('woff'),
+          url('/fonts/FrunchySage.otf') format('opentype'),
+          url('/fonts/FrunchySage.ttf') format('truetype');
+        font-weight: 400 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      .boot-brand {
+        font-family: 'Frunchy Sage', Georgia, serif;
+        font-weight: 400;
+        font-size: 0.94rem;
+        letter-spacing: 0.08em;
+      }
       .boot-splash {
         min-height: 100dvh;
         display: flex;
@@ -84,7 +104,7 @@
       <div class="boot-splash" role="status" aria-live="polite">
         <div class="boot-badge">
           <span class="boot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span>Loading Futura...</span>
+          <span>Loading <span class="boot-brand">FUTURA</span>...</span>
         </div>
       </div>
     </div>

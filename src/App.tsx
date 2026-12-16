@@ -536,7 +536,6 @@ function AppInner({
             onNavigate={handleNavigate}
             onOpenAccount={() => openSettingsModal('data')}
             onOpenMenu={() => setMenuOpen(true)}
-            onOpenHowTo={() => setHowToOpen(true)}
           />
         )}
 

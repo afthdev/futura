@@ -18,7 +18,6 @@ import {
   PixelBookIcon,
   PixelBudgetIcon,
   PixelCalendarIcon,
-  PixelChatIcon,
   PixelChecklistIcon,
   PixelCheckSolidIcon,
   PixelChevronRight,
@@ -40,7 +39,6 @@ interface HomeViewProps {
   onNavigate: (dest: DirectoryDestination) => void;
   onOpenAccount: () => void;
   onOpenMenu: () => void;
-  onOpenHowTo: () => void;
 }
 
 export function HomeView({
@@ -50,7 +48,6 @@ export function HomeView({
   onNavigate,
   onOpenAccount,
   onOpenMenu,
-  onOpenHowTo,
 }: HomeViewProps) {
   const { lang, L } = useI18n();
   const { profile, checklist, events } = plan;
@@ -109,7 +106,7 @@ export function HomeView({
               <span className="brand-logo-badge" aria-hidden="true">
                 <PixelRingIcon size={14} colored />
               </span>
-              FUTURA
+              <span className="brand-wordmark">FUTURA</span>
             </span>
             <div className="hero-actions">
               <button
@@ -462,36 +459,6 @@ export function HomeView({
                 <button
                   type="button"
                   className="directory-tile"
-                  onClick={() => onNavigate({ tab: 'guests', subTab: 'list' })}
-                >
-                  <span className="row-icon-box">
-                    <PixelGuestsIcon size={15} />
-                  </span>
-                  <span className="directory-tile-label">{L('Guest List', 'Daftar Tamu')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="directory-tile"
-                  onClick={() => onNavigate({ tab: 'guests', subTab: 'chat' })}
-                >
-                  <span className="row-icon-box">
-                    <PixelChatIcon size={15} />
-                  </span>
-                  <span className="directory-tile-label">{L('WA Chat Invite', 'Undangan Chat WA')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="directory-tile"
-                  onClick={() => onNavigate({ tab: 'vendors', subTab: 'compare' })}
-                >
-                  <span className="row-icon-box">
-                    <PixelVendorIcon size={15} />
-                  </span>
-                  <span className="directory-tile-label">{L('Compare Options', 'Bandingkan Vendor')}</span>
-                </button>
-                <button
-                  type="button"
-                  className="directory-tile"
                   onClick={() => onNavigate({ tab: 'vendors', subTab: 'directory' })}
                 >
                   <span className="row-icon-box">
@@ -530,12 +497,6 @@ export function HomeView({
                   <span className="directory-tile-label">
                     {L('Paperworks & Seserahan', 'Administrasi & Seserahan')}
                   </span>
-                </button>
-                <button type="button" className="directory-tile" onClick={onOpenHowTo}>
-                  <span className="row-icon-box">
-                    <PixelBookIcon size={15} />
-                  </span>
-                  <span className="directory-tile-label">{L('How-To Guide', 'Panduan')}</span>
                 </button>
               </div>
             </section>

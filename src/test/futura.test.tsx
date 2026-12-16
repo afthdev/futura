@@ -244,6 +244,20 @@ describe('Futura wedding planner PWA', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
     fireEvent.click(screen.getByRole('button', { name: /Enter Futura/i }));
 
+    // Verify simplified Main View Planner menu (4 tiles) and Frunchy Sage brand wordmark
+    const brandWordmark = document.querySelector('.brand-eyebrow .brand-wordmark');
+    expect(brandWordmark?.textContent).toBe('FUTURA');
+    const homeMenuSection = document.querySelector('.home-menu-section') as HTMLElement | null;
+    expect(homeMenuSection).not.toBeNull();
+    expect(within(homeMenuSection!).getByRole('button', { name: /Vendor Directory/i })).toBeInTheDocument();
+    expect(within(homeMenuSection!).getByRole('button', { name: /Honeymoon/i })).toBeInTheDocument();
+    expect(within(homeMenuSection!).getByRole('button', { name: /Moodboard/i })).toBeInTheDocument();
+    expect(within(homeMenuSection!).getByRole('button', { name: /Paperworks & Seserahan/i })).toBeInTheDocument();
+    expect(within(homeMenuSection!).queryByRole('button', { name: /Guest List/i })).not.toBeInTheDocument();
+    expect(within(homeMenuSection!).queryByRole('button', { name: /Compare Options/i })).not.toBeInTheDocument();
+    expect(within(homeMenuSection!).queryByRole('button', { name: /How-To Guide/i })).not.toBeInTheDocument();
+    expect(within(homeMenuSection!).queryByRole('button', { name: /WA Chat Invite/i })).not.toBeInTheDocument();
+
     // Open Planner Directory modal via Home Planner menu "All sections" button
     fireEvent.click(screen.getByRole('button', { name: /All sections/i }));
     expect(screen.getByText('Planner Directory')).toBeInTheDocument();

@@ -235,7 +235,8 @@ export function OnboardingWizard({
               <span className="brand-logo-badge" aria-hidden="true">
                 <PixelRingIcon size={14} colored />
               </span>
-              FUTURA · {step} / {TOTAL_STEPS}
+              <span className="brand-wordmark">FUTURA</span>
+              <span>· {step} / {TOTAL_STEPS}</span>
             </span>
             <div className="hero-actions">
               <button

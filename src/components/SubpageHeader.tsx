@@ -17,10 +17,23 @@ export function SubpageHeader({
 }: SubpageHeaderProps) {
   const { L } = useI18n();
 
+  const hasBrandPrefix = kicker.toUpperCase().startsWith('FUTURA');
+  const brandPrefix = hasBrandPrefix ? kicker.slice(0, 6) : '';
+  const kickerRest = hasBrandPrefix ? kicker.slice(6) : kicker;
+
   return (
     <header className="subpage-header">
       <div>
-        <div className="subpage-kicker">{kicker}</div>
+        <div className="subpage-kicker">
+          {hasBrandPrefix ? (
+            <>
+              <span className="brand-wordmark">{brandPrefix}</span>
+              {kickerRest}
+            </>
+          ) : (
+            kicker
+          )}
+        </div>
         <h1 className="subpage-title">{title}</h1>
       </div>
       <div className="subpage-actions">
