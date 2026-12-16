@@ -50,6 +50,7 @@ export default defineConfig({
       includeAssets: [
         'favicon.svg',
         'boot-guard.js',
+        'fonts/AphroditeSlimStylistic.ttf',
         'icons/icon-192.png',
         'icons/icon-512.png',
         'icons/icon-maskable-192.png',
