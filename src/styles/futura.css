@@ -1,13 +1,14 @@
 @font-face {
-  font-family: 'Frunchy Sage';
+  font-family: 'The Bigmaker';
   src:
-    local('Frunchy Sage'),
-    local('FrunchySage'),
-    local('Frunchy Sage Regular'),
-    url('/fonts/FrunchySage.woff2') format('woff2'),
-    url('/fonts/FrunchySage.woff') format('woff'),
-    url('/fonts/FrunchySage.otf') format('opentype'),
-    url('/fonts/FrunchySage.ttf') format('truetype');
+    local('The Bigmaker'),
+    local('TheBigmaker'),
+    local('The Bigmaker Personal Use'),
+    local('TheBigmaker-PersonalUse'),
+    url('/fonts/TheBigmaker.woff2') format('woff2'),
+    url('/fonts/TheBigmaker.woff') format('woff'),
+    url('/fonts/TheBigmaker.otf') format('opentype'),
+    url('/fonts/TheBigmaker.ttf') format('truetype');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
@@ -48,7 +49,7 @@
   --sage-bg: #eef4eb;
 
   --font-serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
-  --font-brand: 'Frunchy Sage', Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  --font-brand: 'The Bigmaker', Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'SF Mono', ui-monospace, 'Cascadia Mono', 'Menlo', Consolas, monospace;
 
@@ -542,13 +543,13 @@ button {
 .brand-wordmark {
   font-family: var(--font-brand);
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   line-height: 1;
 }
 
 .brand-eyebrow .brand-wordmark {
-  font-size: 1rem;
-  letter-spacing: 0.09em;
+  font-size: 1.08rem;
+  letter-spacing: 0.05em;
 }
 
 .brand-logo-badge {
@@ -1261,8 +1262,8 @@ button {
 }
 
 .subpage-kicker .brand-wordmark {
-  font-size: 0.88rem;
-  letter-spacing: 0.08em;
+  font-size: 0.94rem;
+  letter-spacing: 0.04em;
 }
 
 .subpage-title {
