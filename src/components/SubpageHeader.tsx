@@ -18,7 +18,7 @@ export function SubpageHeader({
   const { L } = useI18n();
 
   const hasBrandPrefix = kicker.toUpperCase().startsWith('FUTURA');
-  const brandPrefix = hasBrandPrefix ? kicker.slice(0, 6) : '';
+  const brandPrefix = hasBrandPrefix ? kicker.slice(0, 6).toLowerCase() : '';
   const kickerRest = hasBrandPrefix ? kicker.slice(6) : kicker;
 
   return (

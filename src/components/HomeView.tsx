@@ -106,7 +106,7 @@ export function HomeView({
               <span className="brand-logo-badge" aria-hidden="true">
                 <PixelRingIcon size={14} colored />
               </span>
-              <span className="brand-wordmark">FUTURA</span>
+              <span className="brand-wordmark">futura</span>
             </span>
             <div className="hero-actions">
               <button

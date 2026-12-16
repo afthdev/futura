@@ -244,9 +244,9 @@ describe('Futura wedding planner PWA', () => {
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
     fireEvent.click(screen.getByRole('button', { name: /Enter Futura/i }));
 
-    // Verify simplified Main View Planner menu (4 tiles) and The Bigmaker brand wordmark
+    // Verify simplified Main View Planner menu (4 tiles) and lowercase The Bigmaker brand wordmark
     const brandWordmark = document.querySelector('.brand-eyebrow .brand-wordmark');
-    expect(brandWordmark?.textContent).toBe('FUTURA');
+    expect(brandWordmark?.textContent).toBe('futura');
     const homeMenuSection = document.querySelector('.home-menu-section') as HTMLElement | null;
     expect(homeMenuSection).not.toBeNull();
     expect(within(homeMenuSection!).getByRole('button', { name: /Vendor Directory/i })).toBeInTheDocument();

@@ -27,24 +27,17 @@
     <style>
       @font-face {
         font-family: 'The Bigmaker';
-        src:
-          local('The Bigmaker'),
-          local('TheBigmaker'),
-          local('The Bigmaker Personal Use'),
-          local('TheBigmaker-PersonalUse'),
-          url('/fonts/TheBigmaker.woff2') format('woff2'),
-          url('/fonts/TheBigmaker.woff') format('woff'),
-          url('/fonts/TheBigmaker.otf') format('opentype'),
-          url('/fonts/TheBigmaker.ttf') format('truetype');
-        font-weight: 400 700;
+        src: url('/fonts/TheBigmaker.ttf') format('truetype');
+        font-weight: 400;
         font-style: normal;
         font-display: swap;
       }
       .boot-brand {
         font-family: 'The Bigmaker', Georgia, serif;
         font-weight: 400;
-        font-size: 1.04rem;
-        letter-spacing: 0.04em;
+        text-transform: lowercase;
+        font-size: 1.2rem;
+        letter-spacing: 0.01em;
       }
       .boot-splash {
         min-height: 100dvh;
@@ -105,7 +98,7 @@
       <div class="boot-splash" role="status" aria-live="polite">
         <div class="boot-badge">
           <span class="boot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span>Loading <span class="boot-brand">FUTURA</span>...</span>
+          <span>Loading <span class="boot-brand">futura</span>...</span>
         </div>
       </div>
     </div>
