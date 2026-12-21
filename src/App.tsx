@@ -83,6 +83,7 @@ function AppInner({
   const toastTimer = useRef<number | null>(null);
   const syncTimer = useRef<number | null>(null);
   const skipNextSync = useRef(false);
+  const pendingSyncPlanRef = useRef<WeddingPlanState | null>(null);
 
   function scrollToTop() {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -281,20 +282,87 @@ function AppInner({
     if (syncTimer.current !== null) {
       window.clearTimeout(syncTimer.current);
     }
+    pendingSyncPlanRef.current = plan;
     syncTimer.current = window.setTimeout(() => {
+      syncTimer.current = null;
+      const toSync = pendingSyncPlanRef.current;
+      if (!toSync) return;
       setIsSyncing(true);
-      saveServerPlan(plan)
+      saveServerPlan(toSync)
+        .then(() => {
+          if (pendingSyncPlanRef.current === toSync) {
+            pendingSyncPlanRef.current = null;
+          }
+        })
         .catch((err) => {
           if (err instanceof UnauthorizedError) {
+            pendingSyncPlanRef.current = null;
             requireRelogin(true);
+          } else {
+            showToast(
+              L(
+                'Saved locally — cloud sync will retry automatically.',
+                'Tersimpan lokal — sinkronisasi cloud akan dicoba ulang otomatis.'
+              )
+            );
           }
-          // Otherwise keep local cache; next edit retries sync
         })
         .finally(() => {
           setIsSyncing(false);
         });
     }, 350);
   }, [plan, authUser, serverReady, isBootstrapping]);
+
+  // Flush any pending cloud save immediately on tab close/reload or retry when back online
+  useEffect(() => {
+    if (!authUser || !serverReady) return;
+
+    function flushPending(useKeepalive: boolean) {
+      const pending = pendingSyncPlanRef.current;
+      if (!pending || !pending.onboarded) return;
+      if (syncTimer.current !== null) {
+        window.clearTimeout(syncTimer.current);
+        syncTimer.current = null;
+      }
+      saveServerPlan(pending, { keepalive: useKeepalive })
+        .then(() => {
+          if (pendingSyncPlanRef.current === pending) {
+            pendingSyncPlanRef.current = null;
+          }
+        })
+        .catch((err) => {
+          if (err instanceof UnauthorizedError) {
+            pendingSyncPlanRef.current = null;
+            requireRelogin(true);
+          }
+        });
+    }
+
+    function handlePageHide() {
+      flushPending(true);
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        flushPending(true);
+      } else if (pendingSyncPlanRef.current) {
+        flushPending(false);
+      }
+    }
+    function handleOnline() {
+      if (pendingSyncPlanRef.current) {
+        flushPending(false);
+      }
+    }
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [authUser, serverReady]);
 
   useEffect(() => {
     return () => {

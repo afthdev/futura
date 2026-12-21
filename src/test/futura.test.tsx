@@ -1026,4 +1026,123 @@ describe('Futura wedding planner PWA', () => {
     // Must NOT have leaked authenticated plan into guest storage key during bootstrap
     expect(window.localStorage.getItem('futura.wedding.plan.v1')).toBeNull();
   });
+
+  it('preserves multi-line bullet descriptions in Checklist and compares vendors directly from Directory', async () => {
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Anya',
+          partner2Name: 'Bayu',
+          weddingDate: '2027-08-20',
+          weddingTime: '09:00',
+          location: 'Jakarta',
+          venueName: '',
+          currency: 'IDR',
+          totalBudget: 150000000,
+          sceneTheme: 'coastal-cliff',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'chestnut',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [
+          {
+            id: 'task-venue-brief',
+            title: 'Site Visit Ballroom',
+            category: 'venue',
+            dueDate: '2027-05-01',
+            done: false,
+            priority: 'high',
+            phase: '3-6m',
+            pic: 'both',
+          },
+        ],
+        vendors: [],
+        expenses: [],
+        events: [],
+        vendorDirectory: [
+          {
+            id: 'dir-1',
+            name: 'Glasshouse Garden',
+            category: 'venue',
+            region: 'Jakarta',
+            services: '- Indoor AC hall\n- Capacity 500 pax',
+            instagram: '@glasshousejkt',
+          },
+          {
+            id: 'dir-2',
+            name: 'Villa Ombak Cliff',
+            category: 'venue',
+            region: 'Bali',
+            services: '- Ocean view deck\n- Sunset ceremony package',
+            instagram: '@villaombak',
+          },
+          {
+            id: 'dir-3',
+            name: 'Lumiere Lens',
+            category: 'photography',
+            region: 'Bandung',
+            services: '- Full day photo & video',
+          },
+        ],
+      })
+    );
+
+    render(<App />);
+
+    // 1) Checklist: save multi-line bullet-point description (>200 chars) and preserve newlines
+    fireEvent.click(screen.getByRole('button', { name: 'Checklist' }));
+    fireEvent.click(screen.getByText('Site Visit Ballroom'));
+    const dialog = screen.getByRole('dialog');
+    const longBulletDesc = [
+      '- Check lighting & ceiling height for stage decoration and photo setup',
+      '- Confirm VIP parking slots, bridal holding room, and generator backup',
+      '- Ask about catering corkage fee, sound system wattage, and overtime rates',
+      '- Bring printed floorplan and guest count estimate for 500 pax',
+    ].join('\n');
+    expect(longBulletDesc.length).toBeGreaterThan(200);
+
+    fireEvent.change(within(dialog).getByLabelText(/Description \/ Notes/i), {
+      target: { value: longBulletDesc },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Save changes/i }));
+
+    const noteEl = document.querySelector('.multiline-notes');
+    expect(noteEl).not.toBeNull();
+    expect(noteEl?.textContent).toBe(longBulletDesc);
+    expect(noteEl?.textContent).toContain('\n');
+
+    // Persisted JSON in localStorage keeps every newline intact
+    const savedRaw = window.localStorage.getItem('futura.wedding.plan.v1');
+    expect(savedRaw).not.toBeNull();
+    const parsedSaved = JSON.parse(savedRaw!);
+    expect(parsedSaved.checklist[0].notes).toBe(longBulletDesc);
+
+    // 2) Vendors -> Compare -> From Directory
+    fireEvent.click(screen.getByRole('button', { name: 'Vendors' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Compare$/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /From Directory/i }));
+
+    // Shows all 3 directory vendors initially, and allows filtering by Venue & picking specific ones
+    expect(screen.getByRole('heading', { name: 'Glasshouse Garden' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Villa Ombak Cliff' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lumiere Lens' })).toBeInTheDocument();
+
+    // Pick only Glasshouse Garden and Villa Ombak Cliff to compare side-by-side
+    fireEvent.click(screen.getByRole('button', { name: /\+ Glasshouse Garden/i }));
+    fireEvent.click(screen.getByRole('button', { name: /\+ Villa Ombak Cliff/i }));
+    expect(screen.getByRole('heading', { name: 'Glasshouse Garden' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Villa Ombak Cliff' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Lumiere Lens' })).not.toBeInTheDocument();
+
+    // Shortlist directly from Directory comparison card
+    const shortlistButtons = screen.getAllByRole('button', { name: /\+ Shortlist/i });
+    fireEvent.click(shortlistButtons[0]);
+    expect(screen.getByRole('button', { name: /Shortlisted ✓/i })).toBeDisabled();
+  });
 });

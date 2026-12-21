@@ -1552,6 +1552,20 @@ button {
   min-width: 0;
 }
 
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.multiline-notes {
+  white-space: pre-line;
+  word-break: break-word;
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
 .field-label {
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -2857,6 +2871,27 @@ input[type='time'].field-input::-webkit-date-and-time-value {
   border-radius: 12px;
   border: 1.5px solid var(--border-subtle);
   background: var(--bg-surface-soft);
+}
+
+.compare-source-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compare-picker-card {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.compare-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .compare-grid {

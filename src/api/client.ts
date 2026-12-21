@@ -253,10 +253,15 @@ export async function fetchServerPlan(): Promise<WeddingPlanState | null> {
   return data.plan;
 }
 
-export async function saveServerPlan(plan: WeddingPlanState): Promise<WeddingPlanState> {
+export async function saveServerPlan(
+  plan: WeddingPlanState,
+  options?: { keepalive?: boolean }
+): Promise<WeddingPlanState> {
+  const keepalive = Boolean(options?.keepalive);
   let result = await apiFetch<{ plan?: WeddingPlanState }>('/api/plan', {
     method: 'PUT',
     requireCsrf: true,
+    keepalive,
     body: JSON.stringify({ plan }),
   });
 
@@ -270,6 +275,7 @@ export async function saveServerPlan(plan: WeddingPlanState): Promise<WeddingPla
     result = await apiFetch<{ plan?: WeddingPlanState }>('/api/plan', {
       method: 'PUT',
       requireCsrf: true,
+      keepalive,
       body: JSON.stringify({ plan }),
     });
     if (result.status === 401) {

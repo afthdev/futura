@@ -99,6 +99,15 @@ function sanitizeText(value, maxLength = 80) {
     .slice(0, maxLength);
 }
 
+function sanitizeMultilineText(value, maxLength = 1500) {
+  return String(value ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\n{4,}/g, '\n\n\n')
+    .trim()
+    .slice(0, maxLength);
+}
+
 function sanitizeAmount(raw) {
   const num = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(/[^0-9.]/g, ''));
   if (!Number.isFinite(num) || num < 0) return 0;
@@ -180,7 +189,7 @@ export function validateWeddingPlanPayload(candidate) {
                   id: sanitizeText(sub.id ?? `sub-${idx}-${sIdx}`, 40) || `sub-${idx}-${sIdx}`,
                   title: sanitizeText(sub.title ?? '', 90),
                   done: Boolean(sub.done),
-                  notes: sub.notes ? sanitizeText(sub.notes, 140) : undefined,
+                  notes: sub.notes ? sanitizeMultilineText(sub.notes, 400) : undefined,
                 }))
                 .filter((sub) => sub.title.length > 0)
             : undefined;
@@ -197,7 +206,7 @@ export function validateWeddingPlanPayload(candidate) {
               : 'medium',
             phase: VALID_PHASES.has(String(item.phase)) ? String(item.phase) : undefined,
             pic: VALID_PICS.has(String(item.pic)) ? String(item.pic) : undefined,
-            notes: item.notes ? sanitizeText(item.notes, 200) : undefined,
+            notes: item.notes ? sanitizeMultilineText(item.notes, 1500) : undefined,
             subtasks: subtasks && subtasks.length > 0 ? subtasks : undefined,
           };
         })
@@ -232,8 +241,8 @@ export function validateWeddingPlanPayload(candidate) {
           inclusions: Array.isArray(item.inclusions)
             ? item.inclusions.map((s) => sanitizeText(s, 48)).filter(Boolean).slice(0, 24)
             : undefined,
-          prosNotes: item.prosNotes ? sanitizeText(item.prosNotes, 220) : undefined,
-          notes: item.notes ? sanitizeText(item.notes, 220) : undefined,
+          prosNotes: item.prosNotes ? sanitizeMultilineText(item.prosNotes, 1500) : undefined,
+          notes: item.notes ? sanitizeMultilineText(item.notes, 1500) : undefined,
           updatedAt:
             typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 32) : new Date().toISOString(),
         }))
@@ -274,7 +283,7 @@ export function validateWeddingPlanPayload(candidate) {
           location: item.location ? sanitizeText(item.location, 64) : undefined,
           category: VALID_EVENT_CATS.has(String(item.category)) ? String(item.category) : 'milestone',
           isWeddingDay: Boolean(item.isWeddingDay),
-          notes: item.notes ? sanitizeText(item.notes, 200) : undefined,
+          notes: item.notes ? sanitizeMultilineText(item.notes, 600) : undefined,
         }))
         .filter((item) => item.title.length > 0)
     : [];
@@ -381,7 +390,7 @@ export function validateWeddingPlanPayload(candidate) {
               ? String(item.status)
               : 'shortlisted',
             bookingRef: item.bookingRef ? sanitizeText(item.bookingRef, 60) : undefined,
-            notes: item.notes ? sanitizeText(item.notes, 200) : undefined,
+            notes: item.notes ? sanitizeMultilineText(item.notes, 600) : undefined,
           }))
           .filter((item) => item.name.length > 0)
       : [],
@@ -395,7 +404,7 @@ export function validateWeddingPlanPayload(candidate) {
           id: sanitizeText(item.id ?? `mood-${idx}`, 40) || `mood-${idx}`,
           title: sanitizeText(item.title ?? '', 70),
           category: VALID_MOOD_CATS.has(String(item.category)) ? String(item.category) : 'other',
-          notes: item.notes ? sanitizeText(item.notes, 180) : undefined,
+          notes: item.notes ? sanitizeMultilineText(item.notes, 600) : undefined,
           imageDataUrl: isSafeImageDataUrl(item.imageDataUrl) ? item.imageDataUrl : undefined,
         }))
         .filter((item) => item.title.length > 0 || Boolean(item.imageDataUrl))
@@ -410,7 +419,7 @@ export function validateWeddingPlanPayload(candidate) {
           name: sanitizeText(item.name ?? '', 70),
           category: VALID_VENDOR_CATS.has(String(item.category)) ? String(item.category) : 'other',
           region: sanitizeText(item.region ?? 'General', 48) || 'General',
-          services: item.services ? sanitizeText(item.services, 240) : undefined,
+          services: item.services ? sanitizeMultilineText(item.services, 1500) : undefined,
           contact: item.contact ? sanitizeText(item.contact, 80) : undefined,
           instagram: item.instagram ? sanitizeText(item.instagram, 80) : undefined,
           website: sanitizeHttpUrl(item.website) || undefined,

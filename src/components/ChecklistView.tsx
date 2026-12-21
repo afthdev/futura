@@ -21,7 +21,7 @@ import type {
   TimelinePhase,
 } from '../types/wedding';
 import { createId, formatShortDate, getDaysUntil, getTodayIso } from '../utils/formatters';
-import { isValidIsoDate, sanitizeText } from '../utils/validation';
+import { isValidIsoDate, sanitizeMultilineText, sanitizeText } from '../utils/validation';
 import { Modal } from './Modal';
 import {
   PixelCheckSolidIcon,
@@ -300,7 +300,7 @@ export function ChecklistView({
       priority: 'medium',
       phase: '1-3m',
       pic: 'both',
-      notes: sanitizeText(bundleNotes, 200) || undefined,
+      notes: sanitizeMultilineText(bundleNotes, 1500) || undefined,
       subtasks: parsedLines.map((docName) => ({
         id: createId('doc'),
         title: docName,
@@ -327,11 +327,12 @@ export function ChecklistView({
       setFormError(L('Please enter a task title.', 'Masukkan judul tugas.'));
       return;
     }
-    if (dueDate && !isValidIsoDate(dueDate)) {
+    const cleanDueDate = dueDate.trim();
+    if (cleanDueDate && !isValidIsoDate(cleanDueDate)) {
       setFormError(L('Please enter a valid due date.', 'Masukkan tanggal tenggat yang valid.'));
       return;
     }
-    const cleanNotes = sanitizeText(notes, 200);
+    const cleanNotes = sanitizeMultilineText(notes, 1500);
 
     if (editingId) {
       onChange(
@@ -341,7 +342,7 @@ export function ChecklistView({
                 ...item,
                 title: cleanTitle,
                 category,
-                dueDate,
+                dueDate: cleanDueDate,
                 priority,
                 phase,
                 pic,
@@ -357,7 +358,7 @@ export function ChecklistView({
           id: createId('task'),
           title: cleanTitle,
           category,
-          dueDate,
+          dueDate: cleanDueDate,
           done: false,
           priority,
           phase,
@@ -431,7 +432,7 @@ export function ChecklistView({
               </span>
             )}
           </div>
-          {item.notes && <div className="field-hint">{item.notes}</div>}
+          {item.notes && <div className="field-hint multiline-notes">{item.notes}</div>}
         </div>
 
         <button
@@ -590,16 +591,29 @@ export function ChecklistView({
                           </span>
                         </div>
                         <h2 className="doc-bundle-title">{bundle.title}</h2>
-                        {bundle.notes && <p className="field-hint" style={{ margin: '2px 0 0' }}>{bundle.notes}</p>}
+                        {bundle.notes && (
+                          <p className="field-hint multiline-notes" style={{ margin: '2px 0 0' }}>
+                            {bundle.notes}
+                          </p>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        className="icon-btn danger"
-                        onClick={() => handleDelete(bundle.id)}
-                        aria-label={`Delete ${bundle.title}`}
-                      >
-                        <PixelTrashIcon size={15} />
-                      </button>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <button
+                          type="button"
+                          className="section-link"
+                          onClick={() => openEditModal(bundle)}
+                        >
+                          {L('Edit', 'Ubah')}
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn danger"
+                          onClick={() => handleDelete(bundle.id)}
+                          aria-label={`Delete ${bundle.title}`}
+                        >
+                          <PixelTrashIcon size={15} />
+                        </button>
+                      </div>
                     </div>
 
                     <div
@@ -904,20 +918,40 @@ export function ChecklistView({
             className="field-input"
             type="date"
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={(e) => {
+              setDueDate(e.target.value);
+              setFormError(null);
+            }}
           />
         </label>
 
         <label className="field">
-          <span className="field-label">{L('Notes (Optional)', 'Catatan (Opsional)')}</span>
+          <span className="field-label-row">
+            <span className="field-label">
+              {L('Description / Notes (Optional)', 'Deskripsi / Catatan (Opsional)')}
+            </span>
+            <span className="field-hint">{notes.length}/1500</span>
+          </span>
           <textarea
             className="field-textarea"
-            rows={2}
-            maxLength={200}
-            placeholder={L('Any reminders or details...', 'Catatan atau pengingat tambahan...')}
+            rows={4}
+            maxLength={1500}
+            placeholder={L(
+              '- Confirm setup & timing\n- Bring checklist or contract\n- Follow up with vendor',
+              '- Konfirmasi jadwal & detail\n- Bawa berkas atau kontrak\n- Follow up ke vendor'
+            )}
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              setFormError(null);
+            }}
           />
+          <span className="field-hint">
+            {L(
+              'Line breaks and bullet points are preserved when saved.',
+              'Baris baru dan poin-poin akan tetap tersimpan rapi.'
+            )}
+          </span>
         </label>
 
         {formError && (
@@ -978,11 +1012,11 @@ export function ChecklistView({
         </label>
 
         <label className="field">
-          <span className="field-label">{L('Notes (Optional)', 'Catatan (Opsional)')}</span>
-          <input
-            className="field-input"
-            type="text"
-            maxLength={200}
+          <span className="field-label">{L('Description / Notes (Optional)', 'Deskripsi / Catatan (Opsional)')}</span>
+          <textarea
+            className="field-textarea"
+            rows={3}
+            maxLength={1500}
             placeholder={L('Where to submit or deadline notes...', 'Tempat pengumpulan atau tenggat...')}
             value={bundleNotes}
             onChange={(e) => setBundleNotes(e.target.value)}

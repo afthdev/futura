@@ -15,7 +15,7 @@ import type {
   VendorStatus,
 } from '../types/wedding';
 import { createId, formatCurrency, maskContact } from '../utils/formatters';
-import { sanitizeHttpUrl, sanitizeText } from '../utils/validation';
+import { sanitizeHttpUrl, sanitizeMultilineText, sanitizeText } from '../utils/validation';
 import { CurrencyInput } from './CurrencyInput';
 import { Modal } from './Modal';
 import {
@@ -92,7 +92,10 @@ export function VendorsView({
 
   const [filter, setFilter] = useState<'all' | VendorStatus>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | VendorCategory>('all');
+  const [compareSource, setCompareSource] = useState<'vendors' | 'directory'>('vendors');
   const [compareCat, setCompareCat] = useState<VendorCategory>('venue');
+  const [compareDirCat, setCompareDirCat] = useState<'all' | VendorCategory>('all');
+  const [selectedCompareDirIds, setSelectedCompareDirIds] = useState<string[]>([]);
 
   // User's own custom directory filters & modal state
   const [dirRegion, setDirRegion] = useState('All');
@@ -163,7 +166,7 @@ export function VendorsView({
       name: cleanName,
       category: dirCatInput,
       region: cleanRegion,
-      services: sanitizeText(dirServices, 240) || undefined,
+      services: sanitizeMultilineText(dirServices, 1500) || undefined,
       contact: sanitizeText(dirContact, 80) || undefined,
       instagram: sanitizeText(dirInstagram, 80) || undefined,
       website: sanitizeHttpUrl(dirWebsite) || undefined,
@@ -209,6 +212,31 @@ export function VendorsView({
     .filter((v) => (filter === 'all' ? true : v.status === filter))
     .filter((v) => (categoryFilter === 'all' ? true : v.category === categoryFilter));
   const compareVendors = vendors.filter((v) => v.category === compareCat);
+
+  const directoryForCompareCat = useMemo(
+    () =>
+      compareDirCat === 'all'
+        ? directory
+        : directory.filter((entry) => entry.category === compareDirCat),
+    [directory, compareDirCat]
+  );
+
+  const activeCompareDirIds = useMemo(() => {
+    const validIds = new Set(directoryForCompareCat.map((entry) => entry.id));
+    return selectedCompareDirIds.filter((id) => validIds.has(id));
+  }, [directoryForCompareCat, selectedCompareDirIds]);
+
+  const compareDirectoryEntries = useMemo(() => {
+    if (activeCompareDirIds.length === 0) return directoryForCompareCat;
+    const picked = new Set(activeCompareDirIds);
+    return directoryForCompareCat.filter((entry) => picked.has(entry.id));
+  }, [directoryForCompareCat, activeCompareDirIds]);
+
+  function toggleCompareDirId(id: string) {
+    setSelectedCompareDirIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
 
   const dirRegions = useMemo(
     () => ['All', ...Array.from(new Set(directory.map((r) => r.region)))],
@@ -328,8 +356,8 @@ export function VendorsView({
       capacityPax: Number.isFinite(parsedPax) && parsedPax > 0 ? Math.min(parsedPax, 50_000) : undefined,
       selected: selectedOk,
       inclusions: inclusions.length > 0 ? inclusions : undefined,
-      prosNotes: sanitizeText(prosNotes, 220) || undefined,
-      notes: sanitizeText(notes, 220) || undefined,
+      prosNotes: sanitizeMultilineText(prosNotes, 1500) || undefined,
+      notes: sanitizeMultilineText(notes, 1500) || undefined,
       updatedAt: new Date().toISOString(),
     };
 
@@ -375,7 +403,7 @@ export function VendorsView({
       contact: sanitizeText(ref.contact ?? '', 80) || undefined,
       website: sanitizeHttpUrl(ref.website) || undefined,
       instagram: sanitizeText(ref.instagram ?? '', 80) || undefined,
-      notes: sanitizeText([ref.region, ref.services].filter(Boolean).join(' · '), 220) || undefined,
+      notes: sanitizeMultilineText([ref.region, ref.services].filter(Boolean).join('\n'), 1500) || undefined,
       updatedAt: new Date().toISOString(),
     };
     onChange([newVendor, ...vendors]);
@@ -401,7 +429,7 @@ export function VendorsView({
         title={L('Vendors', 'Vendor')}
         onOpenMenu={onOpenMenu}
         action={
-          subTab === 'directory' ? (
+          subTab === 'directory' || (subTab === 'compare' && compareSource === 'directory') ? (
             <button type="button" className="btn-primary" onClick={openAddDirectoryModal}>
               <PixelPlusIcon size={14} />
               {L('Add directory', 'Tambah direktori')}
@@ -658,95 +686,342 @@ export function VendorsView({
 
         {subTab === 'compare' && (
           <>
-            <div className="filter-strip" role="tablist" aria-label="Comparison category">
-              {COMPARE_CATEGORY_TABS.map((tab) => (
+            <div className="compare-source-bar">
+              <div
+                className="segmented-tabs"
+                role="tablist"
+                aria-label={L('Compare source', 'Sumber perbandingan')}
+              >
                 <button
-                  key={tab.id}
                   type="button"
                   role="tab"
-                  aria-selected={compareCat === tab.id}
-                  className={`filter-pill ${compareCat === tab.id ? 'active' : ''}`}
-                  onClick={() => setCompareCat(tab.id)}
+                  aria-selected={compareSource === 'vendors'}
+                  className={`segmented-tab ${compareSource === 'vendors' ? 'active' : ''}`}
+                  onClick={() => setCompareSource('vendors')}
                 >
-                  {tab.label}
+                  {L('My Vendors', 'Vendor Saya')} ({vendors.length})
                 </button>
-              ))}
-            </div>
-
-            {compareVendors.length > 0 ? (
-              <div className="compare-grid">
-                {compareVendors.map((v, idx) => (
-                  <article
-                    key={v.id}
-                    className={`pixel-card compare-card ${v.selected ? 'is-selected' : ''}`}
-                  >
-                    <div className="section-header">
-                      <span className="badge badge-neutral">Option {idx + 1}</span>
-                      <button
-                        type="button"
-                        className={`filter-pill ${v.selected ? 'active' : ''}`}
-                        onClick={() => handleToggleSelected(v.id)}
-                      >
-                        {v.selected ? 'OK ✓' : 'Mark OK?'}
-                      </button>
-                    </div>
-                    <h2 className="empty-state-title" style={{ textAlign: 'left', margin: 0 }}>
-                      {v.name}
-                    </h2>
-                    <div className="stat-value">
-                      {v.quoteAmount > 0 ? formatCurrency(v.quoteAmount, currency) : 'Quote TBD'}
-                    </div>
-                    <div className="item-meta">
-                      {v.capacityPax && <span className="badge badge-plum">{v.capacityPax} pax</span>}
-                      {v.instagram && <span className="field-hint">{v.instagram}</span>}
-                      {v.contact && <span className="field-hint">{v.contact}</span>}
-                    </div>
-                    {v.inclusions && v.inclusions.length > 0 && (
-                      <div className="filter-strip">
-                        {v.inclusions.map((inc) => (
-                          <span key={inc} className="badge badge-sage">
-                            {inc}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {v.prosNotes && <p className="field-hint" style={{ margin: 0 }}>{v.prosNotes}</p>}
-                    {v.website && (
-                      <a
-                        href={v.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="section-link"
-                        style={{ padding: 0, alignSelf: 'flex-start' }}
-                      >
-                        Visit website
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => openEditModal(v)}
-                    >
-                      Edit option
-                    </button>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="pixel-card empty-state">
-                <h2 className="empty-state-title">No {VENDOR_CATEGORY_LABELS[compareCat]} options yet</h2>
-                <p className="empty-state-copy">
-                  Add up to 5 options to compare pricing, capacity, inclusions, and pros side-by-side.
-                </p>
                 <button
                   type="button"
-                  className="btn-secondary"
-                  onClick={() => openAddModal(compareCat)}
+                  role="tab"
+                  aria-selected={compareSource === 'directory'}
+                  className={`segmented-tab ${compareSource === 'directory' ? 'active' : ''}`}
+                  onClick={() => setCompareSource('directory')}
                 >
-                  <PixelPlusIcon size={14} />
-                  Add {VENDOR_CATEGORY_LABELS[compareCat]} option
+                  {L('From Directory', 'Dari Direktori')} ({directory.length})
                 </button>
               </div>
+            </div>
+
+            {compareSource === 'vendors' ? (
+              <>
+                <div className="filter-strip" role="tablist" aria-label={L('Comparison category', 'Kategori perbandingan')}>
+                  {COMPARE_CATEGORY_TABS.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={compareCat === tab.id}
+                      className={`filter-pill ${compareCat === tab.id ? 'active' : ''}`}
+                      onClick={() => setCompareCat(tab.id)}
+                    >
+                      {vendorCatLabels[tab.id]}
+                    </button>
+                  ))}
+                </div>
+
+                {compareVendors.length > 0 ? (
+                  <div className="compare-grid">
+                    {compareVendors.map((v, idx) => (
+                      <article
+                        key={v.id}
+                        className={`pixel-card compare-card ${v.selected ? 'is-selected' : ''}`}
+                      >
+                        <div className="section-header">
+                          <span className="badge badge-neutral">
+                            {L('Option', 'Opsi')} {idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            className={`filter-pill ${v.selected ? 'active' : ''}`}
+                            onClick={() => handleToggleSelected(v.id)}
+                          >
+                            {v.selected ? 'OK ✓' : L('Mark OK?', 'Tandai OK?')}
+                          </button>
+                        </div>
+                        <h2 className="empty-state-title" style={{ textAlign: 'left', margin: 0 }}>
+                          {v.name}
+                        </h2>
+                        <div className="stat-value">
+                          {v.quoteAmount > 0 ? formatCurrency(v.quoteAmount, currency) : L('Quote TBD', 'Harga TBD')}
+                        </div>
+                        <div className="item-meta">
+                          {v.capacityPax && <span className="badge badge-plum">{v.capacityPax} pax</span>}
+                          {v.instagram && <span className="field-hint">{v.instagram}</span>}
+                          {v.contact && <span className="field-hint">{v.contact}</span>}
+                        </div>
+                        {v.inclusions && v.inclusions.length > 0 && (
+                          <div className="filter-strip">
+                            {v.inclusions.map((inc) => (
+                              <span key={inc} className="badge badge-sage">
+                                {inc}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {v.prosNotes && (
+                          <p className="field-hint multiline-notes" style={{ margin: 0 }}>
+                            {v.prosNotes}
+                          </p>
+                        )}
+                        {v.notes && (
+                          <p className="field-hint multiline-notes" style={{ margin: 0 }}>
+                            {v.notes}
+                          </p>
+                        )}
+                        {v.website && (
+                          <a
+                            href={v.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="section-link"
+                            style={{ padding: 0, alignSelf: 'flex-start' }}
+                          >
+                            {L('Visit website', 'Kunjungi website')}
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => openEditModal(v)}
+                        >
+                          {L('Edit option', 'Ubah opsi')}
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="pixel-card empty-state">
+                    <h2 className="empty-state-title">
+                      {lang === 'id'
+                        ? `Belum ada opsi ${vendorCatLabels[compareCat]}`
+                        : `No ${vendorCatLabels[compareCat]} options yet`}
+                    </h2>
+                    <p className="empty-state-copy">
+                      {L(
+                        'Add options to compare pricing, capacity, inclusions, and pros side-by-side—or compare vendors directly from your Directory.',
+                        'Tambahkan opsi untuk membandingkan harga, kapasitas, paket, dan catatan secara berdampingan—atau bandingkan langsung dari Direktori.'
+                      )}
+                    </p>
+                    <div className="compare-card-actions" style={{ justifyContent: 'center' }}>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => openAddModal(compareCat)}
+                      >
+                        <PixelPlusIcon size={14} />
+                        {lang === 'id'
+                          ? `Tambah opsi ${vendorCatLabels[compareCat]}`
+                          : `Add ${vendorCatLabels[compareCat]} option`}
+                      </button>
+                      {directory.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          onClick={() => {
+                            setCompareSource('directory');
+                            setCompareDirCat(
+                              directory.some((d) => d.category === compareCat) ? compareCat : 'all'
+                            );
+                          }}
+                        >
+                          {L('Compare from Directory', 'Bandingkan dari Direktori')} ({directory.length})
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <div
+                  className="filter-strip"
+                  role="tablist"
+                  aria-label={L('Directory comparison category', 'Kategori perbandingan direktori')}
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={compareDirCat === 'all'}
+                    className={`filter-pill ${compareDirCat === 'all' ? 'active' : ''}`}
+                    onClick={() => setCompareDirCat('all')}
+                  >
+                    {L('All', 'Semua')} ({directory.length})
+                  </button>
+                  {(Object.keys(VENDOR_CATEGORY_LABELS) as VendorCategory[]).map((cat) => {
+                    const count = directory.filter((d) => d.category === cat).length;
+                    if (count === 0 && !COMPARE_CATEGORY_TABS.some((t) => t.id === cat)) return null;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        role="tab"
+                        aria-selected={compareDirCat === cat}
+                        className={`filter-pill ${compareDirCat === cat ? 'active' : ''}`}
+                        onClick={() => setCompareDirCat(cat)}
+                      >
+                        {vendorCatLabels[cat]} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {directoryForCompareCat.length > 0 ? (
+                  <>
+                    <div className="pixel-card compare-picker-card">
+                      <div className="section-header">
+                        <span className="field-label">
+                          {activeCompareDirIds.length > 0
+                            ? lang === 'id'
+                              ? `Membandingkan ${activeCompareDirIds.length} vendor direktori dipilih`
+                              : `Comparing ${activeCompareDirIds.length} selected directory vendors`
+                            : L(
+                                'Pick directory vendors to compare (or view all below)',
+                                'Pilih vendor direktori untuk dibandingkan (atau lihat semua di bawah)'
+                              )}
+                        </span>
+                        {activeCompareDirIds.length > 0 && (
+                          <button
+                            type="button"
+                            className="section-link"
+                            onClick={() => setSelectedCompareDirIds([])}
+                          >
+                            {L('Show all', 'Tampilkan semua')}
+                          </button>
+                        )}
+                      </div>
+                      <div className="filter-strip" role="group" aria-label={L('Select directory vendors to compare', 'Pilih vendor direktori untuk dibandingkan')}>
+                        {directoryForCompareCat.map((entry) => {
+                          const isPicked = activeCompareDirIds.includes(entry.id);
+                          return (
+                            <button
+                              key={entry.id}
+                              type="button"
+                              aria-pressed={isPicked}
+                              className={`filter-pill ${isPicked ? 'active' : ''}`}
+                              onClick={() => toggleCompareDirId(entry.id)}
+                            >
+                              {isPicked ? '✓ ' : '+ '}
+                              {entry.name}
+                              {entry.region ? ` · ${entry.region}` : ''}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="compare-grid">
+                      {compareDirectoryEntries.map((entry, idx) => {
+                        const alreadyShortlisted = vendors.some(
+                          (v) => v.name.toLowerCase() === entry.name.toLowerCase()
+                        );
+                        const safeWebsite = sanitizeHttpUrl(entry.website);
+                        return (
+                          <article
+                            key={entry.id}
+                            className={`pixel-card compare-card ${alreadyShortlisted ? 'is-selected' : ''}`}
+                          >
+                            <div className="section-header">
+                              <span className="badge badge-neutral">
+                                {L('Directory', 'Direktori')} #{idx + 1}
+                              </span>
+                              <span className={`badge cat-badge cat-${entry.category}`}>
+                                {vendorCatLabels[entry.category]}
+                              </span>
+                            </div>
+
+                            <h2 className="empty-state-title" style={{ textAlign: 'left', margin: 0 }}>
+                              {entry.name}
+                            </h2>
+
+                            <div className="item-meta">
+                              <span className="badge badge-plum">{entry.region}</span>
+                              {entry.instagram && <span className="field-hint">{entry.instagram}</span>}
+                              {entry.contact && <span className="field-hint">{entry.contact}</span>}
+                            </div>
+
+                            {entry.services && (
+                              <p className="field-hint multiline-notes" style={{ margin: 0 }}>
+                                {entry.services}
+                              </p>
+                            )}
+
+                            {entry.address && (
+                              <p className="field-hint" style={{ margin: 0 }}>
+                                <PixelPinIcon size={12} /> {entry.address}
+                              </p>
+                            )}
+
+                            {safeWebsite && (
+                              <a
+                                href={safeWebsite}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="section-link"
+                                style={{ padding: 0, alignSelf: 'flex-start' }}
+                              >
+                                {L('Visit website', 'Kunjungi website')}
+                              </a>
+                            )}
+
+                            <div className="compare-card-actions">
+                              <button
+                                type="button"
+                                className={alreadyShortlisted ? 'btn-secondary' : 'btn-primary'}
+                                disabled={alreadyShortlisted}
+                                onClick={() => handleShortlistReference(entry)}
+                              >
+                                {alreadyShortlisted
+                                  ? L('Shortlisted ✓', 'Sudah kandidat ✓')
+                                  : L('+ Shortlist', '+ Jadikan kandidat')}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => openEditDirectoryModal(entry)}
+                              >
+                                {L('Edit', 'Ubah')}
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <div className="pixel-card empty-state">
+                    <h2 className="empty-state-title">
+                      {directory.length === 0
+                        ? L('No directory vendors yet', 'Belum ada vendor di direktori')
+                        : L('No directory vendors in this category', 'Belum ada vendor direktori di kategori ini')}
+                    </h2>
+                    <p className="empty-state-copy">
+                      {L(
+                        'Add candidate vendors to your Directory first so you can compare their services, regions, and contacts side-by-side.',
+                        'Tambahkan kandidat vendor ke Direktori terlebih dahulu agar kalian bisa membandingkan layanan, kota, dan kontaknya.'
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={openAddDirectoryModal}
+                    >
+                      <PixelPlusIcon size={14} />
+                      {L('Add directory vendor', 'Tambah vendor direktori')}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
@@ -1201,8 +1476,8 @@ export function VendorsView({
           <span className="field-label">Pros / Comparison Notes</span>
           <textarea
             className="field-textarea"
-            rows={2}
-            maxLength={220}
+            rows={3}
+            maxLength={1500}
             placeholder="Strengths, availability, or follow-up date..."
             value={prosNotes}
             onChange={(e) => setProsNotes(e.target.value)}
@@ -1213,8 +1488,8 @@ export function VendorsView({
           <span className="field-label">Notes</span>
           <textarea
             className="field-textarea"
-            rows={2}
-            maxLength={220}
+            rows={3}
+            maxLength={1500}
             placeholder="Package inclusions, follow-up date..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -1340,8 +1615,8 @@ export function VendorsView({
           <span className="field-label">Services / Package Notes</span>
           <textarea
             className="field-textarea"
-            rows={2}
-            maxLength={240}
+            rows={3}
+            maxLength={1500}
             placeholder="Packages, starting prices, or standout notes..."
             value={dirServices}
             onChange={(e) => setDirServices(e.target.value)}

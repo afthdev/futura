@@ -53,6 +53,15 @@ export function sanitizeText(value: string, maxLength = 80): string {
   return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLength);
 }
 
+export function sanitizeMultilineText(value: string, maxLength = 1500): string {
+  return value
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\n{4,}/g, '\n\n\n')
+    .trim()
+    .slice(0, maxLength);
+}
+
 export function sanitizeAmount(raw: string | number): number {
   const num = typeof raw === 'number' ? raw : Number(String(raw).replace(/[^0-9.]/g, ''));
   if (!Number.isFinite(num) || num < 0) return 0;
@@ -225,7 +234,7 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
                   id: sanitizeText(String(sub.id ?? `sub-${idx}-${sIdx}`), 40) || `sub-${idx}-${sIdx}`,
                   title: sanitizeText(String(sub.title ?? ''), 90),
                   done: Boolean(sub.done),
-                  notes: sub.notes ? sanitizeText(String(sub.notes), 140) : undefined,
+                  notes: sub.notes ? sanitizeMultilineText(String(sub.notes), 400) : undefined,
                 }))
                 .filter((sub) => sub.title.length > 0)
             : undefined;
@@ -255,7 +264,7 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
               ? (String(item.phase) as TimelinePhase)
               : undefined,
             pic: VALID_PICS.has(String(item.pic)) ? (String(item.pic) as TaskAssignee) : undefined,
-            notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
+            notes: item.notes ? sanitizeMultilineText(String(item.notes), 1500) : undefined,
             subtasks: subtasks && subtasks.length > 0 ? subtasks : undefined,
           };
         })
@@ -295,8 +304,8 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
                 .filter(Boolean)
                 .slice(0, 24)
             : undefined,
-          prosNotes: item.prosNotes ? sanitizeText(String(item.prosNotes), 220) : undefined,
-          notes: item.notes ? sanitizeText(String(item.notes), 220) : undefined,
+          prosNotes: item.prosNotes ? sanitizeMultilineText(String(item.prosNotes), 1500) : undefined,
+          notes: item.notes ? sanitizeMultilineText(String(item.notes), 1500) : undefined,
           updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt.slice(0, 32) : new Date().toISOString(),
         }))
         .filter((item) => item.name.length > 0)
@@ -346,7 +355,7 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
             ? String(item.category)
             : 'milestone') as WeddingPlanState['events'][number]['category'],
           isWeddingDay: Boolean(item.isWeddingDay),
-          notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
+          notes: item.notes ? sanitizeMultilineText(String(item.notes), 600) : undefined,
         }))
         .filter((item) => item.title.length > 0)
     : [];
@@ -467,7 +476,7 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
               ? String(item.status)
               : 'shortlisted') as 'shortlisted' | 'booked' | 'paid',
             bookingRef: item.bookingRef ? sanitizeText(String(item.bookingRef), 60) : undefined,
-            notes: item.notes ? sanitizeText(String(item.notes), 200) : undefined,
+            notes: item.notes ? sanitizeMultilineText(String(item.notes), 600) : undefined,
           }))
           .filter((item) => item.name.length > 0)
       : [],
@@ -484,7 +493,7 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
           category: (VALID_MOOD_CATS.has(String(item.category))
             ? String(item.category)
             : 'other') as MoodboardCategory,
-          notes: item.notes ? sanitizeText(String(item.notes), 180) : undefined,
+          notes: item.notes ? sanitizeMultilineText(String(item.notes), 600) : undefined,
           imageDataUrl: isSafeAvatarDataUrl(item.imageDataUrl) ? item.imageDataUrl : undefined,
         }))
         .filter((item) => item.title.length > 0 || Boolean(item.imageDataUrl))
@@ -511,7 +520,7 @@ export function validateImportedPlan(candidate: unknown): WeddingPlanState | nul
             ? String(item.category)
             : 'other') as WeddingPlanState['vendors'][number]['category'],
           region: sanitizeText(String(item.region ?? 'General'), 48) || 'General',
-          services: item.services ? sanitizeText(String(item.services), 240) : undefined,
+          services: item.services ? sanitizeMultilineText(String(item.services), 1500) : undefined,
           contact: item.contact ? sanitizeText(String(item.contact), 80) : undefined,
           instagram: item.instagram ? sanitizeText(String(item.instagram), 80) : undefined,
           website: sanitizeHttpUrl(item.website) || undefined,
