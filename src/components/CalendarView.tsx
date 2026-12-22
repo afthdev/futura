@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nContext';
 import { EVENT_CAT_I18N, MONTHS_LONG, WEEKDAYS_SHORT } from '../i18n/translations';
 import type { CalendarEvent, CalendarEventCategory } from '../types/wedding';
@@ -13,6 +13,7 @@ import { isValidIsoDate, isValidTime24, sanitizeText } from '../utils/validation
 import { Modal } from './Modal';
 import {
   PixelCalendarIcon,
+  PixelChevronDown,
   PixelChevronLeft,
   PixelChevronRight,
   PixelPinIcon,
@@ -138,9 +139,13 @@ export function CalendarView({
   const initialDate = parseLocalDate(getTodayIso()) ?? new Date();
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
+  const [yearPickerOpen, setYearPickerOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(getTodayIso());
   const [listMode, setListMode] = useState<'upcoming' | 'day'>('upcoming');
   const [categoryFilter, setCategoryFilter] = useState<'all' | CalendarEventCategory>('all');
+  const yearPickerRef = useRef<HTMLDivElement | null>(null);
+  const yearTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const activeYearOptionRef = useRef<HTMLButtonElement | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -155,6 +160,57 @@ export function CalendarView({
   const monthNames = MONTHS_LONG[lang];
   const weekdays = WEEKDAYS_SHORT[lang];
   const categoryLabels = EVENT_CAT_I18N[lang];
+
+  const todayYear = initialDate.getFullYear();
+  const weddingYear = parseLocalDate(weddingDate)?.getFullYear();
+  const clampYear = (y: number) => Math.min(2100, Math.max(1970, y));
+
+  let minYear = clampYear(todayYear - 5);
+  let maxYear = clampYear(todayYear + 15);
+  if (weddingYear !== undefined) {
+    minYear = Math.min(minYear, clampYear(weddingYear - 2));
+    maxYear = Math.max(maxYear, clampYear(weddingYear + 3));
+  }
+  for (const evt of events) {
+    const evtYear = parseLocalDate(evt.date)?.getFullYear();
+    if (evtYear !== undefined) {
+      minYear = Math.min(minYear, clampYear(evtYear - 1));
+      maxYear = Math.max(maxYear, clampYear(evtYear + 1));
+    }
+  }
+  minYear = Math.min(minYear, clampYear(viewYear - 2));
+  maxYear = Math.max(maxYear, clampYear(viewYear + 2));
+
+  const yearOptions: number[] = [];
+  for (let y = minYear; y <= maxYear; y += 1) {
+    yearOptions.push(y);
+  }
+
+  useEffect(() => {
+    if (!yearPickerOpen) return;
+
+    activeYearOptionRef.current?.scrollIntoView?.({ block: 'nearest' });
+
+    function handleOutsidePointer(event: MouseEvent) {
+      if (yearPickerRef.current && !yearPickerRef.current.contains(event.target as Node)) {
+        setYearPickerOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setYearPickerOpen(false);
+        yearTriggerRef.current?.focus();
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsidePointer);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsidePointer);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [yearPickerOpen]);
 
   const eventMap = new Map<string, CalendarEvent[]>();
   for (const evt of events) {
@@ -199,6 +255,13 @@ export function CalendarView({
     const shifted = new Date(viewYear, viewMonth + delta, 1);
     setViewYear(shifted.getFullYear());
     setViewMonth(shifted.getMonth());
+    setYearPickerOpen(false);
+  }
+
+  function handleSelectYear(nextYear: number) {
+    setViewYear(nextYear);
+    setYearPickerOpen(false);
+    yearTriggerRef.current?.focus();
   }
 
   function openAddModal(presetDate?: string) {
@@ -374,7 +437,7 @@ export function CalendarView({
           </div>
         </div>
 
-        <div className="pixel-card">
+        <div className="pixel-card calendar-card">
           <div className="cal-header">
             <button
               type="button"
@@ -385,9 +448,66 @@ export function CalendarView({
               <PixelChevronLeft size={14} />
             </button>
 
-            <span className="cal-month-label">
-              {monthNames[viewMonth]} {viewYear}
-            </span>
+            <div className="cal-year-picker" ref={yearPickerRef}>
+              <button
+                ref={yearTriggerRef}
+                type="button"
+                className={`cal-month-trigger ${yearPickerOpen ? 'is-open' : ''}`}
+                onClick={() => setYearPickerOpen((open) => !open)}
+                aria-haspopup="listbox"
+                aria-expanded={yearPickerOpen}
+                aria-controls="cal-year-dropdown"
+                aria-label={L(
+                  `Select year, ${monthNames[viewMonth]} ${viewYear}`,
+                  `Pilih tahun, ${monthNames[viewMonth]} ${viewYear}`
+                )}
+              >
+                <span className="cal-month-label">
+                  {monthNames[viewMonth]} {viewYear}
+                </span>
+                <span className="cal-year-chevron" aria-hidden="true">
+                  <PixelChevronDown size={13} />
+                </span>
+              </button>
+
+              {yearPickerOpen && (
+                <div
+                  id="cal-year-dropdown"
+                  className="cal-year-dropdown"
+                  role="listbox"
+                  aria-label={L('Select year', 'Pilih tahun')}
+                >
+                  {yearOptions.map((year) => {
+                    const isActive = year === viewYear;
+                    const isWeddingYear = year === weddingYear;
+                    return (
+                      <button
+                        key={year}
+                        ref={isActive ? activeYearOptionRef : undefined}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        className={`cal-year-option ${isActive ? 'is-active' : ''} ${
+                          isWeddingYear ? 'is-wedding-year' : ''
+                        }`}
+                        onClick={() => handleSelectYear(year)}
+                      >
+                        <span>{year}</span>
+                        {isWeddingYear && (
+                          <span
+                            className="cal-year-badge"
+                            title={L('Wedding year', 'Tahun pernikahan')}
+                            aria-hidden="true"
+                          >
+                            <PixelRingIcon size={11} />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

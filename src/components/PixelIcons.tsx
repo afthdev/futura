@@ -234,6 +234,18 @@ export function PixelChevronLeft({ size = 14, ...rest }: IconProps) {
   );
 }
 
+export function PixelChevronDown({ size = 14, ...rest }: IconProps) {
+  return (
+    <svg {...baseProps(size)} {...rest}>
+      <rect x="3" y="5" width="2" height="2" />
+      <rect x="5" y="7" width="2" height="2" />
+      <rect x="7" y="9" width="2" height="2" />
+      <rect x="9" y="7" width="2" height="2" />
+      <rect x="11" y="5" width="2" height="2" />
+    </svg>
+  );
+}
+
 export function PixelPlusIcon({ size = 16, ...rest }: IconProps) {
   return (
     <svg {...baseProps(size)} {...rest}>

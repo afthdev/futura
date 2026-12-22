@@ -1858,6 +1858,10 @@ input[type='time'].field-input::-webkit-date-and-time-value {
 }
 
 /* Calendar grid */
+.calendar-card {
+  overflow: visible;
+}
+
 .cal-header {
   display: flex;
   align-items: center;
@@ -1874,11 +1878,144 @@ input[type='time'].field-input::-webkit-date-and-time-value {
   min-width: 0;
 }
 
+.cal-year-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.cal-month-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink-primary);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.cal-month-trigger:hover,
+.cal-month-trigger:focus-visible {
+  outline: none;
+  background: var(--bg-surface-soft);
+  border-color: var(--border-subtle);
+}
+
+.cal-month-trigger.is-open {
+  background: var(--accent-soft-2);
+  border-color: var(--accent-border);
+}
+
 .cal-month-label {
   font-family: var(--font-serif);
   font-size: 1.08rem;
   color: var(--ink-primary);
   white-space: nowrap;
+}
+
+.cal-year-chevron {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  color: var(--ink-secondary);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.cal-month-trigger:hover .cal-year-chevron,
+.cal-month-trigger:focus-visible .cal-year-chevron {
+  border-color: var(--border-pixel);
+  color: var(--ink-primary);
+}
+
+.cal-month-trigger.is-open .cal-year-chevron {
+  transform: rotate(180deg);
+  border-color: var(--plum-accent);
+  background: var(--accent-soft);
+  color: var(--plum-deep);
+}
+
+.cal-year-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 152px;
+  max-height: 236px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-pixel);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-pixel), 0 12px 28px -12px rgba(42, 24, 32, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 20;
+}
+
+.cal-year-option {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.cal-year-option:hover,
+.cal-year-option:focus-visible {
+  outline: none;
+  background: var(--bg-surface-soft);
+  border-color: var(--border-subtle);
+}
+
+.cal-year-option.is-wedding-year {
+  border-color: var(--rose-soft);
+  background: var(--accent-soft-2);
+  color: var(--plum-deep);
+}
+
+.cal-year-option.is-active {
+  background: var(--plum-deep);
+  border-color: var(--plum-ink);
+  color: #ffffff;
+}
+
+.cal-year-option.is-active.is-wedding-year {
+  background: var(--plum-accent);
+  border-color: var(--plum-ink);
+  color: #ffffff;
+}
+
+.cal-year-badge {
+  display: inline-flex;
+  align-items: center;
+  color: var(--plum-accent);
+}
+
+.cal-year-option.is-active .cal-year-badge {
+  color: #fde0b8;
 }
 
 .cal-weekdays,

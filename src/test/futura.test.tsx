@@ -1145,4 +1145,77 @@ describe('Futura wedding planner PWA', () => {
     fireEvent.click(shortlistButtons[0]);
     expect(screen.getByRole('button', { name: /Shortlisted ✓/i })).toBeDisabled();
   });
+
+  it('lets users jump directly to any year from the Calendar month-year dropdown trigger', () => {
+    window.localStorage.setItem(
+      'futura.wedding.plan.v1',
+      JSON.stringify({
+        version: 1,
+        onboarded: true,
+        profile: {
+          partner1Name: 'Anya',
+          partner2Name: 'Bayu',
+          weddingDate: '2031-08-18',
+          weddingTime: '09:00',
+          location: 'Jakarta',
+          venueName: '',
+          currency: 'IDR',
+          totalBudget: 150000000,
+          sceneTheme: 'sunset-beach',
+          appearance: {
+            partner1Hair: 'ebony',
+            partner1Outfit: 'slate-suit',
+            partner2Hair: 'chestnut',
+            partner2Outfit: 'pearl-gown',
+          },
+        },
+        checklist: [],
+        vendors: [],
+        expenses: [],
+        events: [
+          {
+            id: 'evt-dday',
+            title: 'D-Day',
+            date: '2031-08-18',
+            time: '09:00',
+            category: 'ceremony',
+            isWeddingDay: true,
+          },
+        ],
+      })
+    );
+
+    render(<App />);
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Calendar' }));
+
+    const trigger = screen.getByRole('button', { name: /^Select year,/i });
+    const initialLabel = trigger.querySelector('.cal-month-label')?.textContent ?? '';
+    const [initialMonth] = initialLabel.split(' ');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger.querySelector('.cal-year-chevron svg')).not.toBeNull();
+
+    // Open year dropdown and jump straight to 2031 (wedding year)
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const listbox = screen.getByRole('listbox', { name: /^Select year$/i });
+    const option2031 = within(listbox).getByRole('option', { name: '2031' });
+    expect(option2031).toHaveClass('is-wedding-year');
+
+    fireEvent.click(option2031);
+    expect(screen.queryByRole('listbox', { name: /^Select year$/i })).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger.querySelector('.cal-month-label')?.textContent).toBe(`${initialMonth} 2031`);
+
+    // Re-open and close with Escape
+    fireEvent.click(trigger);
+    expect(screen.getByRole('listbox', { name: /^Select year$/i })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('listbox', { name: /^Select year$/i })).not.toBeInTheDocument();
+
+    // Re-open and close when clicking outside
+    fireEvent.click(trigger);
+    expect(screen.getByRole('listbox', { name: /^Select year$/i })).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('listbox', { name: /^Select year$/i })).not.toBeInTheDocument();
+  });
 });
