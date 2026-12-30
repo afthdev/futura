@@ -31,9 +31,11 @@ describe('Futura wedding planner PWA', () => {
   it('defaults to IDR with formatted number inputs and requires 3-step setup before main view', () => {
     render(<App />);
 
-    // Onboarding appears first (not main dashboard)
+    // Onboarding appears first (not main dashboard); stepper is shown without numeric "1 / 3" count
     expect(screen.getByText(/Who is getting married/i)).toBeInTheDocument();
     expect(screen.queryByText(/Needs your attention/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1\s*\/\s*3/)).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.step-indicator .step-pip')).toHaveLength(3);
 
     // Validation requires both names
     fireEvent.click(screen.getByRole('button', { name: /Continue/i }));

@@ -236,7 +236,6 @@ export function OnboardingWizard({
                 <PixelRingIcon size={14} colored />
               </span>
               <span className="brand-wordmark">futura</span>
-              <span>· {step} / {TOTAL_STEPS}</span>
             </span>
             <div className="hero-actions">
               <button
@@ -259,10 +258,18 @@ export function OnboardingWizard({
                   {L('Log in', 'Masuk')}
                 </button>
               )}
-              <div className="step-indicator" aria-hidden="true">
+              <div
+                className="step-indicator"
+                role="progressbar"
+                aria-valuemin={1}
+                aria-valuemax={TOTAL_STEPS}
+                aria-valuenow={step}
+                aria-label={L(`Step ${step} of ${TOTAL_STEPS}`, `Langkah ${step} dari ${TOTAL_STEPS}`)}
+              >
                 {[1, 2, 3].map((idx) => (
                   <span
                     key={idx}
+                    aria-hidden="true"
                     className={`step-pip ${idx === step ? 'active' : idx < step ? 'done' : ''}`}
                   />
                 ))}
