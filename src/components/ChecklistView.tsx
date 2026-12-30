@@ -392,7 +392,16 @@ export function ChecklistView({
 
         <div
           className="item-main"
+          role="button"
+          tabIndex={0}
           onClick={() => openEditModal(item)}
+          onKeyDown={(e) => {
+            if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openEditModal(item);
+            }
+          }}
           style={{ cursor: 'pointer' }}
         >
           <div className={`item-title ${item.done ? 'done' : ''}`}>{item.title}</div>

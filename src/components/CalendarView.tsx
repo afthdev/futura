@@ -595,7 +595,16 @@ export function CalendarView({
                 </span>
                 <div
                   className="item-main"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => openEditModal(evt)}
+                  onKeyDown={(e) => {
+                    if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openEditModal(evt);
+                    }
+                  }}
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="item-title">{evt.title}</div>

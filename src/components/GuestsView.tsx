@@ -356,7 +356,16 @@ export function GuestsView({
 
                     <div
                       className="item-main"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => openEditModal(guest)}
+                      onKeyDown={(e) => {
+                        if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openEditModal(guest);
+                        }
+                      }}
                       style={{ cursor: 'pointer' }}
                     >
                       <div className="item-title-row">

@@ -489,7 +489,16 @@ export function BudgetView({
                   <article key={exp.id} className="item-card">
                     <div
                       className="item-main"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => openEditModal(exp)}
+                      onKeyDown={(e) => {
+                        if ((e.target as HTMLElement).closest('a, button, input, select')) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openEditModal(exp);
+                        }
+                      }}
                       style={{ cursor: 'pointer' }}
                     >
                       <div className="item-title-row">
@@ -624,7 +633,7 @@ export function BudgetView({
                   </div>
 
                   {secItems.length > 0 && (
-                    <div className="attention-list" style={{ borderTop: '1px solid #f1e6e1' }}>
+                    <div className="attention-list" style={{ borderTop: '1px solid var(--divider-soft)' }}>
                       {secItems.map((exp) => (
                         <button
                           key={exp.id}

@@ -1164,8 +1164,16 @@ export function VendorsView({
                           <div className="item-title-row">
                             <span
                               className="item-title"
+                              role="button"
+                              tabIndex={0}
                               style={{ cursor: 'pointer' }}
                               onClick={() => openEditDirectoryModal(entry)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  openEditDirectoryModal(entry);
+                                }
+                              }}
                             >
                               {entry.name}
                             </span>
